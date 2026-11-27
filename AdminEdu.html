@@ -10,7 +10,7 @@
   <body>
     <main
       class="mobile-container"
-      style="max-width: 560px; padding-bottom: 32px"
+      style="max-width: 580px; padding-bottom: 32px"
     >
       <div class="top-bar">
         <h1 style="font-size: 1.1rem; color: #0d47a1">
@@ -34,7 +34,10 @@
       </div>
 
       <div class="role-tabs" style="grid-template-columns: repeat(4, 1fr)">
-        <button type="button" class="role-tab active" data-tab="tabMapel">
+        <button type="button" class="role-tab active" data-tab="tabSiswa">
+          Siswa
+        </button>
+        <button type="button" class="role-tab" data-tab="tabMapel">
           Mapel
         </button>
         <button type="button" class="role-tab" data-tab="tabMateri">
@@ -43,13 +46,165 @@
         <button type="button" class="role-tab" data-tab="tabSoal">
           Soal Eval
         </button>
-        <button type="button" class="role-tab" data-tab="tabSiswa">
-          Siswa
-        </button>
       </div>
 
-      <!-- TAB 1: CRUD MAPEL -->
-      <div id="tabMapel">
+      <!-- TAB 1: CRUD SISWA LENGKAP (TAMBAH, EDIT PAKET, GANTI HP, HAPUS) -->
+      <div id="tabSiswa">
+        <form
+          id="formStudent"
+          style="
+            background: #f8fafc;
+            padding: 14px;
+            border-radius: 12px;
+            margin-bottom: 16px;
+            border: 1px solid #e2e8f0;
+          "
+        >
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              margin-bottom: 10px;
+            "
+          >
+            <h3 id="formStudentTitle" style="font-size: 0.9rem; color: #0d47a1">
+              + Daftarkan Siswa Baru
+            </h3>
+            <button
+              type="button"
+              id="btnResetStudentForm"
+              style="
+                display: none;
+                background: none;
+                border: none;
+                color: #dc2626;
+                font-size: 0.78rem;
+                cursor: pointer;
+                font-weight: 600;
+              "
+            >
+              Batal Edit
+            </button>
+          </div>
+          <input type="hidden" id="stuId" />
+
+          <div
+            style="
+              display: grid;
+              grid-template-columns: 1fr 1fr;
+              gap: 8px;
+              margin-bottom: 8px;
+            "
+          >
+            <div>
+              <label class="form-label" style="font-size: 0.75rem"
+                >Username Siswa</label
+              >
+              <input
+                type="text"
+                id="stuUsername"
+                class="form-input"
+                placeholder="Misal: andi_sd"
+                required
+              />
+            </div>
+            <div>
+              <label class="form-label" style="font-size: 0.75rem"
+                >Password Siswa</label
+              >
+              <input
+                type="text"
+                id="stuPassword"
+                class="form-input"
+                placeholder="Min. 6 karakter"
+                required
+              />
+            </div>
+          </div>
+
+          <div
+            style="
+              display: grid;
+              grid-template-columns: 1fr 1fr;
+              gap: 8px;
+              margin-bottom: 8px;
+            "
+          >
+            <div>
+              <label class="form-label" style="font-size: 0.75rem"
+                >PIN Orang Tua (6 Digit)</label
+              >
+              <input
+                type="text"
+                id="stuParentPin"
+                class="form-input"
+                placeholder="Misal: 123456"
+                maxlength="6"
+                required
+              />
+            </div>
+            <div>
+              <label class="form-label" style="font-size: 0.75rem"
+                >Jenjang Pendidikan</label
+              >
+              <select id="stuJenjang" class="form-input">
+                <option value="SD">SD</option>
+                <option value="SMP">SMP</option>
+              </select>
+            </div>
+          </div>
+
+          <div
+            style="
+              display: grid;
+              grid-template-columns: 1fr 1fr;
+              gap: 8px;
+              margin-bottom: 12px;
+            "
+          >
+            <div>
+              <label class="form-label" style="font-size: 0.75rem"
+                >Tingkatan Paket</label
+              >
+              <select id="stuTier" class="form-input">
+                <option value="free">FREE (Trial)</option>
+                <option value="basic">BASIC</option>
+                <option value="premium">PREMIUM (1 Juta)</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label" style="font-size: 0.75rem"
+                >Masa Aktif (Hari)</label
+              >
+              <input
+                type="number"
+                id="stuDays"
+                class="form-input"
+                value="90"
+                min="0"
+                placeholder="90 = 3 Bulan"
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            id="btnSaveStudent"
+            class="btn btn-primary btn-sm"
+          >
+            Simpan Akun Siswa
+          </button>
+        </form>
+
+        <div
+          id="listStudentsAdmin"
+          style="display: flex; flex-direction: column; gap: 8px"
+        ></div>
+      </div>
+
+      <!-- TAB 2: CRUD MAPEL -->
+      <div id="tabMapel" style="display: none">
         <form
           id="formSubject"
           style="
@@ -57,9 +212,10 @@
             padding: 14px;
             border-radius: 12px;
             margin-bottom: 16px;
+            border: 1px solid #e2e8f0;
           "
         >
-          <h3 style="font-size: 0.9rem; margin-bottom: 10px">
+          <h3 style="font-size: 0.9rem; margin-bottom: 10px; color: #0d47a1">
             Tambah / Edit Mata Pelajaran
           </h3>
           <input type="hidden" id="subId" />
@@ -117,7 +273,7 @@
         ></div>
       </div>
 
-      <!-- TAB 2: CRUD MATERI MULTIMEDIA -->
+      <!-- TAB 3: CRUD MATERI MULTIMEDIA -->
       <div id="tabMateri" style="display: none">
         <form
           id="formMaterial"
@@ -126,11 +282,35 @@
             padding: 14px;
             border-radius: 12px;
             margin-bottom: 16px;
+            border: 1px solid #e2e8f0;
           "
         >
-          <h3 style="font-size: 0.9rem; margin-bottom: 10px">
-            Tambah / Edit Materi Multimedia
-          </h3>
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              margin-bottom: 10px;
+            "
+          >
+            <h3 style="font-size: 0.9rem; color: #0d47a1">
+              Tambah / Edit Materi Multimedia
+            </h3>
+            <button
+              type="button"
+              id="btnResetMatForm"
+              style="
+                display: none;
+                background: none;
+                border: none;
+                color: #dc2626;
+                font-size: 0.78rem;
+                cursor: pointer;
+              "
+            >
+              Batal Edit
+            </button>
+          </div>
           <input type="hidden" id="matId" />
           <div
             style="
@@ -196,8 +376,12 @@
             id="matPdfFile"
             accept="application/pdf"
             class="form-input"
-            style="margin-bottom: 8px"
+            style="margin-bottom: 4px"
           />
+          <div
+            id="pdfStatusText"
+            style="font-size: 0.72rem; color: #16a34a; margin-bottom: 8px"
+          ></div>
           <input type="hidden" id="matExistingPdf" />
 
           <label class="form-label" style="font-size: 0.78rem"
@@ -208,8 +392,12 @@
             id="matAudioFile"
             accept="audio/*"
             class="form-input"
-            style="margin-bottom: 8px"
+            style="margin-bottom: 4px"
           />
+          <div
+            id="audioStatusText"
+            style="font-size: 0.72rem; color: #16a34a; margin-bottom: 8px"
+          ></div>
           <input type="hidden" id="matExistingAudio" />
 
           <label class="form-label" style="font-size: 0.78rem"
@@ -235,7 +423,7 @@
         ></div>
       </div>
 
-      <!-- TAB 3: TEMPLATE PEMBUAT SOAL EVALUASI -->
+      <!-- TAB 4: TEMPLATE PEMBUAT SOAL EVALUASI -->
       <div id="tabSoal" style="display: none">
         <form
           id="formQuiz"
@@ -244,9 +432,10 @@
             padding: 14px;
             border-radius: 12px;
             margin-bottom: 16px;
+            border: 1px solid #e2e8f0;
           "
         >
-          <h3 style="font-size: 0.9rem; margin-bottom: 10px">
+          <h3 style="font-size: 0.9rem; margin-bottom: 10px; color: #0d47a1">
             Buat Soal Evaluasi (Template TKA)
           </h3>
 
@@ -274,7 +463,6 @@
             </option>
           </select>
 
-          <!-- Area Stimulus jika pilih Soal Grup -->
           <div
             id="groupStimulusBox"
             style="
@@ -307,7 +495,7 @@
                 id="stimTeks"
                 class="form-input"
                 rows="3"
-                placeholder="Masukkan teks bacaan / data tabel / narasi stimulus di sini..."
+                placeholder="Masukkan teks bacaan / data tabel / narasi stimulus..."
               ></textarea>
             </div>
           </div>
@@ -339,7 +527,6 @@
             required
           ></textarea>
 
-          <!-- Template Input Opsi A-D (Untuk PG Sederhana & MCMA) -->
           <div id="tplOptionsABCD">
             <input
               type="text"
@@ -410,7 +597,6 @@
             </div>
           </div>
 
-          <!-- Template Input Model Kategori (3 Pernyataan Benar/Salah) -->
           <div id="tplOptionsCategory" style="display: none">
             <div
               style="
@@ -505,17 +691,6 @@
         </form>
         <div
           id="listQuizzesAdmin"
-          style="display: flex; flex-direction: column; gap: 8px"
-        ></div>
-      </div>
-
-      <!-- TAB 4: SISWA -->
-      <div id="tabSiswa" style="display: none">
-        <p style="font-size: 0.8rem; color: #64748b; margin-bottom: 10px">
-          Aktifkan izin jika siswa meminta ganti HP via WhatsApp.
-        </p>
-        <div
-          id="listStudentsAdmin"
           style="display: flex; flex-direction: column; gap: 8px"
         ></div>
       </div>
