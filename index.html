@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login - Website Belajar TKA</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  </head>
+  <body>
+    <main class="mobile-container">
+      <div class="brand-header">
+        <img
+          src="assets/Eduversa.png"
+          alt="Logo Eduversa"
+          class="brand-logo"
+          onerror="this.style.display = 'none'"
+        />
+        <h1 class="brand-title" id="appSubtitle">Website Belajar TKA</h1>
+      </div>
+
+      <div id="alertBox" class="alert-box"></div>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="username" class="form-label">Username</label>
+          <input
+            type="text"
+            id="username"
+            class="form-input"
+            placeholder="Masukkan username"
+            autocomplete="off"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="password" class="form-label">Password</label>
+          <div class="password-wrapper">
+            <input
+              type="password"
+              id="password"
+              class="form-input"
+              placeholder="Masukkan password"
+              required
+            />
+            <button type="button" id="togglePassword" class="toggle-password">
+              Lihat
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" id="btnLogin" class="btn btn-primary">
+          Login
+        </button>
+        <button
+          type="button"
+          id="btnChangeDevice"
+          class="btn btn-outline"
+          style="display: none"
+        >
+          Ganti Perangkat
+        </button>
+      </form>
+
+      <div class="register-footer">
+        untuk pendaftaran silahkah hubungi whatsapp berikut<br />
+        <a
+          id="waRegisterLink"
+          href="https://wa.me/6285179838108"
+          target="_blank"
+          rel="noopener"
+          class="wa-link"
+        >
+          "0851 7983 8108"
+        </a>
+      </div>
+    </main>
+
+    <script src="js/config.js"></script>
+    <script src="js/auth.js"></script>
+  </body>
+</html>

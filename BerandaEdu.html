@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Beranda - Website Belajar TKA</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  </head>
+  <body>
+    <main class="mobile-container">
+      <div class="brand-header" style="margin-bottom: 20px">
+        <img
+          src="assets/Eduversa.png"
+          alt="Logo Eduversa"
+          class="brand-logo"
+          style="width: 64px; height: 64px"
+          onerror="this.style.display = 'none'"
+        />
+        <h1 class="brand-title">Beranda Belajar TKA</h1>
+      </div>
+
+      <div class="student-card">
+        <h2 id="displayNamaSiswa">Memuat data...</h2>
+        <p id="displayNamaSekolah">-</p>
+      </div>
+
+      <div class="menu-grid">
+        <div
+          class="menu-item"
+          onclick="alert('Fitur Materi TKA siap dihubungkan!')"
+        >
+          <h3>Materi Belajar TKA</h3>
+          <p>Rangkuman konsep dan pembahasan soal terstruktur</p>
+        </div>
+        <div
+          class="menu-item"
+          onclick="alert('Fitur Simulasi TKA siap dihubungkan!')"
+        >
+          <h3>Simulasi Ujian TKA</h3>
+          <p>Latihan soal berbasis waktu sesuai standar ujian</p>
+        </div>
+      </div>
+
+      <button type="button" id="btnLogout" class="btn btn-outline">
+        Keluar Akun
+      </button>
+    </main>
+
+    <script src="js/config.js"></script>
+    <script src="js/beranda.js"></script>
+  </body>
+</html>

@@ -1,0 +1,4 @@
+# Abaikan file kredensial sensitif agar tidak ter-upload ke GitHub
+js/config.js
+.env
+.DS_Store
