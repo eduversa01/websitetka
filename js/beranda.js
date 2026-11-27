@@ -16,6 +16,15 @@ let activeSubjectId = null;
 let currentMaterial = null;
 let studentChartInstance = null;
 
+async function setupUpgradeLink() {
+  try {
+    const res = await fetch("data/app-config.json");
+    const cfg = await res.json();
+    const btnUpgrade = document.getElementById("btnUpgradeWa");
+    btnUpgrade.href = `https://wa.me/${cfg.adminWhatsappNumber}?text=${encodeURIComponent(cfg.upgradeMessage || "Halo Admin, saya ingin upgrade paket Eduversa TKA.")}`;
+  } catch (e) {}
+}
+
 function formatCleanYoutubeUrl(url) {
   if (!url) return "";
   const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
@@ -91,7 +100,10 @@ function renderChart() {
       responsive: true,
       maintainAspectRatio: false,
       plugins: { legend: { display: false } },
-      scales: { y: { min: 0, max: 100 }, x: { ticks: { font: { size: 10 } } } },
+      scales: {
+        y: { min: 0, max: 100, ticks: { font: { size: 10 } } },
+        x: { ticks: { font: { size: 10 } } },
+      },
     },
   });
 }
@@ -386,8 +398,15 @@ async function initBeranda() {
   document.getElementById("displayNamaSiswa").textContent = u.nama_siswa;
   document.getElementById("displayNamaSekolah").textContent = u.nama_sekolah;
   document.getElementById("badgeJenjang").textContent = `Jenjang ${u.jenjang}`;
-  document.getElementById("badgeTier").textContent =
-    `Paket ${u.tier.toUpperCase()}`;
+
+  const badgeTier = document.getElementById("badgeTier");
+  badgeTier.textContent = `Paket ${u.tier.toUpperCase()}`;
+  badgeTier.className = `badge badge-${u.tier}`;
+
+  if (u.tier !== "premium") {
+    document.getElementById("upgradeBox").style.display = "block";
+    setupUpgradeLink();
+  }
 
   const exp = new Date(u.expired_at).toLocaleDateString("id-ID", {
     day: "numeric",
@@ -410,14 +429,33 @@ async function initBeranda() {
 document.addEventListener("DOMContentLoaded", () => {
   initBeranda();
 
-  document.getElementById("btnModeSimulasi").addEventListener("click", () => {
+  const btnSim = document.getElementById("btnModeSimulasi");
+  const btnMat = document.getElementById("btnModeMateri");
+
+  btnSim.addEventListener("click", () => {
     document.getElementById("sectionSimulasi").style.display = "block";
     document.getElementById("sectionMateri").style.display = "none";
+    btnSim.style.background = "#1565C0";
+    btnSim.style.color = "white";
+    btnSim.querySelector("div:nth-child(2)").style.color = "white";
+    btnSim.querySelector("div:nth-child(3)").style.color = "#DBEAFE";
+
+    btnMat.style.background = "#EFF6FF";
+    btnMat.style.color = "#0D47A1";
+    btnMat.querySelector("div:nth-child(3)").style.color = "#475569";
   });
 
-  document.getElementById("btnModeMateri").addEventListener("click", () => {
+  btnMat.addEventListener("click", () => {
     document.getElementById("sectionMateri").style.display = "block";
     document.getElementById("sectionSimulasi").style.display = "none";
+    btnMat.style.background = "#1565C0";
+    btnMat.style.color = "white";
+    btnMat.querySelector("div:nth-child(3)").style.color = "#DBEAFE";
+
+    btnSim.style.background = "#EFF6FF";
+    btnSim.style.color = "#0D47A1";
+    btnSim.querySelector("div:nth-child(2)").style.color = "#0D47A1";
+    btnSim.querySelector("div:nth-child(3)").style.color = "#475569";
   });
 
   document.getElementById("btnCloseModal").addEventListener("click", () => {

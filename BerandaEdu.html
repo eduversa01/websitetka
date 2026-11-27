@@ -1,202 +1,484 @@
-<!-- MODAL MULTIMEDIA ANTI-DOWNLOAD & EVALUASI MATERI -->
-<div class="modal-overlay" id="materialModal" style="padding: 8px">
-  <div
-    class="modal-box"
-    style="max-width: 480px; max-height: 94vh; padding: 18px"
-  >
-    <div
-      style="display: flex; justify-content: space-between; align-items: center"
-    >
-      <span class="material-bab" id="modalBab">-</span>
-      <button
-        type="button"
-        id="btnCloseModal"
-        style="
-          background: #f1f5f9;
-          border: none;
-          border-radius: 8px;
-          padding: 4px 10px;
-          font-size: 1rem;
-          cursor: pointer;
-          color: #475569;
-        "
-      >
-        ✖
-      </button>
-    </div>
-    <h2
-      class="material-title"
-      id="modalJudul"
-      style="font-size: 1.05rem; margin-top: 4px"
-    >
-      -
-    </h2>
-
-    <!-- Video Player Anti-Share -->
-    <div
-      id="videoWrapper"
-      style="
-        display: none;
-        position: relative;
-        margin-top: 12px;
-        border-radius: 12px;
-        overflow: hidden;
-        background: #000;
-        aspect-ratio: 16/9;
-      "
-    >
-      <iframe
-        id="modalVideoFrame"
-        style="width: 100%; height: 100%; border: none"
-        allow="autoplay; encrypted-media"
-        allowfullscreen
-      ></iframe>
-      <div
-        style="
-          position: absolute;
-          top: 0;
-          left: 0;
-          right: 0;
-          height: 52px;
-          background: transparent;
-          z-index: 5;
-        "
-      ></div>
-    </div>
-
-    <!-- Audio Player -->
-    <div
-      id="audioWrapper"
-      style="
-        display: none;
-        margin-top: 12px;
-        background: #f1f5f9;
-        padding: 10px;
-        border-radius: 10px;
-      "
-    >
-      <div
-        style="
-          font-size: 0.78rem;
-          font-weight: 700;
-          color: #1565c0;
-          margin-bottom: 6px;
-        "
-      >
-        🎧 Penjelasan Audio Guru
-      </div>
-      <audio
-        id="modalAudioPlayer"
-        controls
-        controlsList="nodownload"
-        style="width: 100%; height: 36px"
-      ></audio>
-    </div>
-
-    <!-- PDF Canvas Viewer DITINGGIKAN (68vh agar lega di HP) -->
-    <div
-      id="pdfWrapper"
-      style="
-        display: none;
-        margin-top: 12px;
-        border: 1px solid #cbd5e1;
-        border-radius: 12px;
-        background: #1e293b;
-        padding: 10px;
-      "
-    >
-      <div
-        style="
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          color: white;
-          font-size: 0.78rem;
-          margin-bottom: 8px;
-        "
-      >
-        <span>📄 Modul PDF (Geser ke bawah)</span>
-        <span
-          id="pdfPageInfo"
-          style="background: #334155; padding: 2px 8px; border-radius: 6px"
-          >Hal 1</span
-        >
-      </div>
-      <div
-        id="pdfCanvasContainer"
-        style="
-          height: 68vh;
-          overflow-y: auto;
-          display: flex;
-          flex-direction: column;
-          gap: 10px;
-          align-items: center;
-          padding-right: 2px;
-        "
-      ></div>
-    </div>
-
-    <div
-      class="modal-content-text"
-      id="modalKonten"
-      style="font-size: 0.9rem; margin-top: 12px"
-    >
-      -
-    </div>
-
-    <!-- Kuis Evaluasi Materi (Tunggal/Grup & 3 Bentuk Jawaban) -->
-    <div
-      id="quizSection"
-      style="border-top: 2px solid #e2e8f0; padding-top: 14px; margin-top: 16px"
-    >
-      <div
-        style="
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          margin-bottom: 8px;
-        "
-      >
-        <h3 style="font-size: 0.95rem; color: #0d47a1">
-          📝 Evaluasi Pemahaman
-        </h3>
-        <span
-          id="attemptQuotaBadge"
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard Siswa - Eduversa TKA</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  </head>
+  <body oncontextmenu="return false;">
+    <main class="mobile-container" style="padding-bottom: 32px">
+      <!-- Header Minimalis -->
+      <div class="top-bar">
+        <div class="top-bar-brand">
+          <img
+            src="assets/Eduversa.png"
+            alt="Logo Eduversa"
+            onerror="this.style.display = 'none'"
+          />
+          <div>
+            <h1 style="font-size: 1rem">Eduversa TKA</h1>
+            <span style="font-size: 0.72rem; color: #64748b"
+              >Premium Learning System</span
+            >
+          </div>
+        </div>
+        <button
+          type="button"
+          id="btnLogout"
           style="
-            font-size: 0.72rem;
+            background: #fee2e2;
+            border: none;
+            color: #dc2626;
+            padding: 6px 12px;
+            border-radius: 8px;
             font-weight: 700;
-            background: #dbeafe;
-            color: #1e40af;
-            padding: 3px 8px;
-            border-radius: 12px;
+            font-size: 0.78rem;
+            cursor: pointer;
           "
-          >Sisa: -</span
         >
+          Keluar
+        </button>
       </div>
 
-      <!-- Riwayat Percobaan Sebelumnya -->
+      <!-- Kartu Profil Siswa -->
       <div
-        id="attemptHistoryBox"
+        class="student-card"
+        style="
+          background: linear-gradient(135deg, #1565c0 0%, #0d47a1 100%);
+          color: white;
+          border: none;
+        "
+      >
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+          "
+        >
+          <div>
+            <h2 id="displayNamaSiswa" style="color: white; font-size: 1.15rem">
+              Memuat profil...
+            </h2>
+            <p
+              id="displayNamaSekolah"
+              style="color: #dbeafe; font-size: 0.82rem; margin-top: 2px"
+            >
+              -
+            </p>
+          </div>
+          <span
+            class="badge"
+            id="badgeJenjang"
+            style="background: rgba(255, 255, 255, 0.2); color: white"
+            >-</span
+          >
+        </div>
+        <div
+          class="badge-group"
+          style="
+            margin-top: 12px;
+            align-items: center;
+            justify-content: space-between;
+          "
+        >
+          <span class="badge badge-premium" id="badgeTier">-</span>
+          <span id="displayExpired" style="font-size: 0.72rem; color: #bfdbfe"
+            >Aktif s.d. -</span
+          >
+        </div>
+      </div>
+
+      <!-- Grafik Perkembangan Belajar & Ringkasan Progres -->
+      <div
+        class="progress-section"
+        style="background: white; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04)"
+      >
+        <div class="progress-header">
+          <span style="color: #0d47a1">📊 Grafik Performa & Progres</span>
+          <span id="avgScoreBadge" style="color: #1565c0; font-weight: 800"
+            >Rata-rata: 0</span
+          >
+        </div>
+        <div style="height: 150px; width: 100%">
+          <canvas id="studentChart"></canvas>
+        </div>
+        <div
+          style="
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px solid #f1f5f9;
+          "
+        >
+          <div>
+            <div style="font-size: 0.72rem; color: #64748b">Progres Materi</div>
+            <div
+              id="progressMateriText"
+              style="font-size: 0.9rem; font-weight: 700; color: #1565c0"
+            >
+              0% (0/0)
+            </div>
+          </div>
+          <div>
+            <div style="font-size: 0.72rem; color: #64748b">
+              Simulasi TKA Selesai
+            </div>
+            <div
+              id="progressSimulasiText"
+              style="font-size: 0.9rem; font-weight: 700; color: #16a34a"
+            >
+              0 Kali
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2 Gerbang Utama: Simulasi TKA vs Ruang Materi -->
+      <div
+        style="
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 10px;
+          margin-bottom: 20px;
+        "
+      >
+        <button
+          type="button"
+          id="btnModeSimulasi"
+          style="
+            background: #eff6ff;
+            border: 2px solid #1565c0;
+            border-radius: 14px;
+            padding: 14px 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+          "
+        >
+          <div style="font-size: 1.6rem; margin-bottom: 4px">🖥️</div>
+          <div style="font-weight: 700; font-size: 0.88rem; color: #0d47a1">
+            Simulasi TKA
+          </div>
+          <div style="font-size: 0.72rem; color: #475569; margin-top: 2px">
+            Ujian CAT Asli
+          </div>
+        </button>
+
+        <button
+          type="button"
+          id="btnModeMateri"
+          style="
+            background: #1565c0;
+            border: 2px solid #1565c0;
+            border-radius: 14px;
+            padding: 14px 10px;
+            text-align: center;
+            cursor: pointer;
+            color: white;
+            transition: all 0.2s;
+          "
+        >
+          <div style="font-size: 1.6rem; margin-bottom: 4px">📚</div>
+          <div style="font-weight: 700; font-size: 0.88rem">Ruang Materi</div>
+          <div style="font-size: 0.72rem; color: #dbeafe; margin-top: 2px">
+            Video, PDF & Kuis
+          </div>
+        </button>
+      </div>
+
+      <!-- AREA DINAMIS 1: RUANG MATERI MULTIMEDIA -->
+      <div id="sectionMateri">
+        <div class="subject-tabs" id="subjectTabs"></div>
+        <div class="material-list" id="materialList">
+          <p
+            style="
+              text-align: center;
+              color: #64748b;
+              font-size: 0.85rem;
+              padding: 20px;
+            "
+          >
+            Memuat materi...
+          </p>
+        </div>
+      </div>
+
+      <!-- AREA DINAMIS 2: PILIH MAPEL SIMULASI TKA -->
+      <div id="sectionSimulasi" style="display: none">
+        <div
+          style="
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 16px;
+          "
+        >
+          <h3 style="font-size: 0.95rem; color: #0d47a1; margin-bottom: 4px">
+            Pilih Mata Pelajaran Simulasi TKA
+          </h3>
+          <p style="font-size: 0.78rem; color: #64748b; margin-bottom: 14px">
+            Anda akan diarahkan ke portal login ujian CAT resmi Eduversa.
+          </p>
+          <div
+            id="simulasiSubjectList"
+            style="display: flex; flex-direction: column; gap: 10px"
+          ></div>
+        </div>
+      </div>
+
+      <!-- Banner Upgrade untuk Paket Free / Basic -->
+      <div
+        id="upgradeBox"
         style="
           display: none;
-          background: #f8fafc;
-          border: 1px solid #e2e8f0;
-          border-radius: 10px;
-          padding: 10px;
-          margin-bottom: 12px;
-          font-size: 0.78rem;
+          background: #fffbeb;
+          border: 1px solid #fde68a;
+          padding: 14px;
+          border-radius: 12px;
+          margin-top: 16px;
         "
-      ></div>
-
-      <div id="quizQuestionsContainer"></div>
-      <button
-        type="button"
-        id="btnSubmitQuiz"
-        class="btn btn-success"
-        style="margin-top: 10px"
       >
-        Kirim Jawaban Evaluasi
-      </button>
+        <p
+          style="
+            font-size: 0.82rem;
+            color: #92400e;
+            font-weight: 600;
+            margin-bottom: 8px;
+          "
+        >
+          Buka seluruh modul HOTS, Video Pembahasan, Simulasi TKA Unlimited &
+          Evaluasi Tanpa Batas dengan Paket Premium!
+        </p>
+        <a
+          id="btnUpgradeWa"
+          href="#"
+          target="_blank"
+          rel="noopener"
+          class="btn btn-gold btn-sm"
+          >Upgrade ke Premium via WhatsApp</a
+        >
+      </div>
+    </main>
+
+    <!-- MODAL MULTIMEDIA ANTI-DOWNLOAD & EVALUASI MATERI -->
+    <div class="modal-overlay" id="materialModal" style="padding: 8px">
+      <div
+        class="modal-box"
+        style="max-width: 480px; max-height: 94vh; padding: 18px"
+      >
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          "
+        >
+          <span class="material-bab" id="modalBab">-</span>
+          <button
+            type="button"
+            id="btnCloseModal"
+            style="
+              background: #f1f5f9;
+              border: none;
+              border-radius: 8px;
+              padding: 4px 10px;
+              font-size: 1rem;
+              cursor: pointer;
+              color: #475569;
+            "
+          >
+            ✖
+          </button>
+        </div>
+        <h2
+          class="material-title"
+          id="modalJudul"
+          style="font-size: 1.05rem; margin-top: 4px"
+        >
+          -
+        </h2>
+
+        <!-- Video Player Anti-Share -->
+        <div
+          id="videoWrapper"
+          style="
+            display: none;
+            position: relative;
+            margin-top: 12px;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #000;
+            aspect-ratio: 16/9;
+          "
+        >
+          <iframe
+            id="modalVideoFrame"
+            style="width: 100%; height: 100%; border: none"
+            allow="autoplay; encrypted-media"
+            allowfullscreen
+          ></iframe>
+          <div
+            style="
+              position: absolute;
+              top: 0;
+              left: 0;
+              right: 0;
+              height: 52px;
+              background: transparent;
+              z-index: 5;
+            "
+          ></div>
+        </div>
+
+        <!-- Audio Player -->
+        <div
+          id="audioWrapper"
+          style="
+            display: none;
+            margin-top: 12px;
+            background: #f1f5f9;
+            padding: 10px;
+            border-radius: 10px;
+          "
+        >
+          <div
+            style="
+              font-size: 0.78rem;
+              font-weight: 700;
+              color: #1565c0;
+              margin-bottom: 6px;
+            "
+          >
+            🎧 Penjelasan Audio Guru
+          </div>
+          <audio
+            id="modalAudioPlayer"
+            controls
+            controlsList="nodownload"
+            style="width: 100%; height: 36px"
+          ></audio>
+        </div>
+
+        <!-- PDF Canvas Viewer Tinggi (68vh agar nyaman di Mobile) -->
+        <div
+          id="pdfWrapper"
+          style="
+            display: none;
+            margin-top: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            background: #1e293b;
+            padding: 10px;
+          "
+        >
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              color: white;
+              font-size: 0.78rem;
+              margin-bottom: 8px;
+            "
+          >
+            <span>📄 Modul PDF (Geser ke bawah)</span>
+            <span
+              id="pdfPageInfo"
+              style="background: #334155; padding: 2px 8px; border-radius: 6px"
+              >Hal 1</span
+            >
+          </div>
+          <div
+            id="pdfCanvasContainer"
+            style="
+              height: 68vh;
+              overflow-y: auto;
+              display: flex;
+              flex-direction: column;
+              gap: 10px;
+              align-items: center;
+              padding-right: 2px;
+            "
+          ></div>
+        </div>
+
+        <div
+          class="modal-content-text"
+          id="modalKonten"
+          style="font-size: 0.9rem; margin-top: 12px"
+        >
+          -
+        </div>
+
+        <!-- Kuis Evaluasi Materi (Tunggal/Grup & 3 Bentuk Jawaban) -->
+        <div
+          id="quizSection"
+          style="
+            border-top: 2px solid #e2e8f0;
+            padding-top: 14px;
+            margin-top: 16px;
+          "
+        >
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              margin-bottom: 8px;
+            "
+          >
+            <h3 style="font-size: 0.95rem; color: #0d47a1">
+              📝 Evaluasi Pemahaman
+            </h3>
+            <span
+              id="attemptQuotaBadge"
+              style="
+                font-size: 0.72rem;
+                font-weight: 700;
+                background: #dbeafe;
+                color: #1e40af;
+                padding: 3px 8px;
+                border-radius: 12px;
+              "
+              >Sisa: -</span
+            >
+          </div>
+
+          <!-- Riwayat Percobaan Sebelumnya -->
+          <div
+            id="attemptHistoryBox"
+            style="
+              display: none;
+              background: #f8fafc;
+              border: 1px solid #e2e8f0;
+              border-radius: 10px;
+              padding: 10px;
+              margin-bottom: 12px;
+              font-size: 0.78rem;
+            "
+          ></div>
+
+          <div id="quizQuestionsContainer"></div>
+          <button
+            type="button"
+            id="btnSubmitQuiz"
+            class="btn btn-success"
+            style="margin-top: 10px"
+          >
+            Kirim Jawaban Evaluasi
+          </button>
+        </div>
+      </div>
     </div>
-  </div>
-</div>
+
+    <script src="js/config.js"></script>
+    <script src="js/beranda.js"></script>
+  </body>
+</html>
