@@ -6,9 +6,10 @@
     <title>Monitoring Orang Tua - Eduversa TKA</title>
     <link rel="stylesheet" href="css/style.css" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   </head>
   <body>
-    <main class="mobile-container">
+    <main class="mobile-container" style="padding-bottom: 32px">
       <div class="top-bar">
         <div class="top-bar-brand">
           <img
@@ -16,17 +17,24 @@
             alt="Logo"
             onerror="this.style.display = 'none'"
           />
-          <h1>Portal Orang Tua</h1>
+          <div>
+            <h1 style="font-size: 1rem">Portal Orang Tua</h1>
+            <span style="font-size: 0.72rem; color: #64748b"
+              >Pantau Aktivitas Belajar Anak</span
+            >
+          </div>
         </div>
         <button
           type="button"
           id="btnLogoutOrtu"
           style="
-            background: none;
+            background: #fee2e2;
             border: none;
             color: #dc2626;
+            padding: 6px 12px;
+            border-radius: 8px;
             font-weight: 700;
-            font-size: 0.85rem;
+            font-size: 0.78rem;
             cursor: pointer;
           "
         >
@@ -34,42 +42,56 @@
         </button>
       </div>
 
-      <div class="student-card">
-        <h2 id="ortuNamaAnak">Memuat data anak...</h2>
-        <p id="ortuSekolahAnak">-</p>
-        <div class="badge-group">
-          <span class="badge badge-jenjang" id="ortuJenjang">-</span>
-          <span class="badge badge-premium" id="ortuTier">-</span>
-        </div>
-        <p
-          id="ortuExpired"
-          style="font-size: 0.78rem; color: #475569; margin-top: 8px"
+      <div
+        class="student-card"
+        style="
+          background: linear-gradient(135deg, #1565c0 0%, #0d47a1 100%);
+          color: white;
+          border: none;
+        "
+      >
+        <h2 id="ortuNamaAnak" style="color: white">Memuat data anak...</h2>
+        <p id="ortuSekolahAnak" style="color: #dbeafe; font-size: 0.82rem">-</p>
+        <div
+          style="
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            font-size: 0.78rem;
+          "
         >
-          Aktif hingga: -
-        </p>
+          <div>
+            🕒 Terakhir Login:
+            <strong id="ortuLastLogin">Belum pernah login</strong>
+          </div>
+          <div style="margin-top: 3px">
+            📅 Paket <strong id="ortuTier">-</strong> (Aktif s.d.
+            <span id="ortuExpired">-</span>)
+          </div>
+        </div>
       </div>
 
-      <div class="progress-section">
+      <!-- Progres & Grafik Anak -->
+      <div class="progress-section" style="background: white">
         <div class="progress-header">
-          <span>Total Materi Diselesaikan Anak</span>
-          <span id="ortuProgressText">0%</span>
+          <span>Progres Materi Diselesaikan</span>
+          <span id="ortuProgressText" style="color: #1565c0">0%</span>
         </div>
-        <div class="progress-track">
+        <div class="progress-track" style="margin-bottom: 14px">
           <div class="progress-fill" id="ortuProgressFill"></div>
         </div>
+        <div style="height: 140px; width: 100%">
+          <canvas id="parentChart"></canvas>
+        </div>
       </div>
 
-      <h3 class="section-heading">Riwayat Nilai Simulasi TKA</h3>
-      <div id="ortuTryoutList">
+      <h3 class="section-heading">📋 Linimasa Aktivitas Belajar Anak</h3>
+      <div
+        id="ortuActivityList"
+        style="display: flex; flex-direction: column; gap: 8px"
+      >
         <p style="font-size: 0.85rem; color: #64748b">
-          Belum ada riwayat simulasi TKA.
-        </p>
-      </div>
-
-      <h3 class="section-heading">Aktivitas Belajar Terakhir</h3>
-      <div id="ortuActivityList">
-        <p style="font-size: 0.85rem; color: #64748b">
-          Belum ada materi yang diselesaikan.
+          Belum ada aktivitas tercatat.
         </p>
       </div>
     </main>

@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Panel CRUD - Eduversa TKA</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  </head>
+  <body>
+    <main
+      class="mobile-container"
+      style="max-width: 540px; padding-bottom: 32px"
+    >
+      <div class="top-bar">
+        <h1 style="font-size: 1.1rem; color: #0d47a1">
+          ⚙️ Admin Panel Eduversa
+        </h1>
+        <button
+          type="button"
+          id="btnAdminLogout"
+          style="
+            background: #fee2e2;
+            border: none;
+            color: #dc2626;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+          "
+        >
+          Keluar
+        </button>
+      </div>
+
+      <div class="role-tabs" style="grid-template-columns: 1fr 1fr 1fr">
+        <button type="button" class="role-tab active" data-tab="tabMapel">
+          Mapel
+        </button>
+        <button type="button" class="role-tab" data-tab="tabMateri">
+          Materi
+        </button>
+        <button type="button" class="role-tab" data-tab="tabSiswa">
+          Siswa
+        </button>
+      </div>
+
+      <!-- TAB 1: CRUD MAPEL -->
+      <div id="tabMapel">
+        <form
+          id="formSubject"
+          style="
+            background: #f8fafc;
+            padding: 14px;
+            border-radius: 12px;
+            margin-bottom: 16px;
+          "
+        >
+          <h3 style="font-size: 0.9rem; margin-bottom: 10px">
+            Tambah / Edit Mata Pelajaran
+          </h3>
+          <input type="hidden" id="subId" />
+          <div
+            style="
+              display: grid;
+              grid-template-columns: 1fr 2fr;
+              gap: 8px;
+              margin-bottom: 8px;
+            "
+          >
+            <input
+              type="text"
+              id="subKode"
+              class="form-input"
+              placeholder="Kode (MTK)"
+              required
+            />
+            <input
+              type="text"
+              id="subNama"
+              class="form-input"
+              placeholder="Nama Mapel (Matematika)"
+              required
+            />
+          </div>
+          <div
+            style="
+              display: grid;
+              grid-template-columns: 1fr 1fr;
+              gap: 8px;
+              margin-bottom: 10px;
+            "
+          >
+            <select id="subJenjang" class="form-input">
+              <option value="ALL">Semua Jenjang (SD & SMP)</option>
+              <option value="SD">Khusus SD</option>
+              <option value="SMP">Khusus SMP</option>
+            </select>
+            <input
+              type="text"
+              id="subIkon"
+              class="form-input"
+              placeholder="Ikon Emoji (📐)"
+              value="📘"
+            />
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm">
+            Simpan Mapel
+          </button>
+        </form>
+        <div
+          id="listSubjectsAdmin"
+          style="display: flex; flex-direction: column; gap: 8px"
+        ></div>
+      </div>
+
+      <!-- TAB 2: CRUD MATERI MULTIMEDIA -->
+      <div id="tabMateri" style="display: none">
+        <form
+          id="formMaterial"
+          style="
+            background: #f8fafc;
+            padding: 14px;
+            border-radius: 12px;
+            margin-bottom: 16px;
+          "
+        >
+          <h3 style="font-size: 0.9rem; margin-bottom: 10px">
+            Tambah / Edit Materi Multimedia
+          </h3>
+          <input type="hidden" id="matId" />
+          <div
+            style="
+              display: grid;
+              grid-template-columns: 1fr 1fr;
+              gap: 8px;
+              margin-bottom: 8px;
+            "
+          >
+            <select id="matSubjectId" class="form-input" required></select>
+            <select id="matJenjang" class="form-input">
+              <option value="SD">Jenjang SD</option>
+              <option value="SMP">Jenjang SMP</option>
+            </select>
+          </div>
+          <input
+            type="text"
+            id="matBab"
+            class="form-input"
+            placeholder="Bab (Misal: Bab 1 Pecahan)"
+            style="margin-bottom: 8px"
+            required
+          />
+          <input
+            type="text"
+            id="matJudul"
+            class="form-input"
+            placeholder="Judul Materi"
+            style="margin-bottom: 8px"
+            required
+          />
+          <input
+            type="text"
+            id="matRingkasan"
+            class="form-input"
+            placeholder="Ringkasan Singkat"
+            style="margin-bottom: 8px"
+          />
+          <textarea
+            id="matKonten"
+            class="form-input"
+            rows="3"
+            placeholder="Penjelasan teks tambahan..."
+            style="margin-bottom: 8px"
+          ></textarea>
+
+          <label class="form-label" style="font-size: 0.78rem"
+            >Link Video YouTube (Opsional)</label
+          >
+          <input
+            type="url"
+            id="matVideoUrl"
+            class="form-input"
+            placeholder="https://youtu.be/..."
+            style="margin-bottom: 8px"
+          />
+
+          <label class="form-label" style="font-size: 0.78rem"
+            >Upload File PDF Anti-Download (Opsional)</label
+          >
+          <input
+            type="file"
+            id="matPdfFile"
+            accept="application/pdf"
+            class="form-input"
+            style="margin-bottom: 8px"
+          />
+          <input type="hidden" id="matExistingPdf" />
+
+          <label class="form-label" style="font-size: 0.78rem"
+            >Upload File Suara / Audio MP3 (Opsional)</label
+          >
+          <input
+            type="file"
+            id="matAudioFile"
+            accept="audio/*"
+            class="form-input"
+            style="margin-bottom: 8px"
+          />
+          <input type="hidden" id="matExistingAudio" />
+
+          <label class="form-label" style="font-size: 0.78rem"
+            >Minimal Paket Akses</label
+          >
+          <select id="matTier" class="form-input" style="margin-bottom: 12px">
+            <option value="free">FREE (Semua Siswa)</option>
+            <option value="basic">BASIC & PREMIUM</option>
+            <option value="premium">KHUSUS PREMIUM</option>
+          </select>
+
+          <button
+            type="submit"
+            id="btnSaveMaterial"
+            class="btn btn-primary btn-sm"
+          >
+            Publish Materi
+          </button>
+        </form>
+        <div
+          id="listMaterialsAdmin"
+          style="display: flex; flex-direction: column; gap: 8px"
+        ></div>
+      </div>
+
+      <!-- TAB 3: OTORISASI GANTI PERANGKAT SISWA -->
+      <div id="tabSiswa" style="display: none">
+        <p style="font-size: 0.8rem; color: #64748b; margin-bottom: 10px">
+          Aktifkan tombol izin jika siswa meminta ganti HP via WhatsApp.
+        </p>
+        <div
+          id="listStudentsAdmin"
+          style="display: flex; flex-direction: column; gap: 8px"
+        ></div>
+      </div>
+    </main>
+
+    <script src="js/config.js"></script>
+    <script src="js/admin.js"></script>
+  </body>
+</html>
