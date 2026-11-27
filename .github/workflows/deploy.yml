@@ -3,14 +3,19 @@ name: Deploy Eduversa ke GitHub Pages
 on:
   push:
     branches: ["main"]
+  workflow_dispatch:
 
 permissions:
   contents: read
   pages: write
   id-token: write
 
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
 jobs:
-  deploy:
+  build-and-deploy:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -21,6 +26,7 @@ jobs:
 
       - name: Buat file config.js dari GitHub Secrets
         run: |
+          mkdir -p js
           cat <<EOF > js/config.js
           const SUPABASE_CONFIG = {
             URL: "${{ secrets.SUPABASE_URL }}",
@@ -32,7 +38,7 @@ jobs:
         uses: actions/configure-pages@v5
 
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v4
         with:
           path: "."
 
