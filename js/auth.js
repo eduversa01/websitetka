@@ -63,6 +63,15 @@ async function handleStudentLogin(forceReset = false) {
 
   if (data.status === "success") {
     localStorage.setItem("eduversa_username", username.toLowerCase());
+
+    // Jika yang login adalah Admin -> arahkan ke AdminEdu.html
+    if (data.role === "admin") {
+      localStorage.setItem("eduversa_admin_token", data.token);
+      window.location.href = "AdminEdu.html";
+      return;
+    }
+
+    // Jika yang login adalah Siswa -> arahkan ke EduBio.html / BerandaEdu.html
     localStorage.setItem("eduversa_token", data.token);
     window.location.href = data.is_first_login
       ? "EduBio.html"
