@@ -10,7 +10,7 @@
   <body>
     <main
       class="mobile-container"
-      style="max-width: 540px; padding-bottom: 32px"
+      style="max-width: 560px; padding-bottom: 32px"
     >
       <div class="top-bar">
         <h1 style="font-size: 1.1rem; color: #0d47a1">
@@ -33,12 +33,15 @@
         </button>
       </div>
 
-      <div class="role-tabs" style="grid-template-columns: 1fr 1fr 1fr">
+      <div class="role-tabs" style="grid-template-columns: repeat(4, 1fr)">
         <button type="button" class="role-tab active" data-tab="tabMapel">
           Mapel
         </button>
         <button type="button" class="role-tab" data-tab="tabMateri">
           Materi
+        </button>
+        <button type="button" class="role-tab" data-tab="tabSoal">
+          Soal Eval
         </button>
         <button type="button" class="role-tab" data-tab="tabSiswa">
           Siswa
@@ -232,10 +235,284 @@
         ></div>
       </div>
 
-      <!-- TAB 3: OTORISASI GANTI PERANGKAT SISWA -->
+      <!-- TAB 3: TEMPLATE PEMBUAT SOAL EVALUASI -->
+      <div id="tabSoal" style="display: none">
+        <form
+          id="formQuiz"
+          style="
+            background: #f8fafc;
+            padding: 14px;
+            border-radius: 12px;
+            margin-bottom: 16px;
+          "
+        >
+          <h3 style="font-size: 0.9rem; margin-bottom: 10px">
+            Buat Soal Evaluasi (Template TKA)
+          </h3>
+
+          <label class="form-label" style="font-size: 0.78rem"
+            >1. Pilih Materi Target</label
+          >
+          <select
+            id="quizMaterialId"
+            class="form-input"
+            style="margin-bottom: 10px"
+            required
+          ></select>
+
+          <label class="form-label" style="font-size: 0.78rem"
+            >2. Struktur Soal</label
+          >
+          <select
+            id="quizStructure"
+            class="form-input"
+            style="margin-bottom: 10px"
+          >
+            <option value="single">Soal Tunggal (Berdiri Sendiri)</option>
+            <option value="group">
+              Soal Grup (Mengacu pada Stimulus Bacaan/Kasus)
+            </option>
+          </select>
+
+          <!-- Area Stimulus jika pilih Soal Grup -->
+          <div
+            id="groupStimulusBox"
+            style="
+              display: none;
+              background: #eff6ff;
+              padding: 10px;
+              border-radius: 10px;
+              margin-bottom: 10px;
+            "
+          >
+            <label class="form-label" style="font-size: 0.75rem"
+              >Pilih Grup Stimulus yang Sudah Ada atau Buat Baru:</label
+            >
+            <select
+              id="quizExistingGroup"
+              class="form-input"
+              style="margin-bottom: 6px"
+            >
+              <option value="NEW">+ Buat Stimulus Bacaan Baru</option>
+            </select>
+            <div id="newStimulusFields">
+              <input
+                type="text"
+                id="stimJudul"
+                class="form-input"
+                placeholder="Judul Bacaan / Stimulus"
+                style="margin-bottom: 6px"
+              />
+              <textarea
+                id="stimTeks"
+                class="form-input"
+                rows="3"
+                placeholder="Masukkan teks bacaan / data tabel / narasi stimulus di sini..."
+              ></textarea>
+            </div>
+          </div>
+
+          <label class="form-label" style="font-size: 0.78rem"
+            >3. Bentuk Pilihan Jawaban</label
+          >
+          <select id="quizType" class="form-input" style="margin-bottom: 10px">
+            <option value="single_choice">
+              Pilihan Ganda Sederhana (1 Jawaban Benar)
+            </option>
+            <option value="mcma">
+              Pilihan Ganda Kompleks / MCMA (Lebih dari 1 Benar)
+            </option>
+            <option value="category">
+              Pilihan Ganda Kompleks Model Kategori (Benar/Salah)
+            </option>
+          </select>
+
+          <label class="form-label" style="font-size: 0.78rem"
+            >4. Pertanyaan Soal</label
+          >
+          <textarea
+            id="quizQuestion"
+            class="form-input"
+            rows="2"
+            placeholder="Tuliskan pertanyaan soal..."
+            style="margin-bottom: 10px"
+            required
+          ></textarea>
+
+          <!-- Template Input Opsi A-D (Untuk PG Sederhana & MCMA) -->
+          <div id="tplOptionsABCD">
+            <input
+              type="text"
+              id="optA"
+              class="form-input"
+              placeholder="Opsi A"
+              style="margin-bottom: 6px"
+            />
+            <input
+              type="text"
+              id="optB"
+              class="form-input"
+              placeholder="Opsi B"
+              style="margin-bottom: 6px"
+            />
+            <input
+              type="text"
+              id="optC"
+              class="form-input"
+              placeholder="Opsi C"
+              style="margin-bottom: 6px"
+            />
+            <input
+              type="text"
+              id="optD"
+              class="form-input"
+              placeholder="Opsi D"
+              style="margin-bottom: 8px"
+            />
+
+            <div id="keySingleBox">
+              <label class="form-label" style="font-size: 0.78rem"
+                >Kunci Jawaban Benar:</label
+              >
+              <select id="keySingle" class="form-input">
+                <option value="A">A</option>
+                <option value="B">B</option>
+                <option value="C">C</option>
+                <option value="D">D</option>
+              </select>
+            </div>
+
+            <div id="keyMcmaBox" style="display: none">
+              <label class="form-label" style="font-size: 0.78rem"
+                >Centang Semua Kunci Jawaban Benar (MCMA):</label
+              >
+              <div
+                style="
+                  display: flex;
+                  gap: 14px;
+                  font-size: 0.85rem;
+                  padding: 6px 0;
+                "
+              >
+                <label
+                  ><input type="checkbox" class="mcma-key" value="A" /> A</label
+                >
+                <label
+                  ><input type="checkbox" class="mcma-key" value="B" /> B</label
+                >
+                <label
+                  ><input type="checkbox" class="mcma-key" value="C" /> C</label
+                >
+                <label
+                  ><input type="checkbox" class="mcma-key" value="D" /> D</label
+                >
+              </div>
+            </div>
+          </div>
+
+          <!-- Template Input Model Kategori (3 Pernyataan Benar/Salah) -->
+          <div id="tplOptionsCategory" style="display: none">
+            <div
+              style="
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 6px;
+                margin-bottom: 8px;
+              "
+            >
+              <input
+                type="text"
+                id="catLabel1"
+                class="form-input"
+                value="Benar"
+                placeholder="Label Kolom 1"
+              />
+              <input
+                type="text"
+                id="catLabel2"
+                class="form-input"
+                value="Salah"
+                placeholder="Label Kolom 2"
+              />
+            </div>
+            <div
+              style="
+                margin-bottom: 6px;
+                display: grid;
+                grid-template-columns: 2fr 1fr;
+                gap: 6px;
+              "
+            >
+              <input
+                type="text"
+                id="catStmt1"
+                class="form-input"
+                placeholder="Pernyataan 1"
+              />
+              <select id="catKey1" class="form-input">
+                <option value="1">Kolom 1 (Benar)</option>
+                <option value="2">Kolom 2 (Salah)</option>
+              </select>
+            </div>
+            <div
+              style="
+                margin-bottom: 6px;
+                display: grid;
+                grid-template-columns: 2fr 1fr;
+                gap: 6px;
+              "
+            >
+              <input
+                type="text"
+                id="catStmt2"
+                class="form-input"
+                placeholder="Pernyataan 2"
+              />
+              <select id="catKey2" class="form-input">
+                <option value="1">Kolom 1 (Benar)</option>
+                <option value="2">Kolom 2 (Salah)</option>
+              </select>
+            </div>
+            <div
+              style="
+                margin-bottom: 8px;
+                display: grid;
+                grid-template-columns: 2fr 1fr;
+                gap: 6px;
+              "
+            >
+              <input
+                type="text"
+                id="catStmt3"
+                class="form-input"
+                placeholder="Pernyataan 3"
+              />
+              <select id="catKey3" class="form-input">
+                <option value="1">Kolom 1 (Benar)</option>
+                <option value="2">Kolom 2 (Salah)</option>
+              </select>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            id="btnSaveQuiz"
+            class="btn btn-primary btn-sm"
+            style="margin-top: 10px"
+          >
+            Simpan Soal Evaluasi
+          </button>
+        </form>
+        <div
+          id="listQuizzesAdmin"
+          style="display: flex; flex-direction: column; gap: 8px"
+        ></div>
+      </div>
+
+      <!-- TAB 4: SISWA -->
       <div id="tabSiswa" style="display: none">
         <p style="font-size: 0.8rem; color: #64748b; margin-bottom: 10px">
-          Aktifkan tombol izin jika siswa meminta ganti HP via WhatsApp.
+          Aktifkan izin jika siswa meminta ganti HP via WhatsApp.
         </p>
         <div
           id="listStudentsAdmin"

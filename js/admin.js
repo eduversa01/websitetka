@@ -6,7 +6,13 @@ const supabaseClient = supabase.createClient(
 const adminUser = localStorage.getItem("eduversa_username");
 const adminToken = localStorage.getItem("eduversa_admin_token");
 
-let adminData = { subjects: [], materials: [], users: [] };
+let adminData = {
+  subjects: [],
+  materials: [],
+  groups: [],
+  quizzes: [],
+  users: [],
+};
 
 async function loadAdminData() {
   if (!adminUser || !adminToken) {
@@ -27,6 +33,7 @@ async function loadAdminData() {
   adminData = data;
   renderAdminSubjects();
   renderAdminMaterials();
+  renderAdminQuizzes();
   renderAdminStudents();
 }
 
@@ -75,6 +82,13 @@ window.deleteSubject = async (id) => {
 
 function renderAdminMaterials() {
   const list = document.getElementById("listMaterialsAdmin");
+  const quizMatSelect = document.getElementById("quizMaterialId");
+  quizMatSelect.innerHTML = "";
+
+  adminData.materials.forEach((m) => {
+    quizMatSelect.innerHTML += `<option value="${m.id}">[${m.jenjang}] ${m.bab} - ${m.judul}</option>`;
+  });
+
   list.innerHTML = adminData.materials
     .map(
       (m) => `
@@ -121,6 +135,42 @@ window.deleteMaterial = async (id) => {
   loadAdminData();
 };
 
+function renderAdminQuizzes() {
+  const groupSelect = document.getElementById("quizExistingGroup");
+  groupSelect.innerHTML =
+    '<option value="NEW">+ Buat Stimulus Bacaan Baru</option>';
+  adminData.groups.forEach((g) => {
+    groupSelect.innerHTML += `<option value="${g.id}">Grup: ${g.judul_stimulus}</option>`;
+  });
+
+  const list = document.getElementById("listQuizzesAdmin");
+  list.innerHTML = adminData.quizzes
+    .map((q) => {
+      const mat = adminData.materials.find((m) => m.id === q.material_id);
+      return `
+            <div class="tryout-item">
+                <div>
+                    <span class="badge badge-basic">${q.tipe_soal} ${q.group_id ? "• GRUP" : "• TUNGGAL"}</span>
+                    <div style="font-weight:700;font-size:0.84rem;margin-top:4px;">${q.pertanyaan}</div>
+                    <div style="font-size:0.72rem;color:#64748B;">Materi: ${mat ? mat.judul : "-"}</div>
+                </div>
+                <button type="button" onclick="deleteQuiz('${q.id}')" style="padding:4px 8px;border-radius:6px;border:none;background:#FEE2E2;color:#DC2626;cursor:pointer;">Hapus</button>
+            </div>
+        `;
+    })
+    .join("");
+}
+
+window.deleteQuiz = async (id) => {
+  if (!confirm("Hapus soal evaluasi ini?")) return;
+  await supabaseClient.rpc("admin_delete_quiz", {
+    p_username: adminUser,
+    p_token: adminToken,
+    p_id: id,
+  });
+  loadAdminData();
+};
+
 function renderAdminStudents() {
   const list = document.getElementById("listStudentsAdmin");
   list.innerHTML = adminData.users
@@ -155,18 +205,45 @@ window.toggleReset = async (studentId, allow) => {
 document.addEventListener("DOMContentLoaded", () => {
   loadAdminData();
 
-  // Switch Tabs Admin
   document.querySelectorAll("[data-tab]").forEach((btn) => {
     btn.addEventListener("click", () => {
       document
         .querySelectorAll("[data-tab]")
         .forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
-      ["tabMapel", "tabMateri", "tabSiswa"].forEach((t) => {
+      ["tabMapel", "tabMateri", "tabSoal", "tabSiswa"].forEach((t) => {
         document.getElementById(t).style.display =
           t === btn.dataset.tab ? "block" : "none";
       });
     });
+  });
+
+  // Toggle Struktur Soal (Tunggal vs Grup)
+  document
+    .getElementById("quizStructure")
+    .addEventListener("change", function () {
+      document.getElementById("groupStimulusBox").style.display =
+        this.value === "group" ? "block" : "none";
+    });
+
+  document
+    .getElementById("quizExistingGroup")
+    .addEventListener("change", function () {
+      document.getElementById("newStimulusFields").style.display =
+        this.value === "NEW" ? "block" : "none";
+    });
+
+  // Toggle Template Bentuk Jawaban
+  document.getElementById("quizType").addEventListener("change", function () {
+    const val = this.value;
+    document.getElementById("tplOptionsABCD").style.display =
+      val === "single_choice" || val === "mcma" ? "block" : "none";
+    document.getElementById("keySingleBox").style.display =
+      val === "single_choice" ? "block" : "none";
+    document.getElementById("keyMcmaBox").style.display =
+      val === "mcma" ? "block" : "none";
+    document.getElementById("tplOptionsCategory").style.display =
+      val === "category" ? "block" : "none";
   });
 
   // Submit Mapel
@@ -174,11 +251,10 @@ document.addEventListener("DOMContentLoaded", () => {
     .getElementById("formSubject")
     .addEventListener("submit", async (e) => {
       e.preventDefault();
-      const id = document.getElementById("subId").value || null;
       await supabaseClient.rpc("admin_upsert_subject", {
         p_username: adminUser,
         p_token: adminToken,
-        p_id: id,
+        p_id: document.getElementById("subId").value || null,
         p_kode: document.getElementById("subKode").value.toUpperCase(),
         p_nama: document.getElementById("subNama").value,
         p_jenjang: document.getElementById("subJenjang").value,
@@ -190,33 +266,37 @@ document.addEventListener("DOMContentLoaded", () => {
       loadAdminData();
     });
 
-  // Submit Materi + Upload PDF/Audio ke Storage
+  // Submit Materi
   document
     .getElementById("formMaterial")
     .addEventListener("submit", async (e) => {
       e.preventDefault();
       const btn = document.getElementById("btnSaveMaterial");
       btn.disabled = true;
-      btn.textContent = "Mengunggah & Menyimpan...";
+      btn.textContent = "Menyimpan...";
 
       let pdfPath = document.getElementById("matExistingPdf").value || null;
       let audioPath = document.getElementById("matExistingAudio").value || null;
 
       const pdfFile = document.getElementById("matPdfFile").files[0];
       if (pdfFile) {
-        const fileName = `pdf/${Date.now()}_${pdfFile.name.replace(/\s+/g, "_")}`;
         const { data } = await supabaseClient.storage
           .from("eduversa_media")
-          .upload(fileName, pdfFile);
+          .upload(
+            `pdf/${Date.now()}_${pdfFile.name.replace(/\s+/g, "_")}`,
+            pdfFile,
+          );
         if (data) pdfPath = data.path;
       }
 
       const audioFile = document.getElementById("matAudioFile").files[0];
       if (audioFile) {
-        const fileName = `audio/${Date.now()}_${audioFile.name.replace(/\s+/g, "_")}`;
         const { data } = await supabaseClient.storage
           .from("eduversa_media")
-          .upload(fileName, audioFile);
+          .upload(
+            `audio/${Date.now()}_${audioFile.name.replace(/\s+/g, "_")}`,
+            audioFile,
+          );
         if (data) audioPath = data.path;
       }
 
@@ -232,7 +312,7 @@ document.addEventListener("DOMContentLoaded", () => {
         p_konten_teks: document.getElementById("matKonten").value,
         p_video_url: document.getElementById("matVideoUrl").value || null,
         p_pdf_path: pdfPath,
-        p_audio_path: audioPath,
+        audio_path: audioPath,
         p_min_tier: document.getElementById("matTier").value,
       });
 
@@ -240,11 +320,95 @@ document.addEventListener("DOMContentLoaded", () => {
       btn.textContent = "Publish Materi";
       e.target.reset();
       document.getElementById("matId").value = "";
-      document.getElementById("matExistingPdf").value = "";
-      document.getElementById("matExistingAudio").value = "";
-      alert("Materi berhasil disimpan & dipublikasikan!");
+      alert("Materi berhasil dipublikasikan!");
       loadAdminData();
     });
+
+  // Submit Soal Evaluasi (Tunggal / Grup + 3 Bentuk Jawaban)
+  document.getElementById("formQuiz").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const matId = document.getElementById("quizMaterialId").value;
+    const structure = document.getElementById("quizStructure").value;
+    const qType = document.getElementById("quizType").value;
+    let groupId = null;
+
+    if (structure === "group") {
+      const existingGrp = document.getElementById("quizExistingGroup").value;
+      if (existingGrp === "NEW") {
+        const { data: grpRes } = await supabaseClient.rpc(
+          "admin_create_question_group",
+          {
+            p_username: adminUser,
+            p_token: adminToken,
+            p_material_id: matId,
+            p_judul:
+              document.getElementById("stimJudul").value || "Stimulus Bacaan",
+            p_teks: document.getElementById("stimTeks").value,
+            p_gambar_path: null,
+          },
+        );
+        if (grpRes && grpRes.group_id) groupId = grpRes.group_id;
+      } else {
+        groupId = existingGrp;
+      }
+    }
+
+    let optionsData = {};
+    let answerKey = null;
+
+    if (qType === "single_choice" || qType === "mcma") {
+      optionsData = {
+        A: document.getElementById("optA").value,
+        B: document.getElementById("optB").value,
+        C: document.getElementById("optC").value,
+        D: document.getElementById("optD").value,
+      };
+      if (qType === "single_choice") {
+        answerKey = document.getElementById("keySingle").value;
+      } else {
+        answerKey = Array.from(
+          document.querySelectorAll(".mcma-key:checked"),
+        ).map((el) => el.value);
+        if (answerKey.length === 0) {
+          alert("Pilih minimal 1 kunci jawaban MCMA!");
+          return;
+        }
+      }
+    } else if (qType === "category") {
+      const l1 = document.getElementById("catLabel1").value || "Benar";
+      const l2 = document.getElementById("catLabel2").value || "Salah";
+      optionsData = {
+        labels: [l1, l2],
+        statements: [
+          document.getElementById("catStmt1").value,
+          document.getElementById("catStmt2").value,
+          document.getElementById("catStmt3").value,
+        ].filter(Boolean),
+      };
+      answerKey = [
+        document.getElementById("catKey1").value === "1" ? l1 : l2,
+        document.getElementById("catKey2").value === "1" ? l1 : l2,
+        document.getElementById("catKey3").value === "1" ? l1 : l2,
+      ].slice(0, optionsData.statements.length);
+    }
+
+    await supabaseClient.rpc("admin_upsert_quiz", {
+      p_username: adminUser,
+      p_token: adminToken,
+      p_id: null,
+      p_material_id: matId,
+      p_group_id: groupId,
+      p_tipe_soal: qType,
+      p_pertanyaan: document.getElementById("quizQuestion").value,
+      p_options: optionsData,
+      p_answer_key: answerKey,
+      p_pembahasan: "",
+    });
+
+    e.target.reset();
+    alert("Soal evaluasi berhasil ditambahkan!");
+    loadAdminData();
+  });
 
   document.getElementById("btnAdminLogout").addEventListener("click", () => {
     localStorage.removeItem("eduversa_admin_token");

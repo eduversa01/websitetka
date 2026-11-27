@@ -16,7 +16,6 @@ let activeSubjectId = null;
 let currentMaterial = null;
 let studentChartInstance = null;
 
-// Konversi link YouTube biasa menjadi Embed bersih tanpa kontrol judul
 function formatCleanYoutubeUrl(url) {
   if (!url) return "";
   const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
@@ -27,11 +26,10 @@ function formatCleanYoutubeUrl(url) {
     : url;
 }
 
-// Render PDF ke Canvas agar tidak ada tombol Download/Print
 async function renderProtectedPDF(signedUrl) {
   const container = document.getElementById("pdfCanvasContainer");
   container.innerHTML =
-    '<p style="color:white;font-size:0.8rem;">Memuat dokumen terproteksi...</p>';
+    '<p style="color:white;font-size:0.85rem;margin-top:40px;">Memuat halaman PDF...</p>';
   try {
     const pdf = await pdfjsLib.getDocument(signedUrl).promise;
     document.getElementById("pdfPageInfo").textContent =
@@ -40,7 +38,7 @@ async function renderProtectedPDF(signedUrl) {
 
     for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
       const page = await pdf.getPage(pageNum);
-      const viewport = page.getViewport({ scale: 1.2 });
+      const viewport = page.getViewport({ scale: 1.5 });
       const canvas = document.createElement("canvas");
       const context = canvas.getContext("2d");
       canvas.height = viewport.height;
@@ -52,7 +50,7 @@ async function renderProtectedPDF(signedUrl) {
     }
   } catch (e) {
     container.innerHTML =
-      '<p style="color:#FCA5A5;font-size:0.8rem;">Gagal memuat dokumen PDF.</p>';
+      '<p style="color:#FCA5A5;font-size:0.85rem;">Gagal memuat dokumen PDF.</p>';
   }
 }
 
@@ -93,10 +91,7 @@ function renderChart() {
       responsive: true,
       maintainAspectRatio: false,
       plugins: { legend: { display: false } },
-      scales: {
-        y: { min: 0, max: 100, ticks: { font: { size: 10 } } },
-        x: { ticks: { font: { size: 10 } } },
-      },
+      scales: { y: { min: 0, max: 100 }, x: { ticks: { font: { size: 10 } } } },
     },
   });
 }
@@ -105,7 +100,6 @@ function updateStatsUI() {
   const total = allMaterials.length;
   const selesai = allMaterials.filter((m) => m.is_completed).length;
   const persen = total === 0 ? 0 : Math.round((selesai / total) * 100);
-
   document.getElementById("progressMateriText").textContent =
     `${persen}% (${selesai}/${total} Modul)`;
   document.getElementById("progressSimulasiText").textContent =
@@ -119,7 +113,6 @@ function renderSubjects() {
   simList.innerHTML = "";
 
   allSubjects.forEach((sub) => {
-    // Tab di Ruang Materi
     const btn = document.createElement("button");
     btn.className = `subject-tab ${sub.id === activeSubjectId ? "active" : ""}`;
     btn.textContent = `${sub.ikon || "📘"} ${sub.nama_mapel}`;
@@ -130,11 +123,9 @@ function renderSubjects() {
     };
     tabsContainer.appendChild(btn);
 
-    // Tombol Pilih Mapel di Gerbang Simulasi TKA
     const simBtn = document.createElement("button");
     simBtn.className = "btn btn-outline";
     simBtn.style.marginTop = "0";
-    simBtn.style.textAlign = "left";
     simBtn.style.display = "flex";
     simBtn.style.justifyContent = "space-between";
     simBtn.innerHTML = `<span>${sub.ikon || "📘"} Simulasi TKA ${sub.nama_mapel}</span> <span>➔</span>`;
@@ -173,7 +164,7 @@ function renderMaterials() {
     card.innerHTML = `
             <div class="material-top">
                 <span class="material-bab">${mat.bab}</span>
-                <span class="badge badge-${mat.min_tier}">${mat.is_locked ? "🔒 " + mat.min_tier : mat.is_completed ? "✅ Skor: " + mat.skor_evaluasi : mat.min_tier}</span>
+                <span class="badge badge-${mat.min_tier}">${mat.is_locked ? "🔒 " + mat.min_tier : mat.is_completed ? "✅ Skor Tertinggi: " + mat.skor_evaluasi : mat.min_tier}</span>
             </div>
             <div class="material-title">${mat.judul}</div>
             <div class="material-desc">${mat.ringkasan || ""}</div>
@@ -196,6 +187,70 @@ function renderMaterials() {
   });
 }
 
+function renderSingleQuestionHTML(q, numberLabel) {
+  let inputHTML = "";
+
+  if (q.tipe_soal === "single_choice") {
+    const opts = q.options_data;
+    inputHTML = Object.keys(opts)
+      .map(
+        (key) => `
+            <label style="display:block;font-size:0.84rem;margin-bottom:6px;cursor:pointer;">
+                <input type="radio" name="q_${q.id}" value="${key}"> <strong>${key}.</strong> ${opts[key]}
+            </label>
+        `,
+      )
+      .join("");
+  } else if (q.tipe_soal === "mcma") {
+    const opts = q.options_data;
+    inputHTML =
+      `<div style="font-size:0.74rem;color:#1565C0;font-weight:600;margin-bottom:6px;">*Pilih lebih dari satu jawaban benar:</div>` +
+      Object.keys(opts)
+        .map(
+          (key) => `
+            <label style="display:block;font-size:0.84rem;margin-bottom:6px;cursor:pointer;">
+                <input type="checkbox" name="q_${q.id}" value="${key}"> <strong>${key}.</strong> ${opts[key]}
+            </label>
+        `,
+        )
+        .join("");
+  } else if (q.tipe_soal === "category") {
+    const statements = q.options_data.statements || [];
+    const labels = q.options_data.labels || ["Benar", "Salah"];
+    inputHTML = `
+            <table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-top:6px;">
+                <thead>
+                    <tr style="background:#E2E8F0;">
+                        <th style="padding:6px;text-align:left;">Pernyataan</th>
+                        <th style="padding:6px;text-align:center;">${labels[0]}</th>
+                        <th style="padding:6px;text-align:center;">${labels[1]}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${statements
+                      .map(
+                        (stmt, sIdx) => `
+                        <tr style="border-bottom:1px solid #E2E8F0;">
+                            <td style="padding:6px;">${stmt}</td>
+                            <td style="text-align:center;"><input type="radio" name="q_${q.id}_row_${sIdx}" value="${labels[0]}"></td>
+                            <td style="text-align:center;"><input type="radio" name="q_${q.id}_row_${sIdx}" value="${labels[1]}"></td>
+                        </tr>
+                    `,
+                      )
+                      .join("")}
+                </tbody>
+            </table>
+        `;
+  }
+
+  return `
+        <div style="margin-bottom:14px;background:#F8FAFC;padding:12px;border-radius:10px;border:1px solid #E2E8F0;">
+            <div style="font-size:0.86rem;font-weight:700;margin-bottom:8px;color:#1E293B;">${numberLabel}. ${q.pertanyaan}</div>
+            ${inputHTML}
+        </div>
+    `;
+}
+
 async function openMaterialModal(mat) {
   currentMaterial = mat;
   document.getElementById("modalBab").textContent = mat.bab;
@@ -214,7 +269,7 @@ async function openMaterialModal(mat) {
     document.getElementById("modalVideoFrame").src = "";
   }
 
-  // Audio via Signed URL (kedaluwarsa 15 menit)
+  // Audio
   const audioWrap = document.getElementById("audioWrapper");
   if (mat.audio_path) {
     audioWrap.style.display = "block";
@@ -226,7 +281,7 @@ async function openMaterialModal(mat) {
     audioWrap.style.display = "none";
   }
 
-  // PDF via Signed URL + Canvas Renderer
+  // PDF
   const pdfWrap = document.getElementById("pdfWrapper");
   if (mat.pdf_path) {
     pdfWrap.style.display = "block";
@@ -238,33 +293,67 @@ async function openMaterialModal(mat) {
     pdfWrap.style.display = "none";
   }
 
-  // Render Soal Evaluasi Materi
-  const quizContainer = document.getElementById("quizQuestionsContainer");
-  const quizSection = document.getElementById("quizSection");
-  if (mat.quizzes && mat.quizzes.length > 0) {
-    quizSection.style.display = "block";
-    quizContainer.innerHTML = mat.quizzes
-      .map(
-        (q, idx) => `
-            <div style="margin-bottom:14px;background:#F8FAFC;padding:10px;border-radius:10px;">
-                <div style="font-size:0.85rem;font-weight:600;margin-bottom:6px;">${idx + 1}. ${q.pertanyaan}</div>
-                ${["A", "B", "C", "D"]
-                  .map(
-                    (opt) => `
-                    <label style="display:block;font-size:0.82rem;margin-bottom:4px;cursor:pointer;">
-                        <input type="radio" name="quiz_${q.id}" value="${opt}"> ${opt}. ${q["opsi_" + opt.toLowerCase()]}
-                    </label>
-                `,
-                  )
-                  .join("")}
-            </div>
-        `,
-      )
-      .join("");
+  // Tracking Percobaan & Kuota
+  const attempts = mat.attempts || [];
+  const maxAttempts = mat.max_attempts || 1;
+  const sisa =
+    maxAttempts >= 999
+      ? "Unlimited (Premium)"
+      : `${Math.max(0, maxAttempts - attempts.length)}x lagi`;
+  document.getElementById("attemptQuotaBadge").textContent = `Sisa: ${sisa}`;
+
+  const historyBox = document.getElementById("attemptHistoryBox");
+  if (attempts.length > 0) {
+    historyBox.style.display = "block";
+    historyBox.innerHTML =
+      `<strong>📊 Riwayat Percobaan Anda:</strong><br>` +
+      attempts
+        .map(
+          (a) =>
+            `• Percobaan ke-${a.attempt_number}: <strong>Skor ${a.skor}</strong>`,
+        )
+        .join("<br>");
   } else {
-    quizSection.style.display = "block";
+    historyBox.style.display = "none";
+  }
+
+  const btnSubmit = document.getElementById("btnSubmitQuiz");
+  if (attempts.length >= maxAttempts) {
+    btnSubmit.disabled = true;
+    btnSubmit.textContent = `Batas Percobaan (${maxAttempts}x) Tercapai`;
+  } else {
+    btnSubmit.disabled = false;
+    btnSubmit.textContent = "Kirim Jawaban Evaluasi";
+  }
+
+  // Render Soal Tunggal & Grup
+  const quizContainer = document.getElementById("quizQuestionsContainer");
+  if (!mat.quizzes || mat.quizzes.length === 0) {
     quizContainer.innerHTML =
-      '<p style="font-size:0.82rem;color:#64748B;">Klik tombol di bawah untuk menandai materi ini telah selesai dipelajari.</p>';
+      '<p style="font-size:0.82rem;color:#64748B;">Klik tombol di bawah untuk menandai materi selesai.</p>';
+  } else {
+    let html = "";
+    let nomor = 1;
+    const renderedGroups = new Set();
+
+    mat.quizzes.forEach((q) => {
+      if (q.group_id && !renderedGroups.has(q.group_id)) {
+        renderedGroups.add(q.group_id);
+        const grp = (mat.question_groups || []).find(
+          (g) => g.id === q.group_id,
+        );
+        if (grp) {
+          html += `
+                        <div style="background:#EFF6FF;border-left:4px solid #1565C0;padding:12px;border-radius:10px;margin-bottom:10px;">
+                            <div style="font-size:0.75rem;font-weight:700;color:#1565C0;margin-bottom:4px;">📖 STIMULUS SOAL GRUP: ${grp.judul_stimulus}</div>
+                            <div style="font-size:0.84rem;color:#1E293B;line-height:1.5;white-space:pre-line;">${grp.teks_stimulus}</div>
+                        </div>
+                    `;
+        }
+      }
+      html += renderSingleQuestionHTML(q, nomor++);
+    });
+    quizContainer.innerHTML = html;
   }
 
   document.getElementById("materialModal").style.display = "flex";
@@ -321,7 +410,6 @@ async function initBeranda() {
 document.addEventListener("DOMContentLoaded", () => {
   initBeranda();
 
-  // Switch Gerbang Simulasi vs Materi
   document.getElementById("btnModeSimulasi").addEventListener("click", () => {
     document.getElementById("sectionSimulasi").style.display = "block";
     document.getElementById("sectionMateri").style.display = "none";
@@ -346,23 +434,56 @@ document.addEventListener("DOMContentLoaded", () => {
       if (currentMaterial.quizzes && currentMaterial.quizzes.length > 0) {
         let benar = 0;
         for (const q of currentMaterial.quizzes) {
-          const selected = document.querySelector(
-            `input[name="quiz_${q.id}"]:checked`,
-          );
-          if (!selected) {
-            alert("Harap jawab semua soal evaluasi terlebih dahulu.");
-            return;
+          if (q.tipe_soal === "single_choice") {
+            const sel = document.querySelector(
+              `input[name="q_${q.id}"]:checked`,
+            );
+            if (!sel) {
+              alert("Harap lengkapi semua jawaban.");
+              return;
+            }
+            if (sel.value === q.answer_key) benar++;
+          } else if (q.tipe_soal === "mcma") {
+            const checked = Array.from(
+              document.querySelectorAll(`input[name="q_${q.id}"]:checked`),
+            )
+              .map((el) => el.value)
+              .sort();
+            if (checked.length === 0) {
+              alert(
+                "Pilih minimal satu jawaban pada soal pilihan ganda kompleks.",
+              );
+              return;
+            }
+            const keySorted = [...q.answer_key].sort();
+            if (JSON.stringify(checked) === JSON.stringify(keySorted)) benar++;
+          } else if (q.tipe_soal === "category") {
+            const statements = q.options_data.statements || [];
+            const userAns = [];
+            for (let i = 0; i < statements.length; i++) {
+              const rowSel = document.querySelector(
+                `input[name="q_${q.id}_row_${i}"]:checked`,
+              );
+              if (!rowSel) {
+                alert(
+                  "Harap isi semua pernyataan Benar/Salah pada soal kategori.",
+                );
+                return;
+              }
+              userAns.push(rowSel.value);
+            }
+            if (JSON.stringify(userAns) === JSON.stringify(q.answer_key))
+              benar++;
           }
-          if (selected.value === q.kunci_jawaban) benar++;
         }
         skor = Math.round((benar / currentMaterial.quizzes.length) * 100);
       }
 
       const btn = document.getElementById("btnSubmitQuiz");
       btn.disabled = true;
-      btn.textContent = "Menyimpan Progres...";
+      btn.textContent = "Menyimpan Percobaan...";
 
-      await supabaseClient.rpc("submit_material_eval", {
+      const { data } = await supabaseClient.rpc("submit_material_eval", {
         p_username: username,
         p_token: token,
         p_device_id: deviceId,
@@ -371,8 +492,14 @@ document.addEventListener("DOMContentLoaded", () => {
       });
 
       btn.disabled = false;
-      btn.textContent = "Kirim Jawaban Evaluasi";
-      alert(`Evaluasi selesai! Skor Anda: ${skor}`);
+      if (data && data.status === "limit_reached") {
+        alert(data.message);
+        return;
+      }
+
+      alert(
+        `Percobaan ke-${data.attempt_number} tercatat!\nSkor Evaluasi Anda: ${skor}`,
+      );
       document.getElementById("materialModal").style.display = "none";
       initBeranda();
     });
