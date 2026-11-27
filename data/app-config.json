@@ -1,8 +1,8 @@
 {
-    "appName": "Eduversa",
-    "subtitle": "Website Belajar TKA",
-    "adminWhatsappNumber": "6285179838108",
-    "adminWhatsappDisplay": "0851 7983 8108",
-    "registerMessage": "Halo Admin Eduversa, saya ingin mendaftar akun Website Belajar TKA.",
-    "resetDeviceMessage": "Halo Admin Eduversa, saya ingin mengajukan izin ganti perangkat untuk akun TKA saya."
+  "appName": "Eduversa",
+  "subtitle": "Website Belajar TKA",
+  "adminWhatsappNumber": "6285179838108",
+  "adminWhatsappDisplay": "0851 7983 8108",
+  "registerMessage": "Halo Admin Eduversa, saya ingin mendaftar akun Website Belajar TKA.",
+  "upgradeMessage": "Halo Admin Eduversa, saya ingin upgrade paket belajar TKA ke paket PREMIUM (1 Juta / 3 Bulan)."
 }

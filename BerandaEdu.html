@@ -3,49 +3,121 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Beranda - Website Belajar TKA</title>
+    <title>Beranda Belajar TKA - Eduversa</title>
     <link rel="stylesheet" href="css/style.css" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   </head>
   <body>
     <main class="mobile-container">
-      <div class="brand-header" style="margin-bottom: 20px">
-        <img
-          src="assets/Eduversa.png"
-          alt="Logo Eduversa"
-          class="brand-logo"
-          style="width: 64px; height: 64px"
-          onerror="this.style.display = 'none'"
-        />
-        <h1 class="brand-title">Beranda Belajar TKA</h1>
+      <div class="top-bar">
+        <div class="top-bar-brand">
+          <img
+            src="assets/Eduversa.png"
+            alt="Logo"
+            onerror="this.style.display = 'none'"
+          />
+          <h1>Eduversa TKA</h1>
+        </div>
+        <button
+          type="button"
+          id="btnLogout"
+          style="
+            background: none;
+            border: none;
+            color: #dc2626;
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+          "
+        >
+          Keluar
+        </button>
       </div>
 
       <div class="student-card">
-        <h2 id="displayNamaSiswa">Memuat data...</h2>
+        <h2 id="displayNamaSiswa">Memuat profil...</h2>
         <p id="displayNamaSekolah">-</p>
-      </div>
-
-      <div class="menu-grid">
-        <div
-          class="menu-item"
-          onclick="alert('Fitur Materi TKA siap dihubungkan!')"
-        >
-          <h3>Materi Belajar TKA</h3>
-          <p>Rangkuman konsep dan pembahasan soal terstruktur</p>
-        </div>
-        <div
-          class="menu-item"
-          onclick="alert('Fitur Simulasi TKA siap dihubungkan!')"
-        >
-          <h3>Simulasi Ujian TKA</h3>
-          <p>Latihan soal berbasis waktu sesuai standar ujian</p>
+        <div class="badge-group">
+          <span class="badge badge-jenjang" id="badgeJenjang">-</span>
+          <span class="badge badge-free" id="badgeTier">-</span>
         </div>
       </div>
 
-      <button type="button" id="btnLogout" class="btn btn-outline">
-        Keluar Akun
-      </button>
+      <!-- Progres Belajar -->
+      <div class="progress-section">
+        <div class="progress-header">
+          <span>Progres Penguasaan Materi</span>
+          <span id="progressText">0% (0/0)</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+
+      <!-- Tab Mata Pelajaran Dinamis -->
+      <div class="subject-tabs" id="subjectTabs"></div>
+
+      <!-- Daftar Materi -->
+      <div class="material-list" id="materialList">
+        <p style="text-align: center; color: #64748b; font-size: 0.85rem">
+          Memuat materi...
+        </p>
+      </div>
+
+      <!-- Banner Upgrade untuk Paket Free / Basic -->
+      <div
+        id="upgradeBox"
+        style="
+          display: none;
+          background: #fffbeb;
+          border: 1px solid #fde68a;
+          padding: 14px;
+          border-radius: 12px;
+          margin-bottom: 16px;
+        "
+      >
+        <p
+          style="
+            font-size: 0.85rem;
+            color: #92400e;
+            font-weight: 600;
+            margin-bottom: 8px;
+          "
+        >
+          Buka seluruh modul HOTS, Simulasi TKA Unlimited & Analisis Kelemahan
+          dengan Paket Premium!
+        </p>
+        <a
+          id="btnUpgradeWa"
+          href="#"
+          target="_blank"
+          rel="noopener"
+          class="btn btn-gold btn-sm"
+          >Upgrade ke Premium via WhatsApp</a
+        >
+      </div>
     </main>
+
+    <!-- Modal Baca Materi -->
+    <div class="modal-overlay" id="materialModal">
+      <div class="modal-box">
+        <span class="material-bab" id="modalBab">-</span>
+        <h2
+          class="material-title"
+          id="modalJudul"
+          style="font-size: 1.1rem; margin-top: 4px"
+        >
+          -
+        </h2>
+        <div class="modal-content-text" id="modalKonten">-</div>
+        <button type="button" id="btnMarkDone" class="btn btn-success">
+          Tandai Selesai Dipelajari
+        </button>
+        <button type="button" id="btnCloseModal" class="btn btn-outline">
+          Tutup
+        </button>
+      </div>
+    </div>
 
     <script src="js/config.js"></script>
     <script src="js/beranda.js"></script>

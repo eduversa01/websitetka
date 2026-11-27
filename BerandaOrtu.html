@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Monitoring Orang Tua - Eduversa TKA</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  </head>
+  <body>
+    <main class="mobile-container">
+      <div class="top-bar">
+        <div class="top-bar-brand">
+          <img
+            src="assets/Eduversa.png"
+            alt="Logo"
+            onerror="this.style.display = 'none'"
+          />
+          <h1>Portal Orang Tua</h1>
+        </div>
+        <button
+          type="button"
+          id="btnLogoutOrtu"
+          style="
+            background: none;
+            border: none;
+            color: #dc2626;
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+          "
+        >
+          Keluar
+        </button>
+      </div>
+
+      <div class="student-card">
+        <h2 id="ortuNamaAnak">Memuat data anak...</h2>
+        <p id="ortuSekolahAnak">-</p>
+        <div class="badge-group">
+          <span class="badge badge-jenjang" id="ortuJenjang">-</span>
+          <span class="badge badge-premium" id="ortuTier">-</span>
+        </div>
+        <p
+          id="ortuExpired"
+          style="font-size: 0.78rem; color: #475569; margin-top: 8px"
+        >
+          Aktif hingga: -
+        </p>
+      </div>
+
+      <div class="progress-section">
+        <div class="progress-header">
+          <span>Total Materi Diselesaikan Anak</span>
+          <span id="ortuProgressText">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="ortuProgressFill"></div>
+        </div>
+      </div>
+
+      <h3 class="section-heading">Riwayat Nilai Simulasi TKA</h3>
+      <div id="ortuTryoutList">
+        <p style="font-size: 0.85rem; color: #64748b">
+          Belum ada riwayat simulasi TKA.
+        </p>
+      </div>
+
+      <h3 class="section-heading">Aktivitas Belajar Terakhir</h3>
+      <div id="ortuActivityList">
+        <p style="font-size: 0.85rem; color: #64748b">
+          Belum ada materi yang diselesaikan.
+        </p>
+      </div>
+    </main>
+
+    <script src="js/config.js"></script>
+    <script src="js/ortu.js"></script>
+  </body>
+</html>

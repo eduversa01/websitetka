@@ -3,7 +3,6 @@ const supabaseClient = supabase.createClient(
   SUPABASE_CONFIG.ANON_KEY,
 );
 
-// Membuat atau mengambil Device ID unik per perangkat/browser
 function getDeviceId() {
   let deviceId = localStorage.getItem("eduversa_device_id");
   if (!deviceId) {
@@ -19,7 +18,6 @@ function getDeviceId() {
   return deviceId;
 }
 
-// Muat konfigurasi teks & link WhatsApp dari JSON
 async function loadAppConfig() {
   try {
     const res = await fetch("data/app-config.json");
@@ -28,33 +26,7 @@ async function loadAppConfig() {
     const waLink = document.getElementById("waRegisterLink");
     waLink.textContent = `"${config.adminWhatsappDisplay}"`;
     waLink.href = `https://wa.me/${config.adminWhatsappNumber}?text=${encodeURIComponent(config.registerMessage)}`;
-  } catch (e) {
-    console.warn("Menggunakan konfigurasi default");
-  }
-}
-
-// Cek apakah sesi sudah aktif saat membuka index.html
-async function checkExistingSession() {
-  const username = localStorage.getItem("eduversa_username");
-  const token = localStorage.getItem("eduversa_token");
-  const deviceId = getDeviceId();
-
-  if (username && token) {
-    const { data } = await supabaseClient.rpc("verify_session", {
-      p_username: username,
-      p_token: token,
-      p_device_id: deviceId,
-    });
-
-    if (data && data.valid) {
-      window.location.href = data.is_first_login
-        ? "EduBio.html"
-        : "BerandaEdu.html";
-    } else {
-      localStorage.removeItem("eduversa_token");
-      localStorage.removeItem("eduversa_username");
-    }
-  }
+  } catch (e) {}
 }
 
 function showAlert(message, type = "error") {
@@ -64,17 +36,12 @@ function showAlert(message, type = "error") {
   alertBox.style.display = "block";
 }
 
-async function handleLogin(forceReset = false) {
+async function handleStudentLogin(forceReset = false) {
   const username = document.getElementById("username").value.trim();
   const password = document.getElementById("password").value;
   const btnLogin = document.getElementById("btnLogin");
   const btnChangeDevice = document.getElementById("btnChangeDevice");
   const deviceId = getDeviceId();
-
-  if (!username || !password) {
-    showAlert("Username dan password wajib diisi.");
-    return;
-  }
 
   btnLogin.disabled = true;
   btnLogin.textContent = "Memeriksa...";
@@ -90,23 +57,19 @@ async function handleLogin(forceReset = false) {
   btnLogin.textContent = "Login";
 
   if (error) {
-    showAlert("Terjadi gangguan koneksi ke server. Coba lagi.");
+    showAlert("Gangguan koneksi server. Silakan coba lagi.");
     return;
   }
 
   if (data.status === "success") {
     localStorage.setItem("eduversa_username", username.toLowerCase());
     localStorage.setItem("eduversa_token", data.token);
-    if (data.nama_siswa) localStorage.setItem("eduversa_nama", data.nama_siswa);
-    if (data.nama_sekolah)
-      localStorage.setItem("eduversa_sekolah", data.nama_sekolah);
-
     window.location.href = data.is_first_login
       ? "EduBio.html"
       : "BerandaEdu.html";
   } else if (data.status === "device_locked") {
     showAlert(
-      data.message + ' Klik "Ganti Perangkat" jika sudah mendapat izin Admin.',
+      data.message + ' Klik "Ganti Perangkat" jika sudah diizinkan Admin.',
       "warning",
     );
     btnChangeDevice.style.display = "block";
@@ -119,25 +82,76 @@ async function handleLogin(forceReset = false) {
   }
 }
 
+async function handleParentLogin() {
+  const username = document.getElementById("parentUsername").value.trim();
+  const pin = document.getElementById("parentPin").value.trim();
+  const btn = document.getElementById("btnParentLogin");
+
+  btn.disabled = true;
+  btn.textContent = "Memverifikasi...";
+
+  const { data, error } = await supabaseClient.rpc("login_parent", {
+    p_username: username,
+    p_parent_pin: pin,
+  });
+
+  btn.disabled = false;
+  btn.textContent = "Pantau Progres Anak";
+
+  if (error || data.status !== "success") {
+    showAlert(data?.message || "Gagal login orang tua.");
+    return;
+  }
+
+  localStorage.setItem("eduversa_parent_username", username.toLowerCase());
+  localStorage.setItem("eduversa_parent_token", data.parent_token);
+  window.location.href = "BerandaOrtu.html";
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   loadAppConfig();
-  checkExistingSession();
+
+  const tabSiswa = document.getElementById("tabSiswa");
+  const tabOrtu = document.getElementById("tabOrtu");
+  const formSiswa = document.getElementById("loginForm");
+  const formOrtu = document.getElementById("parentLoginForm");
+  const alertBox = document.getElementById("alertBox");
+
+  tabSiswa.addEventListener("click", () => {
+    tabSiswa.classList.add("active");
+    tabOrtu.classList.remove("active");
+    formSiswa.style.display = "block";
+    formOrtu.style.display = "none";
+    alertBox.style.display = "none";
+  });
+
+  tabOrtu.addEventListener("click", () => {
+    tabOrtu.classList.add("active");
+    tabSiswa.classList.remove("active");
+    formOrtu.style.display = "block";
+    formSiswa.style.display = "none";
+    alertBox.style.display = "none";
+  });
 
   document
     .getElementById("togglePassword")
     .addEventListener("click", function () {
-      const pwdInput = document.getElementById("password");
-      const isPassword = pwdInput.type === "password";
-      pwdInput.type = isPassword ? "text" : "password";
-      this.textContent = isPassword ? "Sembunyi" : "Lihat";
+      const pwd = document.getElementById("password");
+      pwd.type = pwd.type === "password" ? "text" : "password";
+      this.textContent = pwd.type === "password" ? "Lihat" : "Sembunyi";
     });
 
-  document.getElementById("loginForm").addEventListener("submit", (e) => {
+  formSiswa.addEventListener("submit", (e) => {
     e.preventDefault();
-    handleLogin(false);
+    handleStudentLogin(false);
   });
 
   document.getElementById("btnChangeDevice").addEventListener("click", () => {
-    handleLogin(true);
+    handleStudentLogin(true);
+  });
+
+  formOrtu.addEventListener("submit", (e) => {
+    e.preventDefault();
+    handleParentLogin();
   });
 });

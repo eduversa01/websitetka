@@ -19,8 +19,18 @@
         <h1 class="brand-title" id="appSubtitle">Website Belajar TKA</h1>
       </div>
 
+      <div class="role-tabs">
+        <button type="button" class="role-tab active" id="tabSiswa">
+          Login Siswa
+        </button>
+        <button type="button" class="role-tab" id="tabOrtu">
+          Login Orang Tua
+        </button>
+      </div>
+
       <div id="alertBox" class="alert-box"></div>
 
+      <!-- Form Login Siswa -->
       <form id="loginForm">
         <div class="form-group">
           <label for="username" class="form-label">Username</label>
@@ -28,7 +38,7 @@
             type="text"
             id="username"
             class="form-input"
-            placeholder="Masukkan username"
+            placeholder="Masukkan username siswa"
             autocomplete="off"
             required
           />
@@ -60,6 +70,39 @@
           style="display: none"
         >
           Ganti Perangkat
+        </button>
+      </form>
+
+      <!-- Form Login Orang Tua -->
+      <form id="parentLoginForm" style="display: none">
+        <div class="form-group">
+          <label for="parentUsername" class="form-label">Username Siswa</label>
+          <input
+            type="text"
+            id="parentUsername"
+            class="form-input"
+            placeholder="Masukkan username anak Anda"
+            autocomplete="off"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="parentPin" class="form-label"
+            >PIN Orang Tua (6 Digit)</label
+          >
+          <input
+            type="password"
+            id="parentPin"
+            class="form-input"
+            placeholder="Masukkan PIN Orang Tua"
+            inputmode="numeric"
+            required
+          />
+        </div>
+
+        <button type="submit" id="btnParentLogin" class="btn btn-primary">
+          Pantau Progres Anak
         </button>
       </form>
 
