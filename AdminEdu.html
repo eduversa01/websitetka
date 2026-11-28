@@ -54,7 +54,7 @@
         </button>
       </div>
 
-      <!-- TAB 1: CRUD SISWA LENGKAP (TAMBAH, EDIT PAKET, GANTI HP, HAPUS) -->
+      <!-- TAB 1: CRUD SISWA -->
       <div id="tabSiswa">
         <form
           id="formStudent"
@@ -221,9 +221,32 @@
             border: 1px solid #e2e8f0;
           "
         >
-          <h3 style="font-size: 0.9rem; margin-bottom: 10px; color: #0d47a1">
-            Tambah / Edit Mata Pelajaran
-          </h3>
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              margin-bottom: 10px;
+            "
+          >
+            <h3 style="font-size: 0.9rem; color: #0d47a1">
+              Tambah / Edit Mata Pelajaran
+            </h3>
+            <button
+              type="button"
+              id="btnResetSubForm"
+              style="
+                display: none;
+                background: none;
+                border: none;
+                color: #dc2626;
+                font-size: 0.78rem;
+                cursor: pointer;
+              "
+            >
+              Batal Edit
+            </button>
+          </div>
           <input type="hidden" id="subId" />
           <div
             style="
@@ -429,7 +452,7 @@
         ></div>
       </div>
 
-      <!-- TAB 4: TEMPLATE PEMBUAT SOAL EVALUASI -->
+      <!-- TAB 4: TEMPLATE PEMBUAT SOAL EVALUASI BAB -->
       <div id="tabSoal" style="display: none">
         <form
           id="formQuiz"
@@ -442,7 +465,7 @@
           "
         >
           <h3 style="font-size: 0.9rem; margin-bottom: 10px; color: #0d47a1">
-            Buat Soal Evaluasi (Template TKA)
+            Buat Soal Evaluasi Bab (Template TKA)
           </h3>
 
           <label class="form-label" style="font-size: 0.78rem"
@@ -700,9 +723,9 @@
           style="display: flex; flex-direction: column; gap: 8px"
         ></div>
       </div>
-      <!-- TAB 5: BANK SIMULASI TKA (PER JENJANG, MAPEL, WAKTU & SOAL) -->
+
+      <!-- TAB 5: BANK SIMULASI TKA -->
       <div id="tabSimulasiAdmin" style="display: none">
-        <!-- Form 1: Buat Paket / Bank Simulasi -->
         <form
           id="formTryoutPkg"
           style="
@@ -770,7 +793,11 @@
               </select>
             </div>
           </div>
-          <button type="submit" class="btn btn-primary btn-sm">
+          <button
+            type="submit"
+            id="btnSaveTryoutPkg"
+            class="btn btn-primary btn-sm"
+          >
             Simpan Bank Simulasi
           </button>
         </form>
@@ -785,7 +812,6 @@
           "
         ></div>
 
-        <!-- Form 2: Tambah Butir Soal ke Bank Simulasi -->
         <form
           id="formTryoutQuestion"
           style="
@@ -887,7 +913,6 @@
             required
           ></textarea>
 
-          <!-- Template Opsi A-D -->
           <div id="tqTplABCD">
             <input
               type="text"
@@ -946,7 +971,6 @@
             </div>
           </div>
 
-          <!-- Template Kategori Benar/Salah -->
           <div id="tqTplCategory" style="display: none">
             <div
               style="
@@ -1014,7 +1038,11 @@
             placeholder="Pembahasan Jawaban (Akan tampil khusus untuk siswa Premium)..."
             style="margin-top: 6px; margin-bottom: 10px"
           ></textarea>
-          <button type="submit" class="btn btn-primary btn-sm">
+          <button
+            type="submit"
+            id="btnSaveTryoutQ"
+            class="btn btn-primary btn-sm"
+          >
             Tambahkan ke Bank Soal
           </button>
         </form>
