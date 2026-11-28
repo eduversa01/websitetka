@@ -9,10 +9,16 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   </head>
-  <body oncontextmenu="return false;">
-    <main class="mobile-container" style="padding-bottom: 32px">
+  <body oncontextmenu="return false;" style="background: #f8fafc">
+    <main
+      class="mobile-container"
+      style="padding-bottom: 36px; background: #ffffff"
+    >
       <!-- Header Minimalis -->
-      <div class="top-bar">
+      <div
+        class="top-bar"
+        style="border-bottom: 1px solid #e2e8f0; padding-bottom: 12px"
+      >
         <div class="top-bar-brand">
           <img
             src="assets/Eduversa.png"
@@ -20,9 +26,13 @@
             onerror="this.style.display = 'none'"
           />
           <div>
-            <h1 style="font-size: 1rem">Eduversa TKA</h1>
+            <h1
+              style="font-size: 1rem; color: #0f172a; letter-spacing: -0.01em"
+            >
+              Eduversa TKA
+            </h1>
             <span style="font-size: 0.72rem; color: #64748b"
-              >Premium Learning System</span
+              >Academic Assessment Platform</span
             >
           </div>
         </div>
@@ -30,28 +40,46 @@
           type="button"
           id="btnLogout"
           style="
-            background: #fee2e2;
-            border: none;
-            color: #dc2626;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            color: #334155;
             padding: 6px 12px;
             border-radius: 8px;
-            font-weight: 700;
-            font-size: 0.78rem;
+            font-weight: 600;
+            font-size: 0.76rem;
             cursor: pointer;
           "
         >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" y1="12" x2="9" y2="12" />
+          </svg>
           Keluar
         </button>
       </div>
 
-      <!-- Kartu Profil Siswa -->
+      <!-- Kartu Profil Siswa Monokrom Navy -->
       <div
         class="student-card"
         style="
-          background: linear-gradient(135deg, #1565c0 0%, #0d47a1 100%);
+          background: #0f172a;
           color: white;
           border: none;
-          margin-bottom: 14px;
+          margin-bottom: 16px;
+          border-radius: 14px;
         "
       >
         <div
@@ -62,49 +90,75 @@
           "
         >
           <div>
-            <h2 id="displayNamaSiswa" style="color: white; font-size: 1.15rem">
+            <h2
+              id="displayNamaSiswa"
+              style="color: white; font-size: 1.1rem; font-weight: 700"
+            >
               Memuat profil...
             </h2>
             <p
               id="displayNamaSekolah"
-              style="color: #dbeafe; font-size: 0.82rem; margin-top: 2px"
+              style="color: #94a3b8; font-size: 0.8rem; margin-top: 2px"
             >
               -
             </p>
           </div>
           <span
-            class="badge"
             id="badgeJenjang"
-            style="background: rgba(255, 255, 255, 0.2); color: white"
+            style="
+              background: rgba(255, 255, 255, 0.12);
+              color: #f8fafc;
+              font-size: 0.72rem;
+              font-weight: 600;
+              padding: 4px 10px;
+              border-radius: 6px;
+            "
             >-</span
           >
         </div>
         <div
-          class="badge-group"
           style="
-            margin-top: 12px;
+            display: flex;
+            margin-top: 14px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
             align-items: center;
             justify-content: space-between;
           "
         >
-          <span class="badge badge-premium" id="badgeTier">-</span>
-          <span id="displayExpired" style="font-size: 0.72rem; color: #bfdbfe"
+          <span
+            id="badgeTier"
+            style="
+              font-size: 0.72rem;
+              font-weight: 700;
+              letter-spacing: 0.04em;
+              background: #1e293b;
+              color: #e2e8f0;
+              padding: 3px 9px;
+              border-radius: 6px;
+              border: 1px solid #334155;
+            "
+            >-</span
+          >
+          <span id="displayExpired" style="font-size: 0.72rem; color: #94a3b8"
             >Aktif s.d. -</span
           >
         </div>
       </div>
 
-      <!-- PILIHAN MATA PELAJARAN (MENGONTROL GRAFIK & MATERI) -->
-      <div style="margin-bottom: 10px">
+      <!-- Pilihan Mata Pelajaran -->
+      <div style="margin-bottom: 12px">
         <div
           style="
-            font-size: 0.75rem;
-            font-weight: 700;
-            color: #475569;
+            font-size: 0.74rem;
+            font-weight: 600;
+            color: #64748b;
             margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
           "
         >
-          Pilih Mata Pelajaran:
+          Mata Pelajaran
         </div>
         <div
           class="subject-tabs"
@@ -113,12 +167,13 @@
         ></div>
       </div>
 
-      <!-- KARTU ANALITIK & GRAFIK DINAMIS PER MAPEL -->
+      <!-- Panel Ringkasan Performa Mapel Aktif -->
       <div
-        class="progress-section"
         style="
-          background: white;
-          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+          background: #f8fafc;
+          border: 1px solid #e2e8f0;
+          border-radius: 12px;
+          padding: 14px;
           margin-bottom: 16px;
         "
       >
@@ -128,43 +183,71 @@
             justify-content: space-between;
             align-items: center;
             margin-bottom: 10px;
-            border-bottom: 1px solid #f1f5f9;
-            padding-bottom: 8px;
           "
         >
-          <span
-            id="chartSubjectTitle"
-            style="color: #0d47a1; font-weight: 800; font-size: 0.9rem"
-            >📊 Performa Mapel</span
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              gap: 6px;
+              color: #0f172a;
+              font-weight: 700;
+              font-size: 0.86rem;
+            "
           >
-          <div style="display: flex; gap: 4px">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#1E3A8A"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <line x1="18" y1="20" x2="18" y2="10" />
+              <line x1="12" y1="20" x2="12" y2="4" />
+              <line x1="6" y1="20" x2="6" y2="14" />
+            </svg>
+            <span id="chartSubjectTitle">Ringkasan Mapel</span>
+          </div>
+          <div
+            style="
+              display: flex;
+              gap: 4px;
+              background: #e2e8f0;
+              padding: 2px;
+              border-radius: 7px;
+            "
+          >
             <button
               type="button"
               id="tabChartMateri"
               style="
-                background: #1565c0;
-                color: white;
+                background: #ffffff;
+                color: #0f172a;
                 border: none;
-                border-radius: 6px;
+                border-radius: 5px;
                 padding: 4px 8px;
-                font-size: 0.72rem;
+                font-size: 0.7rem;
                 font-weight: 700;
                 cursor: pointer;
+                box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
               "
             >
-              Evaluasi Bab
+              Rekap Bab
             </button>
             <button
               type="button"
               id="tabChartTryout"
               style="
-                background: #f1f5f9;
+                background: transparent;
                 color: #475569;
                 border: none;
-                border-radius: 6px;
+                border-radius: 5px;
                 padding: 4px 8px;
-                font-size: 0.72rem;
-                font-weight: 700;
+                font-size: 0.7rem;
+                font-weight: 600;
                 cursor: pointer;
               "
             >
@@ -173,19 +256,14 @@
           </div>
         </div>
 
-        <!-- Grafik 1: Evaluasi per Materi (Percobaan ke-1 vs Terbaru + Jumlah Coba) -->
+        <!-- Grafik Rekap Seluruh Bab pada Mapel Aktif -->
         <div id="wrapChartMateri">
-          <div style="font-size: 0.72rem; color: #64748b; margin-bottom: 6px">
-            Perbandingan <strong>Skor Awal</strong> vs
-            <strong>Skor Terakhir</strong> tiap bab (sentuh batang untuk detail
-            jumlah percobaan):
-          </div>
-          <div style="height: 175px; width: 100%">
+          <div style="height: 150px; width: 100%">
             <canvas id="chartMateriCanvas"></canvas>
           </div>
         </div>
 
-        <!-- Grafik 2: Tren Simulasi CAT TKA Khusus Mapel Aktif -->
+        <!-- Grafik Tren Simulasi CAT TKA pada Mapel Aktif -->
         <div id="wrapChartTryout" style="display: none">
           <div
             style="
@@ -196,17 +274,17 @@
               margin-bottom: 6px;
             "
           >
-            <span>Perkembangan skor Simulasi CAT TKA mapel ini:</span>
-            <strong id="avgTryoutMapel" style="color: #1565c0"
+            <span>Tren nilai ujian CAT mapel ini</span>
+            <strong id="avgTryoutMapel" style="color: #0f172a"
               >Rata-rata: -</strong
             >
           </div>
-          <div style="height: 175px; width: 100%">
+          <div style="height: 150px; width: 100%">
             <canvas id="chartTryoutCanvas"></canvas>
           </div>
         </div>
 
-        <!-- Ringkasan Angka Khusus Mapel Aktif -->
+        <!-- Statistik Ketuntasan (Skor = 100) -->
         <div
           style="
             display: grid;
@@ -214,27 +292,37 @@
             gap: 10px;
             margin-top: 12px;
             padding-top: 10px;
-            border-top: 1px solid #f1f5f9;
+            border-top: 1px solid #e2e8f0;
           "
         >
           <div>
-            <div style="font-size: 0.72rem; color: #64748b">
-              Ketuntasan Bab (Mapel Ini)
+            <div style="font-size: 0.7rem; color: #64748b">
+              Materi Tuntas (Nilai 100)
             </div>
             <div
               id="progressMateriText"
-              style="font-size: 0.88rem; font-weight: 700; color: #1565c0"
+              style="
+                font-size: 0.86rem;
+                font-weight: 700;
+                color: #0f172a;
+                margin-top: 2px;
+              "
             >
-              0% (0/0 Bab)
+              0/0 Bab
             </div>
           </div>
           <div>
-            <div style="font-size: 0.72rem; color: #64748b">
-              Simulasi TKA (Mapel Ini)
+            <div style="font-size: 0.7rem; color: #64748b">
+              Simulasi TKA Selesai
             </div>
             <div
               id="progressSimulasiText"
-              style="font-size: 0.88rem; font-weight: 700; color: #16a34a"
+              style="
+                font-size: 0.86rem;
+                font-weight: 700;
+                color: #0f172a;
+                margin-top: 2px;
+              "
             >
               0 Kali
             </div>
@@ -242,7 +330,7 @@
         </div>
       </div>
 
-      <!-- 2 Gerbang Utama: Ruang Materi vs Mulai Simulasi TKA Mapel Ini -->
+      <!-- 2 Gerbang Navigasi Minimalis -->
       <div
         style="
           display: grid;
@@ -255,21 +343,51 @@
           type="button"
           id="btnModeMateri"
           style="
-            background: #1565c0;
-            border: 2px solid #1565c0;
-            border-radius: 14px;
-            padding: 12px 10px;
-            text-align: center;
+            background: #0f172a;
+            border: 1.5px solid #0f172a;
+            border-radius: 12px;
+            padding: 12px;
+            text-align: left;
             cursor: pointer;
             color: white;
           "
         >
-          <div style="font-size: 1.4rem; margin-bottom: 2px">📚</div>
-          <div style="font-weight: 700; font-size: 0.85rem">
-            Materi & Evaluasi
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              margin-bottom: 6px;
+            "
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+              <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+            </svg>
+            <span
+              style="
+                font-size: 0.65rem;
+                background: rgba(255, 255, 255, 0.15);
+                padding: 2px 6px;
+                border-radius: 4px;
+              "
+              >AKTIF</span
+            >
           </div>
-          <div style="font-size: 0.7rem; color: #dbeafe">
-            Video, PDF & Kuis Bab
+          <div style="font-weight: 700; font-size: 0.84rem">
+            Modul & Evaluasi
+          </div>
+          <div style="font-size: 0.7rem; color: #94a3b8; margin-top: 2px">
+            Target Tuntas: Skor 100
           </div>
         </button>
 
@@ -277,26 +395,80 @@
           type="button"
           id="btnStartSimulasiMapel"
           style="
-            background: #eff6ff;
-            border: 2px solid #1565c0;
-            border-radius: 14px;
-            padding: 12px 10px;
-            text-align: center;
+            background: #ffffff;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 12px;
+            text-align: left;
             cursor: pointer;
+            color: #0f172a;
           "
         >
-          <div style="font-size: 1.4rem; margin-bottom: 2px">🖥️</div>
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              margin-bottom: 6px;
+            "
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#1E3A8A"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+              <line x1="8" y1="21" x2="16" y2="21" />
+              <line x1="12" y1="17" x2="12" y2="21" />
+            </svg>
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#64748B"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </div>
           <div
             id="btnSimulasiLabel"
-            style="font-weight: 700; font-size: 0.85rem; color: #0d47a1"
+            style="font-weight: 700; font-size: 0.84rem"
           >
             Simulasi TKA
           </div>
-          <div style="font-size: 0.7rem; color: #475569">Masuk Ujian CAT</div>
+          <div style="font-size: 0.7rem; color: #64748b; margin-top: 2px">
+            Ujian CAT Terjadwal
+          </div>
         </button>
       </div>
 
-      <!-- Daftar Materi Berdasarkan Mapel Aktif -->
+      <!-- Petunjuk Interaksi Materi -->
+      <div
+        style="
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 10px;
+        "
+      >
+        <span style="font-size: 0.76rem; font-weight: 700; color: #334155"
+          >DAFTAR MATERI PEMBELAJARAN</span
+        >
+        <span style="font-size: 0.7rem; color: #64748b"
+          >Klik kartu untuk melihat grafik bab</span
+        >
+      </div>
+
+      <!-- Daftar Kartu Materi (Klik Kartu = Buka Grafik Bab, Klik Tombol = Masuk Modul) -->
       <div class="material-list" id="materialList">
         <p
           style="
@@ -310,13 +482,13 @@
         </p>
       </div>
 
-      <!-- Banner Upgrade untuk Paket Free / Basic -->
+      <!-- Banner Upgrade Minimalis -->
       <div
         id="upgradeBox"
         style="
           display: none;
-          background: #fffbeb;
-          border: 1px solid #fde68a;
+          background: #f8fafc;
+          border: 1px solid #cbd5e1;
           padding: 14px;
           border-radius: 12px;
           margin-top: 16px;
@@ -324,22 +496,25 @@
       >
         <p
           style="
-            font-size: 0.82rem;
-            color: #92400e;
-            font-weight: 600;
-            margin-bottom: 8px;
+            font-size: 0.8rem;
+            color: #334155;
+            font-weight: 500;
+            margin-bottom: 10px;
+            line-height: 1.45;
           "
         >
-          Buka seluruh modul HOTS, Video Pembahasan, Simulasi TKA Unlimited &
-          Evaluasi Tanpa Batas dengan Paket Premium!
+          Tingkatkan ke <strong>Paket Premium</strong> untuk akses pengulangan
+          evaluasi tanpa batas hingga tuntas (skor 100) serta pembahasan lengkap
+          simulasi TKA.
         </p>
         <a
           id="btnUpgradeWa"
           href="#"
           target="_blank"
           rel="noopener"
-          class="btn btn-gold btn-sm"
-          >Upgrade ke Premium via WhatsApp</a
+          class="btn btn-primary btn-sm"
+          style="background: #0f172a"
+          >Hubungi Admin untuk Upgrade</a
         >
       </div>
     </main>
@@ -348,7 +523,12 @@
     <div class="modal-overlay" id="materialModal" style="padding: 8px">
       <div
         class="modal-box"
-        style="max-width: 480px; max-height: 94vh; padding: 18px"
+        style="
+          max-width: 480px;
+          max-height: 94vh;
+          padding: 18px;
+          border-radius: 14px;
+        "
       >
         <div
           style="
@@ -357,27 +537,40 @@
             align-items: center;
           "
         >
-          <span class="material-bab" id="modalBab">-</span>
+          <span class="material-bab" id="modalBab" style="color: #1e3a8a"
+            >-</span
+          >
           <button
             type="button"
             id="btnCloseModal"
             style="
               background: #f1f5f9;
-              border: none;
+              border: 1px solid #e2e8f0;
               border-radius: 8px;
-              padding: 4px 10px;
-              font-size: 1rem;
+              padding: 5px 9px;
               cursor: pointer;
-              color: #475569;
+              color: #334155;
+              display: inline-flex;
+              align-items: center;
             "
           >
-            ✖
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
           </button>
         </div>
         <h2
           class="material-title"
           id="modalJudul"
-          style="font-size: 1.05rem; margin-top: 4px"
+          style="font-size: 1.05rem; margin-top: 6px; color: #0f172a"
         >
           -
         </h2>
@@ -389,7 +582,7 @@
             display: none;
             position: relative;
             margin-top: 12px;
-            border-radius: 12px;
+            border-radius: 10px;
             overflow: hidden;
             background: #000;
             aspect-ratio: 16/9;
@@ -420,20 +613,36 @@
           style="
             display: none;
             margin-top: 12px;
-            background: #f1f5f9;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
             padding: 10px;
             border-radius: 10px;
           "
         >
           <div
             style="
+              display: flex;
+              align-items: center;
+              gap: 6px;
               font-size: 0.78rem;
               font-weight: 700;
-              color: #1565c0;
+              color: #0f172a;
               margin-bottom: 6px;
             "
           >
-            🎧 Penjelasan Audio Guru
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            </svg>
+            Penjelasan Audio
           </div>
           <audio
             id="modalAudioPlayer"
@@ -443,15 +652,15 @@
           ></audio>
         </div>
 
-        <!-- PDF Canvas Viewer Tinggi (68vh agar nyaman di Mobile) -->
+        <!-- PDF Canvas Viewer Tinggi (68vh) -->
         <div
           id="pdfWrapper"
           style="
             display: none;
             margin-top: 12px;
             border: 1px solid #cbd5e1;
-            border-radius: 12px;
-            background: #1e293b;
+            border-radius: 10px;
+            background: #0f172a;
             padding: 10px;
           "
         >
@@ -460,15 +669,30 @@
               display: flex;
               justify-content: space-between;
               align-items: center;
-              color: white;
-              font-size: 0.78rem;
+              color: #f8fafc;
+              font-size: 0.76rem;
               margin-bottom: 8px;
             "
           >
-            <span>📄 Modul PDF (Geser ke bawah)</span>
+            <span style="display: inline-flex; align-items: center; gap: 5px">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+                />
+                <polyline points="14 2 14 8 20 8" />
+              </svg>
+              Modul PDF (Geser ke bawah)
+            </span>
             <span
               id="pdfPageInfo"
-              style="background: #334155; padding: 2px 8px; border-radius: 6px"
+              style="background: #1e293b; padding: 2px 8px; border-radius: 5px"
               >Hal 1</span
             >
           </div>
@@ -489,7 +713,7 @@
         <div
           class="modal-content-text"
           id="modalKonten"
-          style="font-size: 0.9rem; margin-top: 12px"
+          style="font-size: 0.9rem; margin-top: 12px; color: #334155"
         >
           -
         </div>
@@ -498,7 +722,7 @@
         <div
           id="quizSection"
           style="
-            border-top: 2px solid #e2e8f0;
+            border-top: 1.5px solid #e2e8f0;
             padding-top: 14px;
             margin-top: 16px;
           "
@@ -511,18 +735,19 @@
               margin-bottom: 8px;
             "
           >
-            <h3 style="font-size: 0.95rem; color: #0d47a1">
-              📝 Evaluasi Pemahaman
+            <h3 style="font-size: 0.92rem; color: #0f172a">
+              Evaluasi Pemahaman (Syarat Tuntas: 100)
             </h3>
             <span
               id="attemptQuotaBadge"
               style="
-                font-size: 0.72rem;
+                font-size: 0.7rem;
                 font-weight: 700;
-                background: #dbeafe;
-                color: #1e40af;
+                background: #f1f5f9;
+                color: #334155;
+                border: 1px solid #cbd5e1;
                 padding: 3px 8px;
-                border-radius: 12px;
+                border-radius: 6px;
               "
               >Sisa: -</span
             >
@@ -534,10 +759,11 @@
               display: none;
               background: #f8fafc;
               border: 1px solid #e2e8f0;
-              border-radius: 10px;
+              border-radius: 8px;
               padding: 10px;
               margin-bottom: 12px;
               font-size: 0.78rem;
+              color: #334155;
             "
           ></div>
 
@@ -545,8 +771,8 @@
           <button
             type="button"
             id="btnSubmitQuiz"
-            class="btn btn-success"
-            style="margin-top: 10px"
+            class="btn btn-primary"
+            style="margin-top: 10px; background: #0f172a"
           >
             Kirim Jawaban Evaluasi
           </button>

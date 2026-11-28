@@ -7,28 +7,66 @@
     <link rel="stylesheet" href="css/style.css" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   </head>
-  <body>
+  <body style="background: #f8fafc">
     <main
       class="mobile-container"
-      style="max-width: 580px; padding-bottom: 32px"
+      style="max-width: 580px; padding-bottom: 32px; background: #ffffff"
     >
-      <div class="top-bar">
-        <h1 style="font-size: 1.1rem; color: #0d47a1">
-          ⚙️ Admin Panel Eduversa
-        </h1>
+      <div
+        class="top-bar"
+        style="border-bottom: 1px solid #e2e8f0; padding-bottom: 12px"
+      >
+        <div style="display: flex; align-items: center; gap: 8px">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#0f172a"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="12" cy="12" r="3" />
+            <path
+              d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"
+            />
+          </svg>
+          <h1 style="font-size: 1.05rem; color: #0f172a; font-weight: 700">
+            Admin Panel Eduversa
+          </h1>
+        </div>
         <button
           type="button"
           id="btnAdminLogout"
           style="
-            background: #fee2e2;
-            border: none;
-            color: #dc2626;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            color: #334155;
             padding: 6px 12px;
             border-radius: 8px;
-            font-weight: 700;
+            font-weight: 600;
+            font-size: 0.78rem;
             cursor: pointer;
           "
         >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" y1="12" x2="9" y2="12" />
+          </svg>
           Keluar
         </button>
       </div>
@@ -74,7 +112,7 @@
               margin-bottom: 10px;
             "
           >
-            <h3 id="formStudentTitle" style="font-size: 0.9rem; color: #0d47a1">
+            <h3 id="formStudentTitle" style="font-size: 0.9rem; color: #0f172a">
               + Daftarkan Siswa Baru
             </h3>
             <button
@@ -198,6 +236,7 @@
             type="submit"
             id="btnSaveStudent"
             class="btn btn-primary btn-sm"
+            style="background: #0f172a"
           >
             Simpan Akun Siswa
           </button>
@@ -229,7 +268,7 @@
               margin-bottom: 10px;
             "
           >
-            <h3 style="font-size: 0.9rem; color: #0d47a1">
+            <h3 style="font-size: 0.9rem; color: #0f172a">
               Tambah / Edit Mata Pelajaran
             </h3>
             <button
@@ -271,28 +310,19 @@
               required
             />
           </div>
-          <div
-            style="
-              display: grid;
-              grid-template-columns: 1fr 1fr;
-              gap: 8px;
-              margin-bottom: 10px;
-            "
-          >
+          <div style="margin-bottom: 10px">
             <select id="subJenjang" class="form-input">
               <option value="ALL">Semua Jenjang (SD & SMP)</option>
               <option value="SD">Khusus SD</option>
               <option value="SMP">Khusus SMP</option>
             </select>
-            <input
-              type="text"
-              id="subIkon"
-              class="form-input"
-              placeholder="Ikon Emoji (📐)"
-              value="📘"
-            />
+            <input type="hidden" id="subIkon" value="MAPEL" />
           </div>
-          <button type="submit" class="btn btn-primary btn-sm">
+          <button
+            type="submit"
+            class="btn btn-primary btn-sm"
+            style="background: #0f172a"
+          >
             Simpan Mapel
           </button>
         </form>
@@ -322,7 +352,7 @@
               margin-bottom: 10px;
             "
           >
-            <h3 style="font-size: 0.9rem; color: #0d47a1">
+            <h3 style="font-size: 0.9rem; color: #0f172a">
               Tambah / Edit Materi Multimedia
             </h3>
             <button
@@ -409,7 +439,7 @@
           />
           <div
             id="pdfStatusText"
-            style="font-size: 0.72rem; color: #16a34a; margin-bottom: 8px"
+            style="font-size: 0.72rem; color: #059669; margin-bottom: 8px"
           ></div>
           <input type="hidden" id="matExistingPdf" />
 
@@ -425,7 +455,7 @@
           />
           <div
             id="audioStatusText"
-            style="font-size: 0.72rem; color: #16a34a; margin-bottom: 8px"
+            style="font-size: 0.72rem; color: #059669; margin-bottom: 8px"
           ></div>
           <input type="hidden" id="matExistingAudio" />
 
@@ -442,6 +472,7 @@
             type="submit"
             id="btnSaveMaterial"
             class="btn btn-primary btn-sm"
+            style="background: #0f172a"
           >
             Publish Materi
           </button>
@@ -464,7 +495,7 @@
             border: 1px solid #e2e8f0;
           "
         >
-          <h3 style="font-size: 0.9rem; margin-bottom: 10px; color: #0d47a1">
+          <h3 style="font-size: 0.9rem; margin-bottom: 10px; color: #0f172a">
             Buat Soal Evaluasi Bab (Template TKA)
           </h3>
 
@@ -496,10 +527,11 @@
             id="groupStimulusBox"
             style="
               display: none;
-              background: #eff6ff;
+              background: #f1f5f9;
               padding: 10px;
               border-radius: 10px;
               margin-bottom: 10px;
+              border: 1px solid #cbd5e1;
             "
           >
             <label class="form-label" style="font-size: 0.75rem"
@@ -713,7 +745,7 @@
             type="submit"
             id="btnSaveQuiz"
             class="btn btn-primary btn-sm"
-            style="margin-top: 10px"
+            style="margin-top: 10px; background: #0f172a"
           >
             Simpan Soal Evaluasi
           </button>
@@ -736,7 +768,7 @@
             border: 1px solid #e2e8f0;
           "
         >
-          <h3 style="font-size: 0.9rem; margin-bottom: 10px; color: #0d47a1">
+          <h3 style="font-size: 0.9rem; margin-bottom: 10px; color: #0f172a">
             1. Buat Bank Simulasi TKA
           </h3>
           <div
@@ -797,6 +829,7 @@
             type="submit"
             id="btnSaveTryoutPkg"
             class="btn btn-primary btn-sm"
+            style="background: #0f172a"
           >
             Simpan Bank Simulasi
           </button>
@@ -815,14 +848,14 @@
         <form
           id="formTryoutQuestion"
           style="
-            background: #eff6ff;
+            background: #f8fafc;
             padding: 14px;
             border-radius: 12px;
             margin-bottom: 16px;
-            border: 1px solid #bfdbfe;
+            border: 1px solid #cbd5e1;
           "
         >
-          <h3 style="font-size: 0.9rem; margin-bottom: 10px; color: #0d47a1">
+          <h3 style="font-size: 0.9rem; margin-bottom: 10px; color: #0f172a">
             2. Tambah Soal ke Bank Simulasi
           </h3>
 
@@ -837,16 +870,14 @@
           ></select>
 
           <label class="form-label" style="font-size: 0.75rem"
-            >Topik / Bab Materi (Untuk Deteksi Kelemahan Siswa)</label
+            >Pilih Bab / Materi Terkait (Otomatis dari Tab Materi)</label
           >
-          <input
-            type="text"
-            id="tqTopik"
+          <select
+            id="tqMaterialId"
             class="form-input"
-            placeholder="Misal: Bab 1 Pecahan & Desimal"
             style="margin-bottom: 8px"
             required
-          />
+          ></select>
 
           <label class="form-label" style="font-size: 0.75rem"
             >Struktur & Tipe Jawaban</label
@@ -878,6 +909,7 @@
               padding: 10px;
               border-radius: 8px;
               margin-bottom: 8px;
+              border: 1px solid #e2e8f0;
             "
           >
             <select
@@ -1042,6 +1074,7 @@
             type="submit"
             id="btnSaveTryoutQ"
             class="btn btn-primary btn-sm"
+            style="background: #0f172a"
           >
             Tambahkan ke Bank Soal
           </button>

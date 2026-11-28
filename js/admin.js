@@ -17,6 +17,16 @@ let adminData = {
   users: [],
 };
 
+// Ikon SVG Garis Minimalis Monokrom
+const ADMIN_ICONS = {
+  check: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+  phone: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>`,
+  book: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1E3A8A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`,
+  file: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`,
+  video: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>`,
+  audio: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>`,
+};
+
 async function loadAdminData() {
   if (!adminUser || !adminToken) {
     window.location.href = "index.html";
@@ -62,25 +72,25 @@ function renderAdminStudents() {
           })
         : "-";
       return `
-        <div class="tryout-item" style="flex-direction:column;align-items:stretch;gap:8px;">
+        <div class="tryout-item" style="flex-direction:column;align-items:stretch;gap:8px;border:1px solid #E2E8F0;border-radius:10px;padding:12px;">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;">
             <div>
-              <strong style="font-size:0.92rem;">${u.nama_siswa || u.username}</strong>
+              <strong style="font-size:0.92rem;color:#0F172A;">${u.nama_siswa || u.username}</strong>
               <span class="badge badge-${u.tier}" style="margin-left:4px;">${u.jenjang} • ${u.tier.toUpperCase()}</span>
-              <div style="font-size:0.75rem;color:#475569;margin-top:2px;">
+              <div style="font-size:0.75rem;color:#475569;margin-top:3px;">
                 User: <strong>${u.username}</strong> | PIN Ortu: <strong>${u.parent_pin || "-"}</strong>
               </div>
-              <div style="font-size:0.72rem;color:#64748B;">Aktif s.d.: ${expDate}</div>
+              <div style="font-size:0.72rem;color:#64748B;margin-top:2px;">Aktif s.d.: ${expDate}</div>
             </div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid #F1F5F9;padding-top:8px;">
             <button type="button" onclick="toggleReset('${u.id}', ${!u.allow_device_reset})" 
-              style="flex:1;padding:6px 8px;border-radius:6px;border:none;font-size:0.75rem;font-weight:700;cursor:pointer;
-              background:${u.allow_device_reset ? "#DCFCE7" : "#EFF6FF"};color:${u.allow_device_reset ? "#16A34A" : "#1565C0"};">
-              ${u.allow_device_reset ? "✅ Izin Ganti HP Aktif" : "📱 Izinkan Ganti HP"}
+              style="flex:1;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:6px 8px;border-radius:6px;border:1px solid ${u.allow_device_reset ? "#A7F3D0" : "#CBD5E1"};font-size:0.74rem;font-weight:700;cursor:pointer;
+              background:${u.allow_device_reset ? "#ECFDF5" : "#F8FAFC"};color:${u.allow_device_reset ? "#059669" : "#334155"};">
+              ${u.allow_device_reset ? `${ADMIN_ICONS.check} Izin Ganti HP Aktif` : `${ADMIN_ICONS.phone} Izinkan Ganti HP`}
             </button>
-            <button type="button" onclick="editStudent('${u.id}')" style="padding:6px 10px;border-radius:6px;border:1px solid #CBD5E1;background:white;font-size:0.75rem;cursor:pointer;">Edit</button>
-            <button type="button" onclick="deleteStudent('${u.id}', '${u.username}')" style="padding:6px 10px;border-radius:6px;border:none;background:#FEE2E2;color:#DC2626;font-size:0.75rem;cursor:pointer;">Hapus</button>
+            <button type="button" onclick="editStudent('${u.id}')" style="padding:6px 10px;border-radius:6px;border:1px solid #CBD5E1;background:white;color:#0F172A;font-size:0.74rem;font-weight:600;cursor:pointer;">Edit</button>
+            <button type="button" onclick="deleteStudent('${u.id}', '${u.username}')" style="padding:6px 10px;border-radius:6px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.74rem;font-weight:600;cursor:pointer;">Hapus</button>
           </div>
         </div>
       `;
@@ -158,14 +168,18 @@ function renderAdminSubjects() {
   adminData.subjects.forEach((s) => {
     select.innerHTML += `<option value="${s.id}">${s.nama_mapel} (${s.jenjang})</option>`;
     list.innerHTML += `
-      <div class="tryout-item">
+      <div class="tryout-item" style="border:1px solid #E2E8F0;border-radius:10px;padding:12px;">
         <div>
-          <strong>${s.ikon} ${s.nama_mapel}</strong> (${s.kode_mapel})
-          <div style="font-size:0.75rem;color:#64748B;">Jenjang: ${s.jenjang}</div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            ${ADMIN_ICONS.book}
+            <strong style="color:#0F172A;">${s.nama_mapel}</strong>
+            <span style="font-size:0.75rem;color:#64748B;">(${s.kode_mapel})</span>
+          </div>
+          <div style="font-size:0.74rem;color:#64748B;margin-top:3px;">Jenjang: ${s.jenjang}</div>
         </div>
         <div style="display:flex;gap:6px;">
-          <button type="button" onclick="editSubject('${s.id}')" style="padding:4px 8px;border-radius:6px;border:1px solid #1565C0;background:white;color:#1565C0;cursor:pointer;">Edit</button>
-          <button type="button" onclick="deleteSubject('${s.id}')" style="padding:4px 8px;border-radius:6px;border:none;background:#FEE2E2;color:#DC2626;cursor:pointer;">Hapus</button>
+          <button type="button" onclick="editSubject('${s.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #CBD5E1;background:white;color:#0F172A;font-size:0.74rem;font-weight:600;cursor:pointer;">Edit</button>
+          <button type="button" onclick="deleteSubject('${s.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.74rem;font-weight:600;cursor:pointer;">Hapus</button>
         </div>
       </div>
     `;
@@ -179,7 +193,7 @@ window.editSubject = (id) => {
   document.getElementById("subKode").value = s.kode_mapel;
   document.getElementById("subNama").value = s.nama_mapel;
   document.getElementById("subJenjang").value = s.jenjang;
-  document.getElementById("subIkon").value = s.ikon;
+  document.getElementById("subIkon").value = s.ikon || "MAPEL";
   document.getElementById("btnResetSubForm").style.display = "inline";
   window.scrollTo({ top: 0, behavior: "smooth" });
 };
@@ -215,21 +229,38 @@ function renderAdminMaterials() {
   });
 
   list.innerHTML = adminData.materials
-    .map(
-      (m) => `
-      <div class="tryout-item">
-        <div>
-          <span class="badge badge-${m.min_tier}">${m.jenjang} • ${m.min_tier}</span>
-          <div style="font-weight:700;font-size:0.88rem;margin-top:4px;">${m.judul}</div>
-          <div style="font-size:0.75rem;color:#64748B;">${m.bab} ${m.pdf_path ? "• 📄 PDF" : ""} ${m.video_url ? "• 🎥 Video" : ""} ${m.audio_path ? "• 🎧 Audio" : ""}</div>
+    .map((m) => {
+      const mediaTags = [
+        m.pdf_path
+          ? `<span style="display:inline-flex;align-items:center;gap:3px;">${ADMIN_ICONS.file} PDF</span>`
+          : "",
+        m.video_url
+          ? `<span style="display:inline-flex;align-items:center;gap:3px;">${ADMIN_ICONS.video} Video</span>`
+          : "",
+        m.audio_path
+          ? `<span style="display:inline-flex;align-items:center;gap:3px;">${ADMIN_ICONS.audio} Audio</span>`
+          : "",
+      ]
+        .filter(Boolean)
+        .join(" • ");
+
+      return `
+        <div class="tryout-item" style="border:1px solid #E2E8F0;border-radius:10px;padding:12px;">
+          <div>
+            <span class="badge badge-${m.min_tier}">${m.jenjang} • ${m.min_tier.toUpperCase()}</span>
+            <div style="font-weight:700;font-size:0.88rem;color:#0F172A;margin-top:4px;">${m.judul}</div>
+            <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:0.74rem;color:#64748B;margin-top:3px;">
+              <span>${m.bab}</span>
+              ${mediaTags ? `<span>• ${mediaTags}</span>` : ""}
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" onclick="editMaterial('${m.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #CBD5E1;background:white;color:#0F172A;font-size:0.74rem;font-weight:600;cursor:pointer;">Edit</button>
+            <button type="button" onclick="deleteMaterial('${m.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.74rem;font-weight:600;cursor:pointer;">Hapus</button>
+          </div>
         </div>
-        <div style="display:flex;gap:6px;">
-          <button type="button" onclick="editMaterial('${m.id}')" style="padding:4px 8px;border-radius:6px;border:1px solid #1565C0;background:white;color:#1565C0;cursor:pointer;">Edit</button>
-          <button type="button" onclick="deleteMaterial('${m.id}')" style="padding:4px 8px;border-radius:6px;border:none;background:#FEE2E2;color:#DC2626;cursor:pointer;">Hapus</button>
-        </div>
-      </div>
-    `,
-    )
+      `;
+    })
     .join("");
 }
 
@@ -246,11 +277,11 @@ window.editMaterial = (id) => {
   document.getElementById("matVideoUrl").value = m.video_url || "";
   document.getElementById("matExistingPdf").value = m.pdf_path || "";
   document.getElementById("pdfStatusText").textContent = m.pdf_path
-    ? "✓ File PDF tersimpan (upload baru untuk mengganti)"
+    ? "File PDF tersimpan (upload baru untuk mengganti)"
     : "";
   document.getElementById("matExistingAudio").value = m.audio_path || "";
   document.getElementById("audioStatusText").textContent = m.audio_path
-    ? "✓ File Audio tersimpan"
+    ? "File Audio tersimpan"
     : "";
   document.getElementById("matTier").value = m.min_tier;
   document.getElementById("btnResetMatForm").style.display = "inline";
@@ -289,13 +320,13 @@ function renderAdminQuizzes() {
     .map((q) => {
       const mat = adminData.materials.find((m) => m.id === q.material_id);
       return `
-        <div class="tryout-item">
+        <div class="tryout-item" style="border:1px solid #E2E8F0;border-radius:10px;padding:12px;">
           <div>
             <span class="badge badge-basic">${q.tipe_soal} ${q.group_id ? "• GRUP" : "• TUNGGAL"}</span>
-            <div style="font-weight:700;font-size:0.84rem;margin-top:4px;">${q.pertanyaan}</div>
-            <div style="font-size:0.72rem;color:#64748B;">Materi: ${mat ? mat.judul : "-"}</div>
+            <div style="font-weight:700;font-size:0.84rem;color:#0F172A;margin-top:4px;">${q.pertanyaan}</div>
+            <div style="font-size:0.72rem;color:#64748B;margin-top:2px;">Materi: ${mat ? `${mat.bab} - ${mat.judul}` : "-"}</div>
           </div>
-          <button type="button" onclick="deleteQuiz('${q.id}')" style="padding:4px 8px;border-radius:6px;border:none;background:#FEE2E2;color:#DC2626;cursor:pointer;">Hapus</button>
+          <button type="button" onclick="deleteQuiz('${q.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.74rem;font-weight:600;cursor:pointer;">Hapus</button>
         </div>
       `;
     })
@@ -325,6 +356,30 @@ function resetQuizFormUI() {
 // ==========================================
 // 5. MANAJEMEN BANK SIMULASI TKA
 // ==========================================
+function updateTryoutMaterialOptions() {
+  const pkgId = document.getElementById("tqPackageId").value;
+  const matSelect = document.getElementById("tqMaterialId");
+  const pkg = (adminData.tryout_packages || []).find((p) => p.id === pkgId);
+
+  if (!pkg) {
+    matSelect.innerHTML =
+      '<option value="">-- Buat Bank Simulasi terlebih dahulu --</option>';
+    return;
+  }
+
+  const matchingMats = (adminData.materials || []).filter(
+    (m) => m.subject_id === pkg.subject_id && m.jenjang === pkg.jenjang,
+  );
+
+  if (matchingMats.length === 0) {
+    matSelect.innerHTML = `<option value="">-- Belum ada materi ${pkg.jenjang} untuk mapel ini (buat di tab Materi) --</option>`;
+  } else {
+    matSelect.innerHTML = matchingMats
+      .map((m) => `<option value="${m.id}">${m.bab} - ${m.judul}</option>`)
+      .join("");
+  }
+}
+
 function renderAdminTryouts() {
   const pkgSubSelect = document.getElementById("pkgSubjectId");
   pkgSubSelect.innerHTML = (adminData.subjects || [])
@@ -343,6 +398,9 @@ function renderAdminTryouts() {
           .join("")
       : '<option value="">-- Buat Bank Simulasi dulu di Form 1 --</option>';
 
+  // Sinkronkan pilihan Bab/Materi sesuai Bank Simulasi yang terpilih
+  updateTryoutMaterialOptions();
+
   const tqGrpSelect = document.getElementById("tqExistingGroup");
   tqGrpSelect.innerHTML =
     '<option value="NEW">+ Buat Stimulus Bacaan Baru</option>' +
@@ -360,13 +418,13 @@ function renderAdminTryouts() {
               (q) => q.package_id === p.id,
             ).length;
             return `
-              <div class="tryout-item">
+              <div class="tryout-item" style="border:1px solid #E2E8F0;border-radius:10px;padding:12px;">
                 <div>
                   <span class="badge badge-${p.min_tier}">${p.jenjang} • ${p.min_tier.toUpperCase()} • ${p.durasi_menit} Menit</span>
-                  <div style="font-weight:700;font-size:0.88rem;margin-top:4px;">${p.nama_paket}</div>
-                  <div style="font-size:0.72rem;color:#64748B;">Mapel: ${sub ? sub.nama_mapel : "-"} • Total: ${jmlSoal} Soal</div>
+                  <div style="font-weight:700;font-size:0.88rem;color:#0F172A;margin-top:4px;">${p.nama_paket}</div>
+                  <div style="font-size:0.72rem;color:#64748B;margin-top:2px;">Mapel: ${sub ? sub.nama_mapel : "-"} • Total: ${jmlSoal} Soal</div>
                 </div>
-                <button type="button" onclick="deleteTryoutPkg('${p.id}')" style="padding:4px 8px;border-radius:6px;border:none;background:#FEE2E2;color:#DC2626;cursor:pointer;">Hapus</button>
+                <button type="button" onclick="deleteTryoutPkg('${p.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.74rem;font-weight:600;cursor:pointer;">Hapus</button>
               </div>
             `;
           })
@@ -380,13 +438,13 @@ function renderAdminTryouts() {
           .map((q) => {
             const pkg = pkgs.find((p) => p.id === q.package_id);
             return `
-              <div class="tryout-item">
+              <div class="tryout-item" style="border:1px solid #E2E8F0;border-radius:10px;padding:12px;">
                 <div>
-                  <span class="badge badge-basic">${q.tipe_soal} • Topik: ${q.topik_materi}</span>
-                  <div style="font-size:0.82rem;font-weight:600;margin-top:4px;">${q.pertanyaan}</div>
-                  <div style="font-size:0.72rem;color:#64748B;">Paket: ${pkg ? pkg.nama_paket : "-"}</div>
+                  <span class="badge badge-basic">${q.tipe_soal} • ${q.topik_materi}</span>
+                  <div style="font-size:0.82rem;font-weight:600;color:#0F172A;margin-top:4px;">${q.pertanyaan}</div>
+                  <div style="font-size:0.72rem;color:#64748B;margin-top:2px;">Paket: ${pkg ? pkg.nama_paket : "-"}</div>
                 </div>
-                <button type="button" onclick="deleteTryoutQ('${q.id}')" style="padding:4px 8px;border-radius:6px;border:none;background:#FEE2E2;color:#DC2626;cursor:pointer;">Hapus</button>
+                <button type="button" onclick="deleteTryoutQ('${q.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.74rem;font-weight:600;cursor:pointer;">Hapus</button>
               </div>
             `;
           })
@@ -422,6 +480,7 @@ function resetTryoutQuestionFormUI() {
   document.getElementById("tqKeySingleBox").style.display = "block";
   document.getElementById("tqKeyMcmaBox").style.display = "none";
   document.getElementById("tqTplCategory").style.display = "none";
+  updateTryoutMaterialOptions();
 }
 
 // ==========================================
@@ -521,7 +580,7 @@ document.addEventListener("DOMContentLoaded", () => {
         p_kode: document.getElementById("subKode").value.toUpperCase(),
         p_nama: document.getElementById("subNama").value,
         p_jenjang: document.getElementById("subJenjang").value,
-        p_ikon: document.getElementById("subIkon").value || "📘",
+        p_ikon: document.getElementById("subIkon").value || "MAPEL",
         p_urutan: 1,
       });
       if (error) {
@@ -744,6 +803,11 @@ document.addEventListener("DOMContentLoaded", () => {
     loadAdminData();
   });
 
+  // Update daftar bab/materi saat Bank Simulasi diubah
+  document
+    .getElementById("tqPackageId")
+    .addEventListener("change", updateTryoutMaterialOptions);
+
   // Toggle Form Soal Simulasi TKA
   document
     .getElementById("tqStructure")
@@ -809,7 +873,7 @@ document.addEventListener("DOMContentLoaded", () => {
       loadAdminData();
     });
 
-  // Submit Tambah Soal ke Bank Simulasi TKA
+  // Submit Tambah Soal ke Bank Simulasi TKA (Terhubung ke Materi)
   document
     .getElementById("formTryoutQuestion")
     .addEventListener("submit", async (e) => {
@@ -817,6 +881,17 @@ document.addEventListener("DOMContentLoaded", () => {
       const pkgId = document.getElementById("tqPackageId").value;
       if (!pkgId) {
         alert("Buat Bank Simulasi terlebih dahulu di Form 1.");
+        return;
+      }
+
+      const selectedMatId = document.getElementById("tqMaterialId").value;
+      const selectedMat = (adminData.materials || []).find(
+        (m) => m.id === selectedMatId,
+      );
+      if (!selectedMat) {
+        alert(
+          "Pilih Bab / Materi terkait terlebih dahulu (pastikan materi dengan jenjang & mapel yang sama sudah dibuat di tab Materi).",
+        );
         return;
       }
 
@@ -899,8 +974,8 @@ document.addEventListener("DOMContentLoaded", () => {
           p_token: adminToken,
           p_package_id: pkgId,
           p_group_id: groupId,
-          p_material_id: null,
-          p_topik: document.getElementById("tqTopik").value,
+          p_material_id: selectedMat.id,
+          p_topik: `${selectedMat.bab} - ${selectedMat.judul}`,
           p_tipe_soal: qType,
           p_pertanyaan: document.getElementById("tqPertanyaan").value,
           p_options: optionsData,
