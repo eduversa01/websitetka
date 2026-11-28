@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Portal Simulasi CAT TKA - Eduversa</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  </head>
+  <body style="background: #0f172a">
+    <main
+      class="mobile-container"
+      style="max-width: 460px; min-height: 100vh; padding: 20px"
+    >
+      <!-- Header ala Portal Ujian Pemerintah -->
+      <div
+        style="
+          background: linear-gradient(135deg, #0d47a1 0%, #1565c0 100%);
+          color: white;
+          padding: 18px;
+          border-radius: 14px;
+          margin-bottom: 18px;
+        "
+      >
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          "
+        >
+          <div>
+            <div
+              style="
+                font-size: 0.72rem;
+                letter-spacing: 1px;
+                text-transform: uppercase;
+                color: #93c5fd;
+              "
+            >
+              Computer Assisted Test (CAT)
+            </div>
+            <h1 style="font-size: 1.15rem; margin-top: 2px">
+              SIMULASI UJIAN TKA
+            </h1>
+          </div>
+          <button
+            type="button"
+            onclick="window.location.href = 'BerandaEdu.html'"
+            style="
+              background: rgba(255, 255, 255, 0.18);
+              border: none;
+              color: white;
+              padding: 6px 10px;
+              border-radius: 8px;
+              font-size: 0.75rem;
+              cursor: pointer;
+            "
+          >
+            Kembali
+          </button>
+        </div>
+      </div>
+
+      <!-- Kartu Konfirmasi Data Peserta -->
+      <div
+        style="
+          background: #f8fafc;
+          border: 1px solid #cbd5e1;
+          border-radius: 12px;
+          padding: 14px;
+          margin-bottom: 16px;
+        "
+      >
+        <div
+          style="
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #475569;
+            margin-bottom: 8px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 6px;
+          "
+        >
+          DATA PESERTA SIMULASI
+        </div>
+        <table style="width: 100%; font-size: 0.84rem; color: #1e293b">
+          <tr>
+            <td style="padding: 3px 0; color: #64748b; width: 38%">
+              Nama Peserta
+            </td>
+            <td>: <strong id="catNamaSiswa">-</strong></td>
+          </tr>
+          <tr>
+            <td style="padding: 3px 0; color: #64748b">Asal Sekolah</td>
+            <td>: <strong id="catSekolah">-</strong></td>
+          </tr>
+          <tr>
+            <td style="padding: 3px 0; color: #64748b">Jenjang / Paket</td>
+            <td>: <strong id="catJenjangTier">-</strong></td>
+          </tr>
+          <tr>
+            <td style="padding: 3px 0; color: #64748b">Mata Uji</td>
+            <td>: <strong id="catMapel" style="color: #1565c0">-</strong></td>
+          </tr>
+        </table>
+      </div>
+
+      <!-- Peringatan Ketat Sebelum Mulai -->
+      <div
+        style="
+          background: #fef2f2;
+          border: 1px solid #fecaca;
+          border-radius: 10px;
+          padding: 12px;
+          margin-bottom: 16px;
+          font-size: 0.78rem;
+          color: #991b1b;
+        "
+      >
+        <strong>⚠️ TATA TERTIB SIMULASI CAT:</strong>
+        <ul style="margin: 6px 0 0 18px; line-height: 1.45">
+          <li>Waktu berjalan mundur otomatis sesuai durasi paket soal.</li>
+          <li>
+            Anda <strong>tidak dapat keluar</strong> dari layar ujian sebelum
+            menekan tombol Selesai atau waktu habis.
+          </li>
+          <li>
+            Jika waktu habis, sistem otomatis mengumpulkan seluruh jawaban Anda.
+          </li>
+        </ul>
+      </div>
+
+      <h3 style="font-size: 0.9rem; color: #0f172a; margin-bottom: 10px">
+        Pilih Paket Bank Soal Simulasi:
+      </h3>
+      <div
+        id="packageListContainer"
+        style="display: flex; flex-direction: column; gap: 10px"
+      >
+        <p style="font-size: 0.85rem; color: #64748b">
+          Memuat daftar bank soal simulasi...
+        </p>
+      </div>
+    </main>
+
+    <script src="js/config.js"></script>
+    <script>
+      const supabaseClient = supabase.createClient(
+        SUPABASE_CONFIG.URL,
+        SUPABASE_CONFIG.ANON_KEY,
+      );
+      const username = localStorage.getItem("eduversa_username");
+      const token = localStorage.getItem("eduversa_token");
+      const deviceId = localStorage.getItem("eduversa_device_id");
+      const subjectId = localStorage.getItem("eduversa_sim_subject_id");
+      const subjectName = localStorage.getItem("eduversa_sim_subject_name");
+
+      async function initSimulasiPortal() {
+        if (!username || !token || !subjectId) {
+          window.location.href = "BerandaEdu.html";
+          return;
+        }
+        document.getElementById("catMapel").textContent = subjectName;
+
+        const { data, error } = await supabaseClient.rpc(
+          "get_simulasi_packages",
+          {
+            p_username: username,
+            p_token: token,
+            p_device_id: deviceId,
+            p_subject_id: subjectId,
+          },
+        );
+
+        if (error || !data || !data.valid) {
+          window.location.href = "BerandaEdu.html";
+          return;
+        }
+
+        const u = data.user;
+        document.getElementById("catNamaSiswa").textContent = u.nama_siswa;
+        document.getElementById("catSekolah").textContent = u.nama_sekolah;
+        document.getElementById("catJenjangTier").textContent =
+          `${u.jenjang} (${u.tier.toUpperCase()})`;
+
+        const container = document.getElementById("packageListContainer");
+        if (data.packages.length === 0) {
+          container.innerHTML =
+            '<p style="font-size:0.85rem;color:#64748B;text-align:center;padding:16px;">Belum ada bank soal simulasi untuk mata pelajaran ini.</p>';
+          return;
+        }
+
+        container.innerHTML = data.packages
+          .map((pkg) => {
+            const sisa =
+              pkg.max_attempts >= 999
+                ? "Unlimited"
+                : `${Math.max(0, pkg.max_attempts - pkg.used_attempts)}x sisa`;
+            const habis = pkg.used_attempts >= pkg.max_attempts;
+            return `
+                    <div style="border:1.5px solid ${pkg.is_locked ? "#E2E8F0" : "#1565C0"};border-radius:12px;padding:14px;background:white;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                            <span class="badge badge-${pkg.min_tier}">${pkg.min_tier.toUpperCase()}</span>
+                            <span style="font-size:0.75rem;font-weight:700;color:#475569;">⏱️ ${pkg.durasi_menit} Menit • ${pkg.jumlah_soal} Soal</span>
+                        </div>
+                        <div style="font-weight:700;font-size:0.95rem;color:#0F172A;margin:4px 0;">${pkg.nama_paket}</div>
+                        <div style="font-size:0.75rem;color:#64748B;margin-bottom:10px;">Kuota Pengerjaan: <strong>${sisa}</strong></div>
+                        <button type="button" onclick="mulaiSimulasi('${pkg.id}', ${pkg.is_locked}, ${habis}, '${pkg.min_tier}', ${pkg.jumlah_soal})"
+                            class="btn ${pkg.is_locked ? "btn-gold" : "btn-primary"} btn-sm" ${habis && !pkg.is_locked ? "disabled" : ""}>
+                            ${pkg.is_locked ? "🔒 Khusus Paket " + pkg.min_tier.toUpperCase() : habis ? "Kuota Pengerjaan Habis" : "MULAI KERJAKAN SEKARANG"}
+                        </button>
+                    </div>
+                `;
+          })
+          .join("");
+      }
+
+      window.mulaiSimulasi = (pkgId, isLocked, habis, minTier, jmlSoal) => {
+        if (isLocked) {
+          alert(
+            `Bank soal ini khusus paket ${minTier.toUpperCase()}. Upgrade melalui Admin WhatsApp.`,
+          );
+          return;
+        }
+        if (jmlSoal === 0) {
+          alert("Bank soal ini belum memiliki butir soal.");
+          return;
+        }
+        if (habis) return;
+        if (
+          !confirm(
+            "Apakah Anda siap memulai Simulasi TKA? Setelah dimulai, waktu berjalan mundur dan Anda tidak dapat keluar sebelum ujian selesai.",
+          )
+        )
+          return;
+
+        localStorage.setItem("eduversa_active_pkg_id", pkgId);
+        window.location.href = "UjianTKA.html";
+      };
+
+      document.addEventListener("DOMContentLoaded", initSimulasiPortal);
+    </script>
+  </body>
+</html>

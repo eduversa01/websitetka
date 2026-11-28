@@ -33,7 +33,10 @@
         </button>
       </div>
 
-      <div class="role-tabs" style="grid-template-columns: repeat(4, 1fr)">
+      <div
+        class="role-tabs"
+        style="grid-template-columns: repeat(5, 1fr); font-size: 0.75rem"
+      >
         <button type="button" class="role-tab active" data-tab="tabSiswa">
           Siswa
         </button>
@@ -44,7 +47,10 @@
           Materi
         </button>
         <button type="button" class="role-tab" data-tab="tabSoal">
-          Soal Eval
+          Eval Bab
+        </button>
+        <button type="button" class="role-tab" data-tab="tabSimulasiAdmin">
+          Simulasi
         </button>
       </div>
 
@@ -691,6 +697,330 @@
         </form>
         <div
           id="listQuizzesAdmin"
+          style="display: flex; flex-direction: column; gap: 8px"
+        ></div>
+      </div>
+      <!-- TAB 5: BANK SIMULASI TKA (PER JENJANG, MAPEL, WAKTU & SOAL) -->
+      <div id="tabSimulasiAdmin" style="display: none">
+        <!-- Form 1: Buat Paket / Bank Simulasi -->
+        <form
+          id="formTryoutPkg"
+          style="
+            background: #f8fafc;
+            padding: 14px;
+            border-radius: 12px;
+            margin-bottom: 16px;
+            border: 1px solid #e2e8f0;
+          "
+        >
+          <h3 style="font-size: 0.9rem; margin-bottom: 10px; color: #0d47a1">
+            1. Buat Bank Simulasi TKA
+          </h3>
+          <div
+            style="
+              display: grid;
+              grid-template-columns: 1fr 1fr;
+              gap: 8px;
+              margin-bottom: 8px;
+            "
+          >
+            <select id="pkgSubjectId" class="form-input" required></select>
+            <select id="pkgJenjang" class="form-input">
+              <option value="SD">Jenjang SD</option>
+              <option value="SMP">Jenjang SMP</option>
+            </select>
+          </div>
+          <input
+            type="text"
+            id="pkgName"
+            class="form-input"
+            placeholder="Nama Bank (Misal: Bank Simulasi 1 - MTK)"
+            style="margin-bottom: 8px"
+            required
+          />
+          <div
+            style="
+              display: grid;
+              grid-template-columns: 1fr 1fr;
+              gap: 8px;
+              margin-bottom: 10px;
+            "
+          >
+            <div>
+              <label class="form-label" style="font-size: 0.72rem"
+                >Durasi Ujian (Menit)</label
+              >
+              <input
+                type="number"
+                id="pkgDuration"
+                class="form-input"
+                value="60"
+                min="5"
+                required
+              />
+            </div>
+            <div>
+              <label class="form-label" style="font-size: 0.72rem"
+                >Akses Paket Siswa</label
+              >
+              <select id="pkgTier" class="form-input">
+                <option value="free">FREE (Trial)</option>
+                <option value="basic">BASIC & PREMIUM</option>
+                <option value="premium">KHUSUS PREMIUM</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm">
+            Simpan Bank Simulasi
+          </button>
+        </form>
+
+        <div
+          id="listTryoutPackagesAdmin"
+          style="
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 20px;
+          "
+        ></div>
+
+        <!-- Form 2: Tambah Butir Soal ke Bank Simulasi -->
+        <form
+          id="formTryoutQuestion"
+          style="
+            background: #eff6ff;
+            padding: 14px;
+            border-radius: 12px;
+            margin-bottom: 16px;
+            border: 1px solid #bfdbfe;
+          "
+        >
+          <h3 style="font-size: 0.9rem; margin-bottom: 10px; color: #0d47a1">
+            2. Tambah Soal ke Bank Simulasi
+          </h3>
+
+          <label class="form-label" style="font-size: 0.75rem"
+            >Pilih Bank Simulasi Target</label
+          >
+          <select
+            id="tqPackageId"
+            class="form-input"
+            style="margin-bottom: 8px"
+            required
+          ></select>
+
+          <label class="form-label" style="font-size: 0.75rem"
+            >Topik / Bab Materi (Untuk Deteksi Kelemahan Siswa)</label
+          >
+          <input
+            type="text"
+            id="tqTopik"
+            class="form-input"
+            placeholder="Misal: Bab 1 Pecahan & Desimal"
+            style="margin-bottom: 8px"
+            required
+          />
+
+          <label class="form-label" style="font-size: 0.75rem"
+            >Struktur & Tipe Jawaban</label
+          >
+          <div
+            style="
+              display: grid;
+              grid-template-columns: 1fr 1fr;
+              gap: 8px;
+              margin-bottom: 8px;
+            "
+          >
+            <select id="tqStructure" class="form-input">
+              <option value="single">Soal Tunggal</option>
+              <option value="group">Soal Grup (Stimulus)</option>
+            </select>
+            <select id="tqType" class="form-input">
+              <option value="single_choice">PG Sederhana</option>
+              <option value="mcma">PG Kompleks (MCMA)</option>
+              <option value="category">Kategori (Benar/Salah)</option>
+            </select>
+          </div>
+
+          <div
+            id="tqStimulusBox"
+            style="
+              display: none;
+              background: white;
+              padding: 10px;
+              border-radius: 8px;
+              margin-bottom: 8px;
+            "
+          >
+            <select
+              id="tqExistingGroup"
+              class="form-input"
+              style="margin-bottom: 6px"
+            >
+              <option value="NEW">+ Buat Stimulus Bacaan Baru</option>
+            </select>
+            <div id="tqNewStimFields">
+              <input
+                type="text"
+                id="tqStimJudul"
+                class="form-input"
+                placeholder="Judul Bacaan / Stimulus"
+                style="margin-bottom: 6px"
+              />
+              <textarea
+                id="tqStimTeks"
+                class="form-input"
+                rows="3"
+                placeholder="Teks wacana stimulus..."
+              ></textarea>
+            </div>
+          </div>
+
+          <textarea
+            id="tqPertanyaan"
+            class="form-input"
+            rows="2"
+            placeholder="Tuliskan pertanyaan soal simulasi..."
+            style="margin-bottom: 8px"
+            required
+          ></textarea>
+
+          <!-- Template Opsi A-D -->
+          <div id="tqTplABCD">
+            <input
+              type="text"
+              id="tqOptA"
+              class="form-input"
+              placeholder="Opsi A"
+              style="margin-bottom: 4px"
+            />
+            <input
+              type="text"
+              id="tqOptB"
+              class="form-input"
+              placeholder="Opsi B"
+              style="margin-bottom: 4px"
+            />
+            <input
+              type="text"
+              id="tqOptC"
+              class="form-input"
+              placeholder="Opsi C"
+              style="margin-bottom: 4px"
+            />
+            <input
+              type="text"
+              id="tqOptD"
+              class="form-input"
+              placeholder="Opsi D"
+              style="margin-bottom: 6px"
+            />
+
+            <div id="tqKeySingleBox">
+              <select id="tqKeySingle" class="form-input">
+                <option value="A">Kunci: A</option>
+                <option value="B">Kunci: B</option>
+                <option value="C">Kunci: C</option>
+                <option value="D">Kunci: D</option>
+              </select>
+            </div>
+            <div
+              id="tqKeyMcmaBox"
+              style="display: none; padding: 6px 0; font-size: 0.85rem"
+            >
+              Kunci Benar MCMA:
+              <label
+                ><input type="checkbox" class="tq-mcma" value="A" /> A</label
+              >
+              <label
+                ><input type="checkbox" class="tq-mcma" value="B" /> B</label
+              >
+              <label
+                ><input type="checkbox" class="tq-mcma" value="C" /> C</label
+              >
+              <label
+                ><input type="checkbox" class="tq-mcma" value="D" /> D</label
+              >
+            </div>
+          </div>
+
+          <!-- Template Kategori Benar/Salah -->
+          <div id="tqTplCategory" style="display: none">
+            <div
+              style="
+                display: grid;
+                grid-template-columns: 2fr 1fr;
+                gap: 6px;
+                margin-bottom: 4px;
+              "
+            >
+              <input
+                type="text"
+                id="tqCatStmt1"
+                class="form-input"
+                placeholder="Pernyataan 1"
+              />
+              <select id="tqCatKey1" class="form-input">
+                <option value="Benar">Benar</option>
+                <option value="Salah">Salah</option>
+              </select>
+            </div>
+            <div
+              style="
+                display: grid;
+                grid-template-columns: 2fr 1fr;
+                gap: 6px;
+                margin-bottom: 4px;
+              "
+            >
+              <input
+                type="text"
+                id="tqCatStmt2"
+                class="form-input"
+                placeholder="Pernyataan 2"
+              />
+              <select id="tqCatKey2" class="form-input">
+                <option value="Benar">Benar</option>
+                <option value="Salah">Salah</option>
+              </select>
+            </div>
+            <div
+              style="
+                display: grid;
+                grid-template-columns: 2fr 1fr;
+                gap: 6px;
+                margin-bottom: 6px;
+              "
+            >
+              <input
+                type="text"
+                id="tqCatStmt3"
+                class="form-input"
+                placeholder="Pernyataan 3"
+              />
+              <select id="tqCatKey3" class="form-input">
+                <option value="Benar">Benar</option>
+                <option value="Salah">Salah</option>
+              </select>
+            </div>
+          </div>
+
+          <textarea
+            id="tqPembahasan"
+            class="form-input"
+            rows="2"
+            placeholder="Pembahasan Jawaban (Akan tampil khusus untuk siswa Premium)..."
+            style="margin-top: 6px; margin-bottom: 10px"
+          ></textarea>
+          <button type="submit" class="btn btn-primary btn-sm">
+            Tambahkan ke Bank Soal
+          </button>
+        </form>
+
+        <div
+          id="listTryoutQuestionsAdmin"
           style="display: flex; flex-direction: column; gap: 8px"
         ></div>
       </div>

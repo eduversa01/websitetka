@@ -611,3 +611,208 @@ document.addEventListener("DOMContentLoaded", () => {
     window.location.href = "index.html";
   });
 });
+
+function renderAdminTryouts() {
+  const pkgSubSelect = document.getElementById("pkgSubjectId");
+  pkgSubSelect.innerHTML = adminData.subjects
+    .map((s) => `<option value="${s.id}">${s.nama_mapel}</option>`)
+    .join("");
+
+  const tqPkgSelect = document.getElementById("tqPackageId");
+  tqPkgSelect.innerHTML = (adminData.tryout_packages || [])
+    .map(
+      (p) =>
+        `<option value="${p.id}">[${p.jenjang}] ${p.nama_paket} (${p.durasi_menit} mnt)</option>`,
+    )
+    .join("");
+
+  const tqGrpSelect = document.getElementById("tqExistingGroup");
+  tqGrpSelect.innerHTML =
+    '<option value="NEW">+ Buat Stimulus Bacaan Baru</option>' +
+    (adminData.tryout_groups || [])
+      .map((g) => `<option value="${g.id}">Grup: ${g.judul_stimulus}</option>`)
+      .join("");
+
+  document.getElementById("listTryoutPackagesAdmin").innerHTML = (
+    adminData.tryout_packages || []
+  )
+    .map(
+      (p) => `
+        <div class="tryout-item">
+            <div>
+                <span class="badge badge-${p.min_tier}">${p.jenjang} • ${p.min_tier} • ${p.durasi_menit} Menit</span>
+                <div style="font-weight:700;font-size:0.88rem;margin-top:4px;">${p.nama_paket}</div>
+            </div>
+            <button type="button" onclick="deleteTryoutPkg('${p.id}')" style="padding:4px 8px;border-radius:6px;border:none;background:#FEE2E2;color:#DC2626;cursor:pointer;">Hapus</button>
+        </div>
+    `,
+    )
+    .join("");
+
+  document.getElementById("listTryoutQuestionsAdmin").innerHTML = (
+    adminData.tryout_questions || []
+  )
+    .map(
+      (q) => `
+        <div class="tryout-item">
+            <div>
+                <span class="badge badge-basic">${q.tipe_soal} • Topik: ${q.topik_materi}</span>
+                <div style="font-size:0.82rem;font-weight:600;margin-top:4px;">${q.pertanyaan}</div>
+            </div>
+            <button type="button" onclick="deleteTryoutQ('${q.id}')" style="padding:4px 8px;border-radius:6px;border:none;background:#FEE2E2;color:#DC2626;cursor:pointer;">Hapus</button>
+        </div>
+    `,
+    )
+    .join("");
+}
+
+window.deleteTryoutPkg = async (id) => {
+  if (!confirm("Hapus bank simulasi ini beserta seluruh soalnya?")) return;
+  await supabaseClient.rpc("admin_delete_tryout_package", {
+    p_username: adminUser,
+    p_token: adminToken,
+    p_id: id,
+  });
+  loadAdminData();
+};
+
+window.deleteTryoutQ = async (id) => {
+  if (!confirm("Hapus butir soal simulasi ini?")) return;
+  await supabaseClient.rpc("admin_delete_tryout_question", {
+    p_username: adminUser,
+    p_token: adminToken,
+    p_id: id,
+  });
+  loadAdminData();
+};
+
+// Event Listeners Form Bank Simulasi & Soal Simulasi
+document.getElementById("tqStructure").addEventListener("change", function () {
+  document.getElementById("tqStimulusBox").style.display =
+    this.value === "group" ? "block" : "none";
+});
+document
+  .getElementById("tqExistingGroup")
+  .addEventListener("change", function () {
+    document.getElementById("tqNewStimFields").style.display =
+      this.value === "NEW" ? "block" : "none";
+  });
+document.getElementById("tqType").addEventListener("change", function () {
+  const v = this.value;
+  document.getElementById("tqTplABCD").style.display =
+    v === "single_choice" || v === "mcma" ? "block" : "none";
+  document.getElementById("tqKeySingleBox").style.display =
+    v === "single_choice" ? "block" : "none";
+  document.getElementById("tqKeyMcmaBox").style.display =
+    v === "mcma" ? "block" : "none";
+  document.getElementById("tqTplCategory").style.display =
+    v === "category" ? "block" : "none";
+});
+
+document
+  .getElementById("formTryoutPkg")
+  .addEventListener("submit", async (e) => {
+    e.preventDefault();
+    await supabaseClient.rpc("admin_upsert_tryout_package", {
+      p_username: adminUser,
+      p_token: adminToken,
+      p_id: null,
+      p_subject_id: document.getElementById("pkgSubjectId").value,
+      p_jenjang: document.getElementById("pkgJenjang").value,
+      p_nama_paket: document.getElementById("pkgName").value,
+      p_durasi: parseInt(document.getElementById("pkgDuration").value, 10),
+      p_min_tier: document.getElementById("pkgTier").value,
+    });
+    e.target.reset();
+    alert("Bank Simulasi TKA berhasil dibuat!");
+    loadAdminData();
+  });
+
+document
+  .getElementById("formTryoutQuestion")
+  .addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const pkgId = document.getElementById("tqPackageId").value;
+    if (!pkgId) {
+      alert("Buat Bank Simulasi terlebih dahulu.");
+      return;
+    }
+
+    let groupId = null;
+    if (document.getElementById("tqStructure").value === "group") {
+      const ex = document.getElementById("tqExistingGroup").value;
+      if (ex === "NEW") {
+        const { data: gRes } = await supabaseClient.rpc(
+          "admin_create_tryout_group",
+          {
+            p_username: adminUser,
+            p_token: adminToken,
+            p_package_id: pkgId,
+            p_judul:
+              document.getElementById("tqStimJudul").value ||
+              "Stimulus Simulasi",
+            p_teks: document.getElementById("tqStimTeks").value,
+          },
+        );
+        if (gRes && gRes.group_id) groupId = gRes.group_id;
+      } else {
+        groupId = ex;
+      }
+    }
+
+    const qType = document.getElementById("tqType").value;
+    let optionsData = {};
+    let answerKey = null;
+
+    if (qType === "single_choice" || qType === "mcma") {
+      optionsData = {
+        A: document.getElementById("tqOptA").value,
+        B: document.getElementById("tqOptB").value,
+        C: document.getElementById("tqOptC").value,
+        D: document.getElementById("tqOptD").value,
+      };
+      if (qType === "single_choice")
+        answerKey = document.getElementById("tqKeySingle").value;
+      else {
+        answerKey = Array.from(document.querySelectorAll(".tq-mcma:checked"))
+          .map((el) => el.value)
+          .sort();
+        if (answerKey.length === 0) {
+          alert("Pilih minimal 1 kunci MCMA!");
+          return;
+        }
+      }
+    } else if (qType === "category") {
+      optionsData = {
+        labels: ["Benar", "Salah"],
+        statements: [
+          document.getElementById("tqCatStmt1").value,
+          document.getElementById("tqCatStmt2").value,
+          document.getElementById("tqCatStmt3").value,
+        ].filter(Boolean),
+      };
+      answerKey = [
+        document.getElementById("tqCatKey1").value,
+        document.getElementById("tqCatKey2").value,
+        document.getElementById("tqCatKey3").value,
+      ].slice(0, optionsData.statements.length);
+    }
+
+    await supabaseClient.rpc("admin_insert_tryout_question", {
+      p_username: adminUser,
+      p_token: adminToken,
+      p_package_id: pkgId,
+      p_group_id: groupId,
+      p_material_id: null,
+      p_topik: document.getElementById("tqTopik").value,
+      p_tipe_soal: qType,
+      p_pertanyaan: document.getElementById("tqPertanyaan").value,
+      p_options: optionsData,
+      p_answer_key: answerKey,
+      p_pembahasan: document.getElementById("tqPembahasan").value,
+    });
+
+    e.target.reset();
+    alert("Soal berhasil ditambahkan ke Bank Simulasi!");
+    loadAdminData();
+  });
