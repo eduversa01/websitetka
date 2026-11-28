@@ -19,16 +19,40 @@ let chartMateriInstance = null;
 let chartTryoutInstance = null;
 let singleMaterialChartInstance = null;
 
-// Ikon SVG Garis Minimalis Monokrom
+// Helper Render Notasi Matematika (KaTeX)
+function applyMathNotation(element) {
+  if (!element || typeof renderMathInElement !== "function") return;
+  renderMathInElement(element, {
+    delimiters: [
+      { left: "$$", right: "$$", display: true },
+      { left: "$", right: "$", display: false },
+      { left: "\\(", right: "\\)", display: false },
+      { left: "\\[", right: "\\]", display: true },
+    ],
+    throwOnError: false,
+  });
+}
+
+// Hentikan Audio & Video Secara Paksa Saat Modal Ditutup
+function stopAllModalMedia() {
+  const videoFrame = document.getElementById("modalVideoFrame");
+  if (videoFrame) videoFrame.src = "";
+
+  const audioPlayer = document.getElementById("modalAudioPlayer");
+  if (audioPlayer) {
+    audioPlayer.pause();
+    audioPlayer.currentTime = 0;
+    audioPlayer.removeAttribute("src");
+    audioPlayer.load();
+  }
+}
+
 const ICONS = {
-  checkCircle: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`,
-  clockAlert: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
-  lock: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
-  video: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>`,
-  file: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`,
-  audio: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>`,
-  chevronDown: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>`,
-  chevronUp: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>`,
+  check: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+  alert: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
+  lock: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
+  chevronDown: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="6 9 12 15 18 9"/></svg>`,
+  chevronUp: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="18 15 12 9 6 15"/></svg>`,
 };
 
 async function setupUpgradeLink() {
@@ -78,7 +102,6 @@ async function renderProtectedPDF(signedUrl) {
   }
 }
 
-// Grafik Rekap Mapel Aktif
 function renderSubjectAnalytics() {
   const activeSub = allSubjects.find((s) => s.id === activeSubjectId);
   if (!activeSub) return;
@@ -104,7 +127,6 @@ function renderSubjectAnalytics() {
   document.getElementById("progressSimulasiText").textContent =
     `${subTryouts.length} Kali`;
 
-  // 1. Grafik Rekap Bab pada Mapel Aktif
   const ctxMat = document.getElementById("chartMateriCanvas").getContext("2d");
   if (chartMateriInstance) chartMateriInstance.destroy();
 
@@ -117,7 +139,7 @@ function renderSubjectAnalytics() {
       ? subMaterials.map((m) => m.skor_evaluasi || 0)
       : [0];
   const barColors = subMaterials.map((m) =>
-    m.is_completed ? "#059669" : "#1E3A8A",
+    m.is_completed ? "#059669" : "#0F172A",
   );
 
   chartMateriInstance = new Chart(ctxMat, {
@@ -129,8 +151,8 @@ function renderSubjectAnalytics() {
           label: "Skor Tertinggi",
           data: highestScores,
           backgroundColor: barColors,
-          borderRadius: 5,
-          maxBarThickness: 28,
+          borderRadius: 4,
+          maxBarThickness: 26,
         },
       ],
     },
@@ -145,7 +167,6 @@ function renderSubjectAnalytics() {
     },
   });
 
-  // 2. Grafik Simulasi CAT TKA Mapel Aktif
   const ctxTry = document.getElementById("chartTryoutCanvas").getContext("2d");
   if (chartTryoutInstance) chartTryoutInstance.destroy();
 
@@ -194,19 +215,16 @@ function renderSubjectAnalytics() {
   });
 }
 
-// Grafik Individual Khusus Satu Materi (Muncul saat kartu materi diklik)
 function renderIndividualMaterialChart(mat) {
   const canvas = document.getElementById(`matChart_${mat.id}`);
   if (!canvas) return;
 
-  if (singleMaterialChartInstance) {
-    singleMaterialChartInstance.destroy();
-  }
+  if (singleMaterialChartInstance) singleMaterialChartInstance.destroy();
 
   const attempts = mat.attempts || [];
   const labels =
     attempts.length > 0
-      ? attempts.map((a) => `Coba ke-${a.attempt_number}`)
+      ? attempts.map((a) => `Coba #${a.attempt_number}`)
       : ["Belum Dikerjakan"];
   const scores = attempts.length > 0 ? attempts.map((a) => a.skor) : [0];
 
@@ -218,14 +236,14 @@ function renderIndividualMaterialChart(mat) {
         {
           label: "Skor Evaluasi",
           data: scores,
-          borderColor: mat.is_completed ? "#059669" : "#1E3A8A",
+          borderColor: mat.is_completed ? "#059669" : "#0F172A",
           backgroundColor: mat.is_completed
             ? "rgba(5, 150, 105, 0.1)"
-            : "rgba(30, 58, 138, 0.1)",
-          borderWidth: 2.2,
+            : "rgba(15, 23, 42, 0.08)",
+          borderWidth: 2,
           tension: 0.25,
           fill: true,
-          pointBackgroundColor: mat.is_completed ? "#059669" : "#1E3A8A",
+          pointBackgroundColor: mat.is_completed ? "#059669" : "#0F172A",
           pointRadius: 4,
         },
       ],
@@ -283,58 +301,49 @@ function renderMaterials() {
     card.style.border = isExpanded
       ? "1.5px solid #0F172A"
       : "1px solid #E2E8F0";
-    card.style.borderRadius = "12px";
+    card.style.borderRadius = "10px";
     card.style.padding = "14px";
     card.style.background = mat.is_locked ? "#F8FAFC" : "#FFFFFF";
-    card.style.transition = "all 0.2s";
 
-    // Lencana Status Tuntas (100) vs Belum Tuntas
     let statusBadgeHTML = "";
     if (mat.is_locked) {
-      statusBadgeHTML = `<span style="display:inline-flex;align-items:center;gap:4px;font-size:0.7rem;font-weight:700;color:#64748B;background:#E2E8F0;padding:3px 8px;border-radius:6px;">${ICONS.lock} ${mat.min_tier.toUpperCase()}</span>`;
+      statusBadgeHTML = `<span style="display:inline-flex;align-items:center;gap:4px;font-size:0.69rem;font-weight:700;color:#64748B;background:#E2E8F0;padding:3px 7px;border-radius:5px;">${ICONS.lock} ${mat.min_tier.toUpperCase()}</span>`;
     } else if (mat.is_completed) {
-      statusBadgeHTML = `<span style="display:inline-flex;align-items:center;gap:4px;font-size:0.7rem;font-weight:700;color:#059669;background:#ECFDF5;border:1px solid #A7F3D0;padding:3px 8px;border-radius:6px;">${ICONS.checkCircle} Tuntas (100)</span>`;
+      statusBadgeHTML = `<span style="display:inline-flex;align-items:center;gap:4px;font-size:0.69rem;font-weight:700;color:#059669;background:#ECFDF5;border:1px solid #A7F3D0;padding:3px 7px;border-radius:5px;">${ICONS.check} Tuntas (100)</span>`;
     } else if (mat.has_attempted) {
-      statusBadgeHTML = `<span style="display:inline-flex;align-items:center;gap:4px;font-size:0.7rem;font-weight:700;color:#D97706;background:#FFFBEB;border:1px solid #FDE68A;padding:3px 8px;border-radius:6px;">${ICONS.clockAlert} Belum Tuntas (Tertinggi: ${mat.skor_evaluasi})</span>`;
+      statusBadgeHTML = `<span style="display:inline-flex;align-items:center;gap:4px;font-size:0.69rem;font-weight:700;color:#D97706;background:#FFFBEB;border:1px solid #FDE68A;padding:3px 7px;border-radius:5px;">${ICONS.alert} Belum Tuntas (${mat.skor_evaluasi})</span>`;
     } else {
-      statusBadgeHTML = `<span style="font-size:0.7rem;font-weight:600;color:#475569;background:#F1F5F9;padding:3px 8px;border-radius:6px;">Belum Dikerjakan</span>`;
+      statusBadgeHTML = `<span style="font-size:0.69rem;font-weight:600;color:#475569;background:#F1F5F9;padding:3px 7px;border-radius:5px;">Belum Dikerjakan</span>`;
     }
 
     const mediaBadges = [
-      mat.video_url
-        ? `<span style="display:inline-flex;align-items:center;gap:3px;">${ICONS.video} Video</span>`
-        : "",
-      mat.pdf_path
-        ? `<span style="display:inline-flex;align-items:center;gap:3px;">${ICONS.file} PDF</span>`
-        : "",
-      mat.audio_path
-        ? `<span style="display:inline-flex;align-items:center;gap:3px;">${ICONS.audio} Audio</span>`
-        : "",
+      mat.video_url ? "Video" : "",
+      mat.pdf_path ? "PDF" : "",
+      mat.audio_path ? "Audio" : "",
     ]
       .filter(Boolean)
-      .join('<span style="margin:0 6px;color:#CBD5E1;">|</span>');
+      .join(" • ");
 
     card.innerHTML = `
             <div class="mat-card-header" style="cursor:pointer;">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                    <span style="font-size:0.74rem;font-weight:700;color:#1E3A8A;">${mat.bab}</span>
+                    <span style="font-size:0.73rem;font-weight:700;color:#334155;">${mat.bab}</span>
                     ${statusBadgeHTML}
                 </div>
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-                    <div style="font-weight:700;font-size:0.94rem;color:#0F172A;line-height:1.35;">${mat.judul}</div>
+                    <div style="font-weight:700;font-size:0.92rem;color:#0F172A;line-height:1.35;">${mat.judul}</div>
                     <span style="color:#64748B;margin-top:2px;">${isExpanded ? ICONS.chevronUp : ICONS.chevronDown}</span>
                 </div>
-                <div style="font-size:0.8rem;color:#64748B;margin-top:4px;">${mat.ringkasan || ""}</div>
-                ${mediaBadges ? `<div style="display:flex;align-items:center;font-size:0.72rem;color:#475569;margin-top:8px;">${mediaBadges}</div>` : ""}
+                <div style="font-size:0.79rem;color:#64748B;margin-top:4px;">${mat.ringkasan || ""}</div>
+                ${mediaBadges ? `<div style="font-size:0.71rem;color:#475569;margin-top:8px;">Media: ${mediaBadges}</div>` : ""}
             </div>
 
-            <!-- Panel Grafik Perkembangan Khusus Materi Ini (Muncul saat kartu diklik) -->
             <div style="display:${isExpanded ? "block" : "none"};margin-top:12px;padding-top:12px;border-top:1px solid #E2E8F0;">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                    <span style="font-size:0.74rem;font-weight:700;color:#0F172A;">Grafik Perkembangan Percobaan (${attemptCount}x)</span>
-                    <span style="font-size:0.7rem;color:#64748B;">Target Tuntas: 100</span>
+                    <span style="font-size:0.73rem;font-weight:700;color:#0F172A;">Grafik Percobaan Bab Ini (${attemptCount}x)</span>
+                    <span style="font-size:0.69rem;color:#64748B;">Target Tuntas: 100</span>
                 </div>
-                <div style="height:125px;width:100%;background:#F8FAFC;border-radius:8px;padding:6px;">
+                <div style="height:120px;width:100%;background:#F8FAFC;border-radius:6px;padding:6px;">
                     <canvas id="matChart_${mat.id}"></canvas>
                 </div>
                 <button type="button" class="btn-open-modul btn ${mat.is_locked ? "btn-outline" : "btn-primary"} btn-sm" style="margin-top:10px;background:${mat.is_locked ? "#FFFFFF" : "#0F172A"};">
@@ -343,7 +352,6 @@ function renderMaterials() {
             </div>
         `;
 
-    // Klik area header kartu untuk buka/tutup grafik materi tersebut
     card.querySelector(".mat-card-header").onclick = () => {
       expandedMaterialId = isExpanded ? null : mat.id;
       renderMaterials();
@@ -352,7 +360,6 @@ function renderMaterials() {
       }
     };
 
-    // Klik tombol aksi untuk masuk ke modal materi & evaluasi
     card.querySelector(".btn-open-modul").onclick = (e) => {
       e.stopPropagation();
       if (mat.is_locked) {
@@ -366,40 +373,56 @@ function renderMaterials() {
 
     listContainer.appendChild(card);
   });
+
+  applyMathNotation(listContainer);
 }
 
 function renderSingleQuestionHTML(q, numberLabel) {
   let inputHTML = "";
+  const opts = q.options_data || {};
+  const qImg = opts.question_image
+    ? `<div style="margin:8px 0;"><img src="${opts.question_image}" alt="Gambar Soal" style="max-width:100%;max-height:220px;border-radius:6px;border:1px solid #CBD5E1;"></div>`
+    : "";
 
   if (q.tipe_soal === "single_choice") {
-    const opts = q.options_data;
-    inputHTML = Object.keys(opts)
+    const optImages = opts.images || {};
+    inputHTML = ["A", "B", "C", "D"]
+      .filter((k) => opts[k] || optImages[k])
       .map(
         (key) => `
-            <label style="display:block;font-size:0.84rem;margin-bottom:6px;cursor:pointer;">
-                <input type="radio" name="q_${q.id}" value="${key}"> <strong>${key}.</strong> ${opts[key]}
+            <label style="display:flex;align-items:flex-start;gap:8px;font-size:0.84rem;margin-bottom:8px;cursor:pointer;background:#FFFFFF;padding:8px;border-radius:6px;border:1px solid #E2E8F0;">
+                <input type="radio" name="q_${q.id}" value="${key}" style="margin-top:3px;">
+                <div style="flex:1;">
+                    <div><strong>${key}.</strong> ${opts[key] || ""}</div>
+                    ${optImages[key] ? `<img src="${optImages[key]}" alt="Opsi ${key}" style="max-width:100%;max-height:140px;margin-top:6px;border-radius:4px;">` : ""}
+                </div>
             </label>
         `,
       )
       .join("");
   } else if (q.tipe_soal === "mcma") {
-    const opts = q.options_data;
+    const optImages = opts.images || {};
     inputHTML =
-      `<div style="font-size:0.74rem;color:#1E3A8A;font-weight:600;margin-bottom:6px;">*Pilih lebih dari satu jawaban benar:</div>` +
-      Object.keys(opts)
+      `<div style="font-size:0.73rem;color:#334155;font-weight:600;margin-bottom:6px;">Pilih lebih dari satu jawaban benar:</div>` +
+      ["A", "B", "C", "D"]
+        .filter((k) => opts[k] || optImages[k])
         .map(
           (key) => `
-            <label style="display:block;font-size:0.84rem;margin-bottom:6px;cursor:pointer;">
-                <input type="checkbox" name="q_${q.id}" value="${key}"> <strong>${key}.</strong> ${opts[key]}
+            <label style="display:flex;align-items:flex-start;gap:8px;font-size:0.84rem;margin-bottom:8px;cursor:pointer;background:#FFFFFF;padding:8px;border-radius:6px;border:1px solid #E2E8F0;">
+                <input type="checkbox" name="q_${q.id}" value="${key}" style="margin-top:3px;">
+                <div style="flex:1;">
+                    <div><strong>${key}.</strong> ${opts[key] || ""}</div>
+                    ${optImages[key] ? `<img src="${optImages[key]}" alt="Opsi ${key}" style="max-width:100%;max-height:140px;margin-top:6px;border-radius:4px;">` : ""}
+                </div>
             </label>
         `,
         )
         .join("");
   } else if (q.tipe_soal === "category") {
-    const statements = q.options_data.statements || [];
-    const labels = q.options_data.labels || ["Benar", "Salah"];
+    const statements = opts.statements || [];
+    const labels = opts.labels || ["Benar", "Salah"];
     inputHTML = `
-            <table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-top:6px;">
+            <table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-top:6px;background:#FFFFFF;">
                 <thead>
                     <tr style="background:#E2E8F0;">
                         <th style="padding:6px;text-align:left;">Pernyataan</th>
@@ -425,14 +448,16 @@ function renderSingleQuestionHTML(q, numberLabel) {
   }
 
   return `
-        <div style="margin-bottom:14px;background:#F8FAFC;padding:12px;border-radius:10px;border:1px solid #E2E8F0;">
-            <div style="font-size:0.86rem;font-weight:700;margin-bottom:8px;color:#0F172A;">${numberLabel}. ${q.pertanyaan}</div>
+        <div style="margin-bottom:14px;background:#F8FAFC;padding:12px;border-radius:8px;border:1px solid #E2E8F0;">
+            <div style="font-size:0.86rem;font-weight:700;margin-bottom:8px;color:#0F172A;line-height:1.45;">${numberLabel}. ${q.pertanyaan}</div>
+            ${qImg}
             ${inputHTML}
         </div>
     `;
 }
 
 async function openMaterialModal(mat) {
+  stopAllModalMedia();
   currentMaterial = mat;
   document.getElementById("modalBab").textContent = mat.bab;
   document.getElementById("modalJudul").textContent = mat.judul;
@@ -446,7 +471,6 @@ async function openMaterialModal(mat) {
     );
   } else {
     videoWrap.style.display = "none";
-    document.getElementById("modalVideoFrame").src = "";
   }
 
   const audioWrap = document.getElementById("audioWrapper");
@@ -520,8 +544,8 @@ async function openMaterialModal(mat) {
         );
         if (grp) {
           html += `
-                        <div style="background:#F8FAFC;border-left:3px solid #0F172A;padding:12px;border-radius:8px;margin-bottom:10px;border:1px solid #E2E8F0;">
-                            <div style="font-size:0.75rem;font-weight:700;color:#0F172A;margin-bottom:4px;">WACANA STIMULUS: ${grp.judul_stimulus}</div>
+                        <div style="background:#F8FAFC;border-left:3px solid #0F172A;padding:12px;border-radius:6px;margin-bottom:10px;border:1px solid #E2E8F0;">
+                            <div style="font-size:0.74rem;font-weight:700;color:#0F172A;margin-bottom:4px;">WACANA STIMULUS: ${grp.judul_stimulus}</div>
                             <div style="font-size:0.84rem;color:#334155;line-height:1.5;white-space:pre-line;">${grp.teks_stimulus}</div>
                         </div>
                     `;
@@ -532,7 +556,9 @@ async function openMaterialModal(mat) {
     quizContainer.innerHTML = html;
   }
 
-  document.getElementById("materialModal").style.display = "flex";
+  const modalBox = document.getElementById("materialModal");
+  modalBox.style.display = "flex";
+  applyMathNotation(modalBox);
 }
 
 async function initBeranda() {
@@ -631,6 +657,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document
     .getElementById("btnStartSimulasiMapel")
     .addEventListener("click", () => {
+      stopAllModalMedia();
       const activeSub = allSubjects.find((s) => s.id === activeSubjectId);
       if (!activeSub) return;
       localStorage.setItem("eduversa_sim_subject_id", activeSub.id);
@@ -638,9 +665,10 @@ document.addEventListener("DOMContentLoaded", () => {
       window.location.href = "SimulasiLogin.html";
     });
 
+  // Tutup Modal & Hentikan Suara/Video Secara Paksa
   document.getElementById("btnCloseModal").addEventListener("click", () => {
+    stopAllModalMedia();
     document.getElementById("materialModal").style.display = "none";
-    document.getElementById("modalVideoFrame").src = "";
   });
 
   document
@@ -719,12 +747,14 @@ document.addEventListener("DOMContentLoaded", () => {
           : `Skor Anda: ${skor}. Status: BELUM TUNTAS (Wajib meraih nilai 100 untuk tuntas).`;
 
       alert(`Percobaan ke-${data.attempt_number} tercatat.\n${statusMsg}`);
+      stopAllModalMedia();
       expandedMaterialId = currentMaterial.id;
       document.getElementById("materialModal").style.display = "none";
       initBeranda();
     });
 
   document.getElementById("btnLogout").addEventListener("click", () => {
+    stopAllModalMedia();
     localStorage.removeItem("eduversa_token");
     localStorage.removeItem("eduversa_username");
     window.location.href = "index.html";

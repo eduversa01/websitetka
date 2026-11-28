@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ujian Simulasi CAT TKA - Eduversa</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"
+    ></script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    ></script>
+  </head>
+  <body oncontextmenu="return false;" style="background: #f8fafc">
+    <main
+      class="mobile-container"
+      style="
+        max-width: 520px;
+        padding-top: 0;
+        padding-bottom: 32px;
+        background: #ffffff;
+      "
+    >
+      <!-- Sticky Header Timer Presisi -->
+      <div
+        style="
+          position: sticky;
+          top: 0;
+          z-index: 20;
+          background: #0f172a;
+          color: #ffffff;
+          margin: 0 -16px 14px -16px;
+          padding: 12px 16px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          border-bottom: 1px solid #1e293b;
+        "
+      >
+        <div style="min-width: 0; padding-right: 10px">
+          <h1
+            id="simTitle"
+            style="
+              font-size: 0.9rem;
+              font-weight: 700;
+              color: #ffffff;
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
+            "
+          >
+            Simulasi TKA
+          </h1>
+          <span id="simMapelBadge" style="font-size: 0.7rem; color: #94a3b8"
+            >Memuat paket...</span
+          >
+        </div>
+        <div
+          style="
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #1e293b;
+            border: 1px solid #334155;
+            padding: 6px 10px;
+            border-radius: 6px;
+            flex-shrink: 0;
+          "
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#F8FAFC"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="12" cy="12" r="10" />
+            <polyline points="12 6 12 12 16 14" />
+          </svg>
+          <span
+            id="simTimer"
+            style="
+              font-family: monospace;
+              font-size: 0.92rem;
+              font-weight: 700;
+              color: #ffffff;
+              letter-spacing: 0.04em;
+            "
+            >00:00</span
+          >
+        </div>
+      </div>
+
+      <div
+        id="simQuestionNav"
+        style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px"
+      ></div>
+
+      <div
+        id="simStimulusBox"
+        style="
+          display: none;
+          background: #f8fafc;
+          border-left: 3px solid #0f172a;
+          border-top: 1px solid #e2e8f0;
+          border-right: 1px solid #e2e8f0;
+          border-bottom: 1px solid #e2e8f0;
+          padding: 12px;
+          border-radius: 6px;
+          margin-bottom: 12px;
+        "
+      >
+        <div
+          id="simStimJudul"
+          style="
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 4px;
+          "
+        ></div>
+        <div
+          id="simStimTeks"
+          style="
+            font-size: 0.84rem;
+            color: #334155;
+            line-height: 1.5;
+            white-space: pre-line;
+          "
+        ></div>
+      </div>
+
+      <div
+        id="simQuestionBox"
+        style="
+          background: #ffffff;
+          border: 1px solid #e2e8f0;
+          border-radius: 10px;
+          padding: 14px;
+        "
+      >
+        <div
+          id="simQNumber"
+          style="
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: #475569;
+            margin-bottom: 6px;
+          "
+        >
+          Soal 1
+        </div>
+        <div
+          id="simQText"
+          style="
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: #0f172a;
+            margin-bottom: 10px;
+            line-height: 1.5;
+          "
+        >
+          Memuat soal...
+        </div>
+        <div
+          id="simQImageWrap"
+          style="display: none; margin-bottom: 12px"
+        ></div>
+        <div id="simOptionsArea"></div>
+      </div>
+
+      <div
+        style="
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 10px;
+          margin-top: 16px;
+        "
+      >
+        <button type="button" id="btnPrevQ" class="btn btn-outline btn-sm">
+          Sebelumnya
+        </button>
+        <button
+          type="button"
+          id="btnNextQ"
+          class="btn btn-primary btn-sm"
+          style="background: #0f172a"
+        >
+          Selanjutnya
+        </button>
+      </div>
+
+      <button
+        type="button"
+        id="btnFinishSim"
+        class="btn btn-primary"
+        style="margin-top: 14px; background: #059669"
+      >
+        Selesai & Kirim Jawaban
+      </button>
+    </main>
+
+    <!-- MODAL HASIL & ANALISIS KELEMAHAN -->
+    <div class="modal-overlay" id="simResultModal" style="padding: 10px">
+      <div
+        class="modal-box"
+        style="
+          max-width: 480px;
+          max-height: 92vh;
+          padding: 18px;
+          border-radius: 12px;
+        "
+      >
+        <h2 style="font-size: 1.05rem; color: #0f172a; margin-bottom: 4px">
+          Hasil Simulasi TKA
+        </h2>
+        <div
+          id="resScoreBig"
+          style="
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: #0f172a;
+            margin: 6px 0;
+          "
+        >
+          0
+        </div>
+
+        <div
+          id="resWeakTopicsBox"
+          style="
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 12px;
+          "
+        >
+          <div
+            style="
+              font-weight: 700;
+              font-size: 0.8rem;
+              color: #b45309;
+              margin-bottom: 4px;
+            "
+          >
+            Analisis Bab yang Perlu Diperdalam:
+          </div>
+          <div id="resWeakTopicsList" style="font-size: 0.8rem; color: #334155">
+            -
+          </div>
+        </div>
+
+        <div id="resReviewSection">
+          <h3 style="font-size: 0.88rem; color: #0f172a; margin-bottom: 8px">
+            Pembahasan & Kunci Jawaban
+          </h3>
+          <div id="resReviewContent"></div>
+        </div>
+
+        <button
+          type="button"
+          onclick="window.location.href = 'BerandaEdu.html'"
+          class="btn btn-primary"
+          style="margin-top: 14px; background: #0f172a"
+        >
+          Kembali ke Dashboard
+        </button>
+      </div>
+    </div>
+
+    <script src="js/config.js"></script>
+    <script src="js/simulasi.js"></script>
+  </body>
+</html>

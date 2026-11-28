@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Admin Panel CRUD - Eduversa TKA</title>
+    <title>Admin Panel - Eduversa TKA</title>
     <link rel="stylesheet" href="css/style.css" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   </head>
@@ -18,21 +18,21 @@
       >
         <div style="display: flex; align-items: center; gap: 8px">
           <svg
-            width="20"
-            height="20"
+            width="18"
+            height="18"
             viewBox="0 0 24 24"
             fill="none"
             stroke="#0f172a"
-            stroke-width="2"
+            stroke-width="1.6"
             stroke-linecap="round"
             stroke-linejoin="round"
           >
-            <circle cx="12" cy="12" r="3" />
-            <path
-              d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"
-            />
+            <rect x="3" y="3" width="7" height="7" />
+            <rect x="14" y="3" width="7" height="7" />
+            <rect x="14" y="14" width="7" height="7" />
+            <rect x="3" y="14" width="7" height="7" />
           </svg>
-          <h1 style="font-size: 1.05rem; color: #0f172a; font-weight: 700">
+          <h1 style="font-size: 1rem; color: #0f172a; font-weight: 700">
             Admin Panel Eduversa
           </h1>
         </div>
@@ -43,23 +43,23 @@
             display: inline-flex;
             align-items: center;
             gap: 5px;
-            background: #f1f5f9;
-            border: 1px solid #e2e8f0;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
             color: #334155;
-            padding: 6px 12px;
-            border-radius: 8px;
+            padding: 5px 11px;
+            border-radius: 6px;
             font-weight: 600;
-            font-size: 0.78rem;
+            font-size: 0.76rem;
             cursor: pointer;
           "
         >
           <svg
-            width="14"
-            height="14"
+            width="13"
+            height="13"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            stroke-width="2"
+            stroke-width="1.6"
             stroke-linecap="round"
             stroke-linejoin="round"
           >
@@ -99,7 +99,7 @@
           style="
             background: #f8fafc;
             padding: 14px;
-            border-radius: 12px;
+            border-radius: 10px;
             margin-bottom: 16px;
             border: 1px solid #e2e8f0;
           "
@@ -112,8 +112,11 @@
               margin-bottom: 10px;
             "
           >
-            <h3 id="formStudentTitle" style="font-size: 0.9rem; color: #0f172a">
-              + Daftarkan Siswa Baru
+            <h3
+              id="formStudentTitle"
+              style="font-size: 0.88rem; color: #0f172a"
+            >
+              Daftarkan Siswa Baru
             </h3>
             <button
               type="button"
@@ -123,7 +126,7 @@
                 background: none;
                 border: none;
                 color: #dc2626;
-                font-size: 0.78rem;
+                font-size: 0.76rem;
                 cursor: pointer;
                 font-weight: 600;
               "
@@ -142,7 +145,7 @@
             "
           >
             <div>
-              <label class="form-label" style="font-size: 0.75rem"
+              <label class="form-label" style="font-size: 0.74rem"
                 >Username Siswa</label
               >
               <input
@@ -154,7 +157,7 @@
               />
             </div>
             <div>
-              <label class="form-label" style="font-size: 0.75rem"
+              <label class="form-label" style="font-size: 0.74rem"
                 >Password Siswa</label
               >
               <input
@@ -176,7 +179,7 @@
             "
           >
             <div>
-              <label class="form-label" style="font-size: 0.75rem"
+              <label class="form-label" style="font-size: 0.74rem"
                 >PIN Orang Tua (6 Digit)</label
               >
               <input
@@ -189,7 +192,7 @@
               />
             </div>
             <div>
-              <label class="form-label" style="font-size: 0.75rem"
+              <label class="form-label" style="font-size: 0.74rem"
                 >Jenjang Pendidikan</label
               >
               <select id="stuJenjang" class="form-input">
@@ -208,17 +211,17 @@
             "
           >
             <div>
-              <label class="form-label" style="font-size: 0.75rem"
+              <label class="form-label" style="font-size: 0.74rem"
                 >Tingkatan Paket</label
               >
               <select id="stuTier" class="form-input">
                 <option value="free">FREE (Trial)</option>
                 <option value="basic">BASIC</option>
-                <option value="premium">PREMIUM (1 Juta)</option>
+                <option value="premium">PREMIUM</option>
               </select>
             </div>
             <div>
-              <label class="form-label" style="font-size: 0.75rem"
+              <label class="form-label" style="font-size: 0.74rem"
                 >Masa Aktif (Hari)</label
               >
               <input
@@ -227,7 +230,6 @@
                 class="form-input"
                 value="90"
                 min="0"
-                placeholder="90 = 3 Bulan"
               />
             </div>
           </div>
@@ -241,7 +243,6 @@
             Simpan Akun Siswa
           </button>
         </form>
-
         <div
           id="listStudentsAdmin"
           style="display: flex; flex-direction: column; gap: 8px"
@@ -255,7 +256,7 @@
           style="
             background: #f8fafc;
             padding: 14px;
-            border-radius: 12px;
+            border-radius: 10px;
             margin-bottom: 16px;
             border: 1px solid #e2e8f0;
           "
@@ -268,7 +269,7 @@
               margin-bottom: 10px;
             "
           >
-            <h3 style="font-size: 0.9rem; color: #0f172a">
+            <h3 style="font-size: 0.88rem; color: #0f172a">
               Tambah / Edit Mata Pelajaran
             </h3>
             <button
@@ -279,7 +280,7 @@
                 background: none;
                 border: none;
                 color: #dc2626;
-                font-size: 0.78rem;
+                font-size: 0.76rem;
                 cursor: pointer;
               "
             >
@@ -339,7 +340,7 @@
           style="
             background: #f8fafc;
             padding: 14px;
-            border-radius: 12px;
+            border-radius: 10px;
             margin-bottom: 16px;
             border: 1px solid #e2e8f0;
           "
@@ -352,7 +353,7 @@
               margin-bottom: 10px;
             "
           >
-            <h3 style="font-size: 0.9rem; color: #0f172a">
+            <h3 style="font-size: 0.88rem; color: #0f172a">
               Tambah / Edit Materi Multimedia
             </h3>
             <button
@@ -363,7 +364,7 @@
                 background: none;
                 border: none;
                 color: #dc2626;
-                font-size: 0.78rem;
+                font-size: 0.76rem;
                 cursor: pointer;
               "
             >
@@ -412,11 +413,11 @@
             id="matKonten"
             class="form-input"
             rows="3"
-            placeholder="Penjelasan teks tambahan..."
+            placeholder="Penjelasan teks tambahan (mendukung notasi LaTeX seperti $\frac{1}{2}$ atau $\sqrt{9}$)..."
             style="margin-bottom: 8px"
           ></textarea>
 
-          <label class="form-label" style="font-size: 0.78rem"
+          <label class="form-label" style="font-size: 0.76rem"
             >Link Video YouTube (Opsional)</label
           >
           <input
@@ -427,7 +428,7 @@
             style="margin-bottom: 8px"
           />
 
-          <label class="form-label" style="font-size: 0.78rem"
+          <label class="form-label" style="font-size: 0.76rem"
             >Upload File PDF Anti-Download (Opsional)</label
           >
           <input
@@ -443,7 +444,7 @@
           ></div>
           <input type="hidden" id="matExistingPdf" />
 
-          <label class="form-label" style="font-size: 0.78rem"
+          <label class="form-label" style="font-size: 0.76rem"
             >Upload File Suara / Audio MP3 (Opsional)</label
           >
           <input
@@ -459,7 +460,7 @@
           ></div>
           <input type="hidden" id="matExistingAudio" />
 
-          <label class="form-label" style="font-size: 0.78rem"
+          <label class="form-label" style="font-size: 0.76rem"
             >Minimal Paket Akses</label
           >
           <select id="matTier" class="form-input" style="margin-bottom: 12px">
@@ -490,53 +491,73 @@
           style="
             background: #f8fafc;
             padding: 14px;
-            border-radius: 12px;
+            border-radius: 10px;
             margin-bottom: 16px;
             border: 1px solid #e2e8f0;
           "
         >
-          <h3 style="font-size: 0.9rem; margin-bottom: 10px; color: #0f172a">
-            Buat Soal Evaluasi Bab (Template TKA)
+          <h3 style="font-size: 0.88rem; margin-bottom: 6px; color: #0f172a">
+            Buat Soal Evaluasi Bab
           </h3>
+          <div
+            style="
+              font-size: 0.71rem;
+              color: #475569;
+              background: #ffffff;
+              border: 1px solid #e2e8f0;
+              padding: 6px 8px;
+              border-radius: 6px;
+              margin-bottom: 10px;
+            "
+          >
+            Tips Notasi MTK: Bungkus rumus dengan tanda <code>$...$</code>.
+            Contoh: <code>$\frac{3}{4}$</code>, <code>$\sqrt{25}$</code>,
+            <code>$x^2 + 2x$</code>, <code>$30^\circ$</code>.
+          </div>
 
-          <label class="form-label" style="font-size: 0.78rem"
+          <label class="form-label" style="font-size: 0.76rem"
             >1. Pilih Materi Target</label
           >
           <select
             id="quizMaterialId"
             class="form-input"
-            style="margin-bottom: 10px"
+            style="margin-bottom: 8px"
             required
           ></select>
 
-          <label class="form-label" style="font-size: 0.78rem"
-            >2. Struktur Soal</label
+          <label class="form-label" style="font-size: 0.76rem"
+            >2. Struktur & Bentuk Pilihan Jawaban</label
           >
-          <select
-            id="quizStructure"
-            class="form-input"
-            style="margin-bottom: 10px"
+          <div
+            style="
+              display: grid;
+              grid-template-columns: 1fr 1fr;
+              gap: 8px;
+              margin-bottom: 8px;
+            "
           >
-            <option value="single">Soal Tunggal (Berdiri Sendiri)</option>
-            <option value="group">
-              Soal Grup (Mengacu pada Stimulus Bacaan/Kasus)
-            </option>
-          </select>
+            <select id="quizStructure" class="form-input">
+              <option value="single">Soal Tunggal</option>
+              <option value="group">Soal Grup (Stimulus)</option>
+            </select>
+            <select id="quizType" class="form-input">
+              <option value="single_choice">PG Sederhana (1 Benar)</option>
+              <option value="mcma">PG Kompleks (MCMA)</option>
+              <option value="category">Kategori (Benar/Salah)</option>
+            </select>
+          </div>
 
           <div
             id="groupStimulusBox"
             style="
               display: none;
-              background: #f1f5f9;
+              background: #ffffff;
               padding: 10px;
-              border-radius: 10px;
-              margin-bottom: 10px;
+              border-radius: 8px;
+              margin-bottom: 8px;
               border: 1px solid #cbd5e1;
             "
           >
-            <label class="form-label" style="font-size: 0.75rem"
-              >Pilih Grup Stimulus yang Sudah Ada atau Buat Baru:</label
-            >
             <select
               id="quizExistingGroup"
               class="form-input"
@@ -556,70 +577,140 @@
                 id="stimTeks"
                 class="form-input"
                 rows="3"
-                placeholder="Masukkan teks bacaan / data tabel / narasi stimulus..."
+                placeholder="Masukkan teks bacaan / narasi stimulus..."
               ></textarea>
             </div>
           </div>
 
-          <label class="form-label" style="font-size: 0.78rem"
-            >3. Bentuk Pilihan Jawaban</label
-          >
-          <select id="quizType" class="form-input" style="margin-bottom: 10px">
-            <option value="single_choice">
-              Pilihan Ganda Sederhana (1 Jawaban Benar)
-            </option>
-            <option value="mcma">
-              Pilihan Ganda Kompleks / MCMA (Lebih dari 1 Benar)
-            </option>
-            <option value="category">
-              Pilihan Ganda Kompleks Model Kategori (Benar/Salah)
-            </option>
-          </select>
-
-          <label class="form-label" style="font-size: 0.78rem"
-            >4. Pertanyaan Soal</label
+          <label class="form-label" style="font-size: 0.76rem"
+            >3. Pertanyaan Soal & Gambar Pertanyaan (Opsional)</label
           >
           <textarea
             id="quizQuestion"
             class="form-input"
             rows="2"
             placeholder="Tuliskan pertanyaan soal..."
-            style="margin-bottom: 10px"
+            style="margin-bottom: 6px"
             required
           ></textarea>
+          <div style="margin-bottom: 10px">
+            <label
+              style="
+                font-size: 0.72rem;
+                color: #475569;
+                display: block;
+                margin-bottom: 3px;
+              "
+              >Unggah Gambar Soal (Opsional):</label
+            >
+            <input
+              type="file"
+              id="quizQuestionImg"
+              accept="image/*"
+              class="form-input"
+              style="font-size: 0.76rem; padding: 6px"
+            />
+          </div>
 
           <div id="tplOptionsABCD">
-            <input
-              type="text"
-              id="optA"
-              class="form-input"
-              placeholder="Opsi A"
-              style="margin-bottom: 6px"
-            />
-            <input
-              type="text"
-              id="optB"
-              class="form-input"
-              placeholder="Opsi B"
-              style="margin-bottom: 6px"
-            />
-            <input
-              type="text"
-              id="optC"
-              class="form-input"
-              placeholder="Opsi C"
-              style="margin-bottom: 6px"
-            />
-            <input
-              type="text"
-              id="optD"
-              class="form-input"
-              placeholder="Opsi D"
-              style="margin-bottom: 8px"
-            />
+            <label class="form-label" style="font-size: 0.76rem"
+              >4. Pilihan Jawaban (Teks dan/atau Gambar Opsional)</label
+            >
+            <div
+              style="
+                display: grid;
+                grid-template-columns: 1fr auto;
+                gap: 6px;
+                margin-bottom: 6px;
+                align-items: center;
+              "
+            >
+              <input
+                type="text"
+                id="optA"
+                class="form-input"
+                placeholder="Teks Opsi A"
+              />
+              <input
+                type="file"
+                id="optAImg"
+                accept="image/*"
+                title="Gambar Opsi A"
+                style="width: 115px; font-size: 0.7rem"
+              />
+            </div>
+            <div
+              style="
+                display: grid;
+                grid-template-columns: 1fr auto;
+                gap: 6px;
+                margin-bottom: 6px;
+                align-items: center;
+              "
+            >
+              <input
+                type="text"
+                id="optB"
+                class="form-input"
+                placeholder="Teks Opsi B"
+              />
+              <input
+                type="file"
+                id="optBImg"
+                accept="image/*"
+                title="Gambar Opsi B"
+                style="width: 115px; font-size: 0.7rem"
+              />
+            </div>
+            <div
+              style="
+                display: grid;
+                grid-template-columns: 1fr auto;
+                gap: 6px;
+                margin-bottom: 6px;
+                align-items: center;
+              "
+            >
+              <input
+                type="text"
+                id="optC"
+                class="form-input"
+                placeholder="Teks Opsi C"
+              />
+              <input
+                type="file"
+                id="optCImg"
+                accept="image/*"
+                title="Gambar Opsi C"
+                style="width: 115px; font-size: 0.7rem"
+              />
+            </div>
+            <div
+              style="
+                display: grid;
+                grid-template-columns: 1fr auto;
+                gap: 6px;
+                margin-bottom: 8px;
+                align-items: center;
+              "
+            >
+              <input
+                type="text"
+                id="optD"
+                class="form-input"
+                placeholder="Teks Opsi D"
+              />
+              <input
+                type="file"
+                id="optDImg"
+                accept="image/*"
+                title="Gambar Opsi D"
+                style="width: 115px; font-size: 0.7rem"
+              />
+            </div>
 
             <div id="keySingleBox">
-              <label class="form-label" style="font-size: 0.78rem"
+              <label class="form-label" style="font-size: 0.76rem"
                 >Kunci Jawaban Benar:</label
               >
               <select id="keySingle" class="form-input">
@@ -631,14 +722,14 @@
             </div>
 
             <div id="keyMcmaBox" style="display: none">
-              <label class="form-label" style="font-size: 0.78rem"
+              <label class="form-label" style="font-size: 0.76rem"
                 >Centang Semua Kunci Jawaban Benar (MCMA):</label
               >
               <div
                 style="
                   display: flex;
                   gap: 14px;
-                  font-size: 0.85rem;
+                  font-size: 0.84rem;
                   padding: 6px 0;
                 "
               >
@@ -763,12 +854,12 @@
           style="
             background: #f8fafc;
             padding: 14px;
-            border-radius: 12px;
+            border-radius: 10px;
             margin-bottom: 16px;
             border: 1px solid #e2e8f0;
           "
         >
-          <h3 style="font-size: 0.9rem; margin-bottom: 10px; color: #0f172a">
+          <h3 style="font-size: 0.88rem; margin-bottom: 10px; color: #0f172a">
             1. Buat Bank Simulasi TKA
           </h3>
           <div
@@ -850,16 +941,30 @@
           style="
             background: #f8fafc;
             padding: 14px;
-            border-radius: 12px;
+            border-radius: 10px;
             margin-bottom: 16px;
             border: 1px solid #cbd5e1;
           "
         >
-          <h3 style="font-size: 0.9rem; margin-bottom: 10px; color: #0f172a">
+          <h3 style="font-size: 0.88rem; margin-bottom: 6px; color: #0f172a">
             2. Tambah Soal ke Bank Simulasi
           </h3>
+          <div
+            style="
+              font-size: 0.71rem;
+              color: #475569;
+              background: #ffffff;
+              border: 1px solid #e2e8f0;
+              padding: 6px 8px;
+              border-radius: 6px;
+              margin-bottom: 10px;
+            "
+          >
+            Mendukung rumus matematika <code>$...$</code> dan gambar opsional
+            pada pertanyaan maupun opsi A/B/C/D.
+          </div>
 
-          <label class="form-label" style="font-size: 0.75rem"
+          <label class="form-label" style="font-size: 0.74rem"
             >Pilih Bank Simulasi Target</label
           >
           <select
@@ -869,7 +974,7 @@
             required
           ></select>
 
-          <label class="form-label" style="font-size: 0.75rem"
+          <label class="form-label" style="font-size: 0.74rem"
             >Pilih Bab / Materi Terkait (Otomatis dari Tab Materi)</label
           >
           <select
@@ -879,7 +984,7 @@
             required
           ></select>
 
-          <label class="form-label" style="font-size: 0.75rem"
+          <label class="form-label" style="font-size: 0.74rem"
             >Struktur & Tipe Jawaban</label
           >
           <div
@@ -941,39 +1046,117 @@
             class="form-input"
             rows="2"
             placeholder="Tuliskan pertanyaan soal simulasi..."
-            style="margin-bottom: 8px"
+            style="margin-bottom: 6px"
             required
           ></textarea>
+          <div style="margin-bottom: 8px">
+            <label
+              style="
+                font-size: 0.72rem;
+                color: #475569;
+                display: block;
+                margin-bottom: 3px;
+              "
+              >Unggah Gambar Soal (Opsional):</label
+            >
+            <input
+              type="file"
+              id="tqQuestionImg"
+              accept="image/*"
+              class="form-input"
+              style="font-size: 0.76rem; padding: 6px"
+            />
+          </div>
 
           <div id="tqTplABCD">
-            <input
-              type="text"
-              id="tqOptA"
-              class="form-input"
-              placeholder="Opsi A"
-              style="margin-bottom: 4px"
-            />
-            <input
-              type="text"
-              id="tqOptB"
-              class="form-input"
-              placeholder="Opsi B"
-              style="margin-bottom: 4px"
-            />
-            <input
-              type="text"
-              id="tqOptC"
-              class="form-input"
-              placeholder="Opsi C"
-              style="margin-bottom: 4px"
-            />
-            <input
-              type="text"
-              id="tqOptD"
-              class="form-input"
-              placeholder="Opsi D"
-              style="margin-bottom: 6px"
-            />
+            <div
+              style="
+                display: grid;
+                grid-template-columns: 1fr auto;
+                gap: 6px;
+                margin-bottom: 4px;
+                align-items: center;
+              "
+            >
+              <input
+                type="text"
+                id="tqOptA"
+                class="form-input"
+                placeholder="Teks Opsi A"
+              />
+              <input
+                type="file"
+                id="tqOptAImg"
+                accept="image/*"
+                style="width: 115px; font-size: 0.7rem"
+              />
+            </div>
+            <div
+              style="
+                display: grid;
+                grid-template-columns: 1fr auto;
+                gap: 6px;
+                margin-bottom: 4px;
+                align-items: center;
+              "
+            >
+              <input
+                type="text"
+                id="tqOptB"
+                class="form-input"
+                placeholder="Teks Opsi B"
+              />
+              <input
+                type="file"
+                id="tqOptBImg"
+                accept="image/*"
+                style="width: 115px; font-size: 0.7rem"
+              />
+            </div>
+            <div
+              style="
+                display: grid;
+                grid-template-columns: 1fr auto;
+                gap: 6px;
+                margin-bottom: 4px;
+                align-items: center;
+              "
+            >
+              <input
+                type="text"
+                id="tqOptC"
+                class="form-input"
+                placeholder="Teks Opsi C"
+              />
+              <input
+                type="file"
+                id="tqOptCImg"
+                accept="image/*"
+                style="width: 115px; font-size: 0.7rem"
+              />
+            </div>
+            <div
+              style="
+                display: grid;
+                grid-template-columns: 1fr auto;
+                gap: 6px;
+                margin-bottom: 6px;
+                align-items: center;
+              "
+            >
+              <input
+                type="text"
+                id="tqOptD"
+                class="form-input"
+                placeholder="Teks Opsi D"
+              />
+              <input
+                type="file"
+                id="tqOptDImg"
+                accept="image/*"
+                style="width: 115px; font-size: 0.7rem"
+              />
+            </div>
 
             <div id="tqKeySingleBox">
               <select id="tqKeySingle" class="form-input">
@@ -985,7 +1168,7 @@
             </div>
             <div
               id="tqKeyMcmaBox"
-              style="display: none; padding: 6px 0; font-size: 0.85rem"
+              style="display: none; padding: 6px 0; font-size: 0.84rem"
             >
               Kunci Benar MCMA:
               <label

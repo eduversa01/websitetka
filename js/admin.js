@@ -17,15 +17,21 @@ let adminData = {
   users: [],
 };
 
-// Ikon SVG Garis Minimalis Monokrom
-const ADMIN_ICONS = {
-  check: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
-  phone: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>`,
-  book: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1E3A8A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`,
-  file: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`,
-  video: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>`,
-  audio: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>`,
-};
+// Helper Upload Gambar Soal/Opsi ke Supabase Storage (Bucket eduversa_media)
+async function uploadQuestionImage(fileInputId, folder) {
+  const input = document.getElementById(fileInputId);
+  if (!input || !input.files || input.files.length === 0) return null;
+  const file = input.files[0];
+  const filePath = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 7)}_${file.name.replace(/\s+/g, "_")}`;
+  const { data, error } = await supabaseClient.storage
+    .from("eduversa_media")
+    .upload(filePath, file);
+  if (error || !data) return null;
+  const { data: pubUrl } = supabaseClient.storage
+    .from("eduversa_media")
+    .getPublicUrl(data.path);
+  return pubUrl ? pubUrl.publicUrl : null;
+}
 
 async function loadAdminData() {
   if (!adminUser || !adminToken) {
@@ -51,14 +57,12 @@ async function loadAdminData() {
   renderAdminTryouts();
 }
 
-// ==========================================
 // 1. MANAJEMEN SISWA
-// ==========================================
 function renderAdminStudents() {
   const list = document.getElementById("listStudentsAdmin");
   if (!adminData.users || adminData.users.length === 0) {
     list.innerHTML =
-      '<p style="text-align:center;color:#64748B;font-size:0.85rem;">Belum ada siswa terdaftar.</p>';
+      '<p style="text-align:center;color:#64748B;font-size:0.84rem;">Belum ada siswa terdaftar.</p>';
     return;
   }
 
@@ -72,25 +76,23 @@ function renderAdminStudents() {
           })
         : "-";
       return `
-        <div class="tryout-item" style="flex-direction:column;align-items:stretch;gap:8px;border:1px solid #E2E8F0;border-radius:10px;padding:12px;">
+        <div class="tryout-item" style="flex-direction:column;align-items:stretch;gap:8px;border:1px solid #E2E8F0;border-radius:8px;padding:12px;">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;">
             <div>
-              <strong style="font-size:0.92rem;color:#0F172A;">${u.nama_siswa || u.username}</strong>
+              <strong style="font-size:0.9rem;color:#0F172A;">${u.nama_siswa || u.username}</strong>
               <span class="badge badge-${u.tier}" style="margin-left:4px;">${u.jenjang} • ${u.tier.toUpperCase()}</span>
-              <div style="font-size:0.75rem;color:#475569;margin-top:3px;">
-                User: <strong>${u.username}</strong> | PIN Ortu: <strong>${u.parent_pin || "-"}</strong>
-              </div>
-              <div style="font-size:0.72rem;color:#64748B;margin-top:2px;">Aktif s.d.: ${expDate}</div>
+              <div style="font-size:0.74rem;color:#475569;margin-top:3px;">User: <strong>${u.username}</strong> | PIN Ortu: <strong>${u.parent_pin || "-"}</strong></div>
+              <div style="font-size:0.71rem;color:#64748B;margin-top:2px;">Aktif s.d.: ${expDate}</div>
             </div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid #F1F5F9;padding-top:8px;">
             <button type="button" onclick="toggleReset('${u.id}', ${!u.allow_device_reset})" 
-              style="flex:1;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:6px 8px;border-radius:6px;border:1px solid ${u.allow_device_reset ? "#A7F3D0" : "#CBD5E1"};font-size:0.74rem;font-weight:700;cursor:pointer;
+              style="flex:1;padding:5px 8px;border-radius:6px;border:1px solid ${u.allow_device_reset ? "#A7F3D0" : "#CBD5E1"};font-size:0.73rem;font-weight:600;cursor:pointer;
               background:${u.allow_device_reset ? "#ECFDF5" : "#F8FAFC"};color:${u.allow_device_reset ? "#059669" : "#334155"};">
-              ${u.allow_device_reset ? `${ADMIN_ICONS.check} Izin Ganti HP Aktif` : `${ADMIN_ICONS.phone} Izinkan Ganti HP`}
+              ${u.allow_device_reset ? "Izin Ganti HP Aktif" : "Izinkan Ganti HP"}
             </button>
-            <button type="button" onclick="editStudent('${u.id}')" style="padding:6px 10px;border-radius:6px;border:1px solid #CBD5E1;background:white;color:#0F172A;font-size:0.74rem;font-weight:600;cursor:pointer;">Edit</button>
-            <button type="button" onclick="deleteStudent('${u.id}', '${u.username}')" style="padding:6px 10px;border-radius:6px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.74rem;font-weight:600;cursor:pointer;">Hapus</button>
+            <button type="button" onclick="editStudent('${u.id}')" style="padding:5px 10px;border-radius:6px;border:1px solid #CBD5E1;background:white;color:#0F172A;font-size:0.73rem;font-weight:600;cursor:pointer;">Edit</button>
+            <button type="button" onclick="deleteStudent('${u.id}', '${u.username}')" style="padding:5px 10px;border-radius:6px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.73rem;font-weight:600;cursor:pointer;">Hapus</button>
           </div>
         </div>
       `;
@@ -127,7 +129,7 @@ function resetStudentForm() {
   document.getElementById("stuPassword").placeholder = "Min. 6 karakter";
   document.getElementById("stuDays").value = 90;
   document.getElementById("formStudentTitle").textContent =
-    "+ Daftarkan Siswa Baru";
+    "Daftarkan Siswa Baru";
   document.getElementById("btnResetStudentForm").style.display = "none";
 }
 
@@ -156,9 +158,7 @@ window.toggleReset = async (studentId, allow) => {
   loadAdminData();
 };
 
-// ==========================================
 // 2. MANAJEMEN MATA PELAJARAN
-// ==========================================
 function renderAdminSubjects() {
   const list = document.getElementById("listSubjectsAdmin");
   const select = document.getElementById("matSubjectId");
@@ -168,18 +168,15 @@ function renderAdminSubjects() {
   adminData.subjects.forEach((s) => {
     select.innerHTML += `<option value="${s.id}">${s.nama_mapel} (${s.jenjang})</option>`;
     list.innerHTML += `
-      <div class="tryout-item" style="border:1px solid #E2E8F0;border-radius:10px;padding:12px;">
+      <div class="tryout-item" style="border:1px solid #E2E8F0;border-radius:8px;padding:12px;">
         <div>
-          <div style="display:flex;align-items:center;gap:6px;">
-            ${ADMIN_ICONS.book}
-            <strong style="color:#0F172A;">${s.nama_mapel}</strong>
-            <span style="font-size:0.75rem;color:#64748B;">(${s.kode_mapel})</span>
-          </div>
-          <div style="font-size:0.74rem;color:#64748B;margin-top:3px;">Jenjang: ${s.jenjang}</div>
+          <strong style="color:#0F172A;font-size:0.88rem;">${s.nama_mapel}</strong>
+          <span style="font-size:0.74rem;color:#64748B;">(${s.kode_mapel})</span>
+          <div style="font-size:0.72rem;color:#64748B;margin-top:2px;">Jenjang: ${s.jenjang}</div>
         </div>
         <div style="display:flex;gap:6px;">
-          <button type="button" onclick="editSubject('${s.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #CBD5E1;background:white;color:#0F172A;font-size:0.74rem;font-weight:600;cursor:pointer;">Edit</button>
-          <button type="button" onclick="deleteSubject('${s.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.74rem;font-weight:600;cursor:pointer;">Hapus</button>
+          <button type="button" onclick="editSubject('${s.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #CBD5E1;background:white;color:#0F172A;font-size:0.73rem;font-weight:600;cursor:pointer;">Edit</button>
+          <button type="button" onclick="deleteSubject('${s.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.73rem;font-weight:600;cursor:pointer;">Hapus</button>
         </div>
       </div>
     `;
@@ -208,9 +205,7 @@ window.deleteSubject = async (id) => {
   loadAdminData();
 };
 
-// ==========================================
 // 3. MANAJEMEN MATERI MULTIMEDIA
-// ==========================================
 function renderAdminMaterials() {
   const list = document.getElementById("listMaterialsAdmin");
   const quizMatSelect = document.getElementById("quizMaterialId");
@@ -220,7 +215,7 @@ function renderAdminMaterials() {
     quizMatSelect.innerHTML =
       '<option value="">-- Belum ada materi (buat di tab Materi dulu) --</option>';
     list.innerHTML =
-      '<p style="text-align:center;color:#64748B;font-size:0.85rem;">Belum ada materi yang dibuat.</p>';
+      '<p style="text-align:center;color:#64748B;font-size:0.84rem;">Belum ada materi yang dibuat.</p>';
     return;
   }
 
@@ -231,32 +226,23 @@ function renderAdminMaterials() {
   list.innerHTML = adminData.materials
     .map((m) => {
       const mediaTags = [
-        m.pdf_path
-          ? `<span style="display:inline-flex;align-items:center;gap:3px;">${ADMIN_ICONS.file} PDF</span>`
-          : "",
-        m.video_url
-          ? `<span style="display:inline-flex;align-items:center;gap:3px;">${ADMIN_ICONS.video} Video</span>`
-          : "",
-        m.audio_path
-          ? `<span style="display:inline-flex;align-items:center;gap:3px;">${ADMIN_ICONS.audio} Audio</span>`
-          : "",
+        m.pdf_path ? "PDF" : "",
+        m.video_url ? "Video" : "",
+        m.audio_path ? "Audio" : "",
       ]
         .filter(Boolean)
         .join(" • ");
 
       return `
-        <div class="tryout-item" style="border:1px solid #E2E8F0;border-radius:10px;padding:12px;">
+        <div class="tryout-item" style="border:1px solid #E2E8F0;border-radius:8px;padding:12px;">
           <div>
             <span class="badge badge-${m.min_tier}">${m.jenjang} • ${m.min_tier.toUpperCase()}</span>
             <div style="font-weight:700;font-size:0.88rem;color:#0F172A;margin-top:4px;">${m.judul}</div>
-            <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:0.74rem;color:#64748B;margin-top:3px;">
-              <span>${m.bab}</span>
-              ${mediaTags ? `<span>• ${mediaTags}</span>` : ""}
-            </div>
+            <div style="font-size:0.73rem;color:#64748B;margin-top:2px;">${m.bab} ${mediaTags ? `• ${mediaTags}` : ""}</div>
           </div>
           <div style="display:flex;gap:6px;">
-            <button type="button" onclick="editMaterial('${m.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #CBD5E1;background:white;color:#0F172A;font-size:0.74rem;font-weight:600;cursor:pointer;">Edit</button>
-            <button type="button" onclick="deleteMaterial('${m.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.74rem;font-weight:600;cursor:pointer;">Hapus</button>
+            <button type="button" onclick="editMaterial('${m.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #CBD5E1;background:white;color:#0F172A;font-size:0.73rem;font-weight:600;cursor:pointer;">Edit</button>
+            <button type="button" onclick="deleteMaterial('${m.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.73rem;font-weight:600;cursor:pointer;">Hapus</button>
           </div>
         </div>
       `;
@@ -298,9 +284,7 @@ window.deleteMaterial = async (id) => {
   loadAdminData();
 };
 
-// ==========================================
 // 4. MANAJEMEN SOAL EVALUASI BAB
-// ==========================================
 function renderAdminQuizzes() {
   const groupSelect = document.getElementById("quizExistingGroup");
   groupSelect.innerHTML =
@@ -312,21 +296,24 @@ function renderAdminQuizzes() {
   const list = document.getElementById("listQuizzesAdmin");
   if (!adminData.quizzes || adminData.quizzes.length === 0) {
     list.innerHTML =
-      '<p style="text-align:center;color:#64748B;font-size:0.85rem;">Belum ada soal evaluasi bab.</p>';
+      '<p style="text-align:center;color:#64748B;font-size:0.84rem;">Belum ada soal evaluasi bab.</p>';
     return;
   }
 
   list.innerHTML = adminData.quizzes
     .map((q) => {
       const mat = adminData.materials.find((m) => m.id === q.material_id);
+      const hasImg =
+        q.options_data &&
+        (q.options_data.question_image || q.options_data.images);
       return `
-        <div class="tryout-item" style="border:1px solid #E2E8F0;border-radius:10px;padding:12px;">
+        <div class="tryout-item" style="border:1px solid #E2E8F0;border-radius:8px;padding:12px;">
           <div>
-            <span class="badge badge-basic">${q.tipe_soal} ${q.group_id ? "• GRUP" : "• TUNGGAL"}</span>
+            <span class="badge badge-basic">${q.tipe_soal} ${q.group_id ? "• GRUP" : ""} ${hasImg ? "• BERGAMBAR" : ""}</span>
             <div style="font-weight:700;font-size:0.84rem;color:#0F172A;margin-top:4px;">${q.pertanyaan}</div>
             <div style="font-size:0.72rem;color:#64748B;margin-top:2px;">Materi: ${mat ? `${mat.bab} - ${mat.judul}` : "-"}</div>
           </div>
-          <button type="button" onclick="deleteQuiz('${q.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.74rem;font-weight:600;cursor:pointer;">Hapus</button>
+          <button type="button" onclick="deleteQuiz('${q.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.73rem;font-weight:600;cursor:pointer;">Hapus</button>
         </div>
       `;
     })
@@ -353,9 +340,7 @@ function resetQuizFormUI() {
   document.getElementById("tplOptionsCategory").style.display = "none";
 }
 
-// ==========================================
 // 5. MANAJEMEN BANK SIMULASI TKA
-// ==========================================
 function updateTryoutMaterialOptions() {
   const pkgId = document.getElementById("tqPackageId").value;
   const matSelect = document.getElementById("tqMaterialId");
@@ -398,7 +383,6 @@ function renderAdminTryouts() {
           .join("")
       : '<option value="">-- Buat Bank Simulasi dulu di Form 1 --</option>';
 
-  // Sinkronkan pilihan Bab/Materi sesuai Bank Simulasi yang terpilih
   updateTryoutMaterialOptions();
 
   const tqGrpSelect = document.getElementById("tqExistingGroup");
@@ -418,18 +402,18 @@ function renderAdminTryouts() {
               (q) => q.package_id === p.id,
             ).length;
             return `
-              <div class="tryout-item" style="border:1px solid #E2E8F0;border-radius:10px;padding:12px;">
+              <div class="tryout-item" style="border:1px solid #E2E8F0;border-radius:8px;padding:12px;">
                 <div>
                   <span class="badge badge-${p.min_tier}">${p.jenjang} • ${p.min_tier.toUpperCase()} • ${p.durasi_menit} Menit</span>
                   <div style="font-weight:700;font-size:0.88rem;color:#0F172A;margin-top:4px;">${p.nama_paket}</div>
                   <div style="font-size:0.72rem;color:#64748B;margin-top:2px;">Mapel: ${sub ? sub.nama_mapel : "-"} • Total: ${jmlSoal} Soal</div>
                 </div>
-                <button type="button" onclick="deleteTryoutPkg('${p.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.74rem;font-weight:600;cursor:pointer;">Hapus</button>
+                <button type="button" onclick="deleteTryoutPkg('${p.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.73rem;font-weight:600;cursor:pointer;">Hapus</button>
               </div>
             `;
           })
           .join("")
-      : '<p style="text-align:center;color:#64748B;font-size:0.85rem;">Belum ada bank simulasi TKA.</p>';
+      : '<p style="text-align:center;color:#64748B;font-size:0.84rem;">Belum ada bank simulasi TKA.</p>';
 
   const tqs = adminData.tryout_questions || [];
   document.getElementById("listTryoutQuestionsAdmin").innerHTML =
@@ -437,19 +421,22 @@ function renderAdminTryouts() {
       ? tqs
           .map((q) => {
             const pkg = pkgs.find((p) => p.id === q.package_id);
+            const hasImg =
+              q.options_data &&
+              (q.options_data.question_image || q.options_data.images);
             return `
-              <div class="tryout-item" style="border:1px solid #E2E8F0;border-radius:10px;padding:12px;">
+              <div class="tryout-item" style="border:1px solid #E2E8F0;border-radius:8px;padding:12px;">
                 <div>
-                  <span class="badge badge-basic">${q.tipe_soal} • ${q.topik_materi}</span>
+                  <span class="badge badge-basic">${q.tipe_soal} • ${q.topik_materi} ${hasImg ? "• BERGAMBAR" : ""}</span>
                   <div style="font-size:0.82rem;font-weight:600;color:#0F172A;margin-top:4px;">${q.pertanyaan}</div>
                   <div style="font-size:0.72rem;color:#64748B;margin-top:2px;">Paket: ${pkg ? pkg.nama_paket : "-"}</div>
                 </div>
-                <button type="button" onclick="deleteTryoutQ('${q.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.74rem;font-weight:600;cursor:pointer;">Hapus</button>
+                <button type="button" onclick="deleteTryoutQ('${q.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.73rem;font-weight:600;cursor:pointer;">Hapus</button>
               </div>
             `;
           })
           .join("")
-      : '<p style="text-align:center;color:#64748B;font-size:0.85rem;">Belum ada soal di bank simulasi.</p>';
+      : '<p style="text-align:center;color:#64748B;font-size:0.84rem;">Belum ada soal di bank simulasi.</p>';
 }
 
 window.deleteTryoutPkg = async (id) => {
@@ -483,13 +470,9 @@ function resetTryoutQuestionFormUI() {
   updateTryoutMaterialOptions();
 }
 
-// ==========================================
-// EVENT LISTENERS (TERPUSAT DALAM DOMContentLoaded)
-// ==========================================
 document.addEventListener("DOMContentLoaded", () => {
   loadAdminData();
 
-  // Navigasi 5 Tab Admin
   const allTabs = [
     "tabSiswa",
     "tabMapel",
@@ -510,7 +493,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // Reset Form Siswa, Mapel & Materi
   document
     .getElementById("btnResetStudentForm")
     .addEventListener("click", resetStudentForm);
@@ -531,7 +513,6 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("btnResetMatForm").style.display = "none";
   });
 
-  // Submit Siswa
   document
     .getElementById("formStudent")
     .addEventListener("submit", async (e) => {
@@ -568,7 +549,6 @@ document.addEventListener("DOMContentLoaded", () => {
       loadAdminData();
     });
 
-  // Submit Mapel
   document
     .getElementById("formSubject")
     .addEventListener("submit", async (e) => {
@@ -593,7 +573,6 @@ document.addEventListener("DOMContentLoaded", () => {
       loadAdminData();
     });
 
-  // Submit Materi
   document
     .getElementById("formMaterial")
     .addEventListener("submit", async (e) => {
@@ -680,7 +659,6 @@ document.addEventListener("DOMContentLoaded", () => {
       loadAdminData();
     });
 
-  // Toggle Form Soal Evaluasi Bab
   document
     .getElementById("quizStructure")
     .addEventListener("change", function () {
@@ -707,7 +685,7 @@ document.addEventListener("DOMContentLoaded", () => {
       val === "category" ? "block" : "none";
   });
 
-  // Submit Soal Evaluasi Bab
+  // Submit Soal Evaluasi Bab (Dengan Dukungan Gambar Pertanyaan & Opsi)
   document.getElementById("formQuiz").addEventListener("submit", async (e) => {
     e.preventDefault();
     const matId = document.getElementById("quizMaterialId").value;
@@ -715,6 +693,10 @@ document.addEventListener("DOMContentLoaded", () => {
       alert("Buat materi terlebih dahulu di tab Materi.");
       return;
     }
+
+    const btn = document.getElementById("btnSaveQuiz");
+    btn.disabled = true;
+    btn.textContent = "Mengunggah & Menyimpan...";
 
     const structure = document.getElementById("quizStructure").value;
     const qType = document.getElementById("quizType").value;
@@ -741,16 +723,29 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
+    const qImgUrl = await uploadQuestionImage("quizQuestionImg", "soal_img");
     let optionsData = {};
     let answerKey = null;
 
     if (qType === "single_choice" || qType === "mcma") {
+      const [imgA, imgB, imgC, imgD] = await Promise.all([
+        uploadQuestionImage("optAImg", "opsi_img"),
+        uploadQuestionImage("optBImg", "opsi_img"),
+        uploadQuestionImage("optCImg", "opsi_img"),
+        uploadQuestionImage("optDImg", "opsi_img"),
+      ]);
+
       optionsData = {
         A: document.getElementById("optA").value,
         B: document.getElementById("optB").value,
         C: document.getElementById("optC").value,
         D: document.getElementById("optD").value,
       };
+      if (qImgUrl) optionsData.question_image = qImgUrl;
+      if (imgA || imgB || imgC || imgD) {
+        optionsData.images = { A: imgA, B: imgB, C: imgC, D: imgD };
+      }
+
       if (qType === "single_choice") {
         answerKey = document.getElementById("keySingle").value;
       } else {
@@ -758,6 +753,8 @@ document.addEventListener("DOMContentLoaded", () => {
           .map((el) => el.value)
           .sort();
         if (answerKey.length === 0) {
+          btn.disabled = false;
+          btn.textContent = "Simpan Soal Evaluasi";
           alert("Pilih minimal 1 kunci jawaban MCMA!");
           return;
         }
@@ -773,6 +770,8 @@ document.addEventListener("DOMContentLoaded", () => {
           document.getElementById("catStmt3").value,
         ].filter(Boolean),
       };
+      if (qImgUrl) optionsData.question_image = qImgUrl;
+
       answerKey = [
         document.getElementById("catKey1").value === "1" ? l1 : l2,
         document.getElementById("catKey2").value === "1" ? l1 : l2,
@@ -793,6 +792,9 @@ document.addEventListener("DOMContentLoaded", () => {
       p_pembahasan: "",
     });
 
+    btn.disabled = false;
+    btn.textContent = "Simpan Soal Evaluasi";
+
     if (qErr) {
       alert("Gagal menyimpan soal: " + qErr.message);
       return;
@@ -803,12 +805,10 @@ document.addEventListener("DOMContentLoaded", () => {
     loadAdminData();
   });
 
-  // Update daftar bab/materi saat Bank Simulasi diubah
   document
     .getElementById("tqPackageId")
     .addEventListener("change", updateTryoutMaterialOptions);
 
-  // Toggle Form Soal Simulasi TKA
   document
     .getElementById("tqStructure")
     .addEventListener("change", function () {
@@ -835,7 +835,6 @@ document.addEventListener("DOMContentLoaded", () => {
       v === "category" ? "block" : "none";
   });
 
-  // Submit Buat Bank Simulasi TKA
   document
     .getElementById("formTryoutPkg")
     .addEventListener("submit", async (e) => {
@@ -873,7 +872,7 @@ document.addEventListener("DOMContentLoaded", () => {
       loadAdminData();
     });
 
-  // Submit Tambah Soal ke Bank Simulasi TKA (Terhubung ke Materi)
+  // Submit Tambah Soal Simulasi TKA (Dengan Gambar Pertanyaan & Opsi)
   document
     .getElementById("formTryoutQuestion")
     .addEventListener("submit", async (e) => {
@@ -897,7 +896,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const btn = document.getElementById("btnSaveTryoutQ");
       btn.disabled = true;
-      btn.textContent = "Menyimpan Soal...";
+      btn.textContent = "Mengunggah & Menyimpan...";
 
       let groupId = null;
       if (document.getElementById("tqStructure").value === "group") {
@@ -927,17 +926,30 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
 
+      const tqImgUrl = await uploadQuestionImage("tqQuestionImg", "soal_img");
       const qType = document.getElementById("tqType").value;
       let optionsData = {};
       let answerKey = null;
 
       if (qType === "single_choice" || qType === "mcma") {
+        const [imgA, imgB, imgC, imgD] = await Promise.all([
+          uploadQuestionImage("tqOptAImg", "opsi_img"),
+          uploadQuestionImage("tqOptBImg", "opsi_img"),
+          uploadQuestionImage("tqOptCImg", "opsi_img"),
+          uploadQuestionImage("tqOptDImg", "opsi_img"),
+        ]);
+
         optionsData = {
           A: document.getElementById("tqOptA").value,
           B: document.getElementById("tqOptB").value,
           C: document.getElementById("tqOptC").value,
           D: document.getElementById("tqOptD").value,
         };
+        if (tqImgUrl) optionsData.question_image = tqImgUrl;
+        if (imgA || imgB || imgC || imgD) {
+          optionsData.images = { A: imgA, B: imgB, C: imgC, D: imgD };
+        }
+
         if (qType === "single_choice") {
           answerKey = document.getElementById("tqKeySingle").value;
         } else {
@@ -960,6 +972,8 @@ document.addEventListener("DOMContentLoaded", () => {
             document.getElementById("tqCatStmt3").value,
           ].filter(Boolean),
         };
+        if (tqImgUrl) optionsData.question_image = tqImgUrl;
+
         answerKey = [
           document.getElementById("tqCatKey1").value,
           document.getElementById("tqCatKey2").value,
