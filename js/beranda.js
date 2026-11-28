@@ -14,7 +14,8 @@ let allMaterials = [];
 let allTryouts = [];
 let activeSubjectId = null;
 let currentMaterial = null;
-let studentChartInstance = null;
+let chartMateriInstance = null;
+let chartTryoutInstance = null;
 
 async function setupUpgradeLink() {
   try {
@@ -63,36 +64,146 @@ async function renderProtectedPDF(signedUrl) {
   }
 }
 
-function renderChart() {
-  const ctx = document.getElementById("studentChart").getContext("2d");
-  if (studentChartInstance) studentChartInstance.destroy();
+// ==============================================================
+// RENDER GRAFIK & STATISTIK DINAMIS BERDASARKAN MAPEL AKTIF
+// ==============================================================
+function renderSubjectAnalytics() {
+  const activeSub = allSubjects.find((s) => s.id === activeSubjectId);
+  if (!activeSub) return;
 
-  const labels =
-    allTryouts.length > 0
-      ? allTryouts.map((t, i) => `Tryout ${i + 1}`)
-      : ["Mulai", "Target TKA"];
-  const scores =
-    allTryouts.length > 0 ? allTryouts.map((t) => t.skor) : [0, 85];
+  document.getElementById("chartSubjectTitle").textContent =
+    `📊 Performa ${activeSub.nama_mapel}`;
+  document.getElementById("btnSimulasiLabel").textContent =
+    `Simulasi ${activeSub.kode_mapel}`;
 
-  if (allTryouts.length > 0) {
-    const avg = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
-    document.getElementById("avgScoreBadge").textContent = `Rata-rata: ${avg}`;
-  }
+  // Filter Materi & Tryout khusus Mapel Aktif
+  const subMaterials = allMaterials.filter(
+    (m) => m.subject_id === activeSubjectId,
+  );
+  const subTryouts = allTryouts.filter(
+    (t) =>
+      t.subject_id === activeSubjectId ||
+      t.nama_mapel.toLowerCase() === activeSub.nama_mapel.toLowerCase(),
+  );
 
-  studentChartInstance = new Chart(ctx, {
-    type: "line",
+  // Update Angka Ketuntasan Bab & Jumlah Simulasi Mapel Ini
+  const totalBab = subMaterials.length;
+  const selesaiBab = subMaterials.filter((m) => m.is_completed).length;
+  const persenBab =
+    totalBab === 0 ? 0 : Math.round((selesaiBab / totalBab) * 100);
+  document.getElementById("progressMateriText").textContent =
+    `${persenBab}% (${selesaiBab}/${totalBab} Bab)`;
+  document.getElementById("progressSimulasiText").textContent =
+    `${subTryouts.length} Kali`;
+
+  // 1. GRAFIK EVALUASI PER MATERI (Skor Percobaan Awal vs Percobaan Terakhir + Info Jumlah Percobaan)
+  const ctxMat = document.getElementById("chartMateriCanvas").getContext("2d");
+  if (chartMateriInstance) chartMateriInstance.destroy();
+
+  const matLabels =
+    subMaterials.length > 0
+      ? subMaterials.map((m) => `${m.bab} (${(m.attempts || []).length}x)`)
+      : ["Belum Ada Bab"];
+
+  const firstAttemptScores =
+    subMaterials.length > 0
+      ? subMaterials.map((m) =>
+          m.attempts && m.attempts.length > 0 ? m.attempts[0].skor : 0,
+        )
+      : [0];
+
+  const latestAttemptScores =
+    subMaterials.length > 0
+      ? subMaterials.map((m) =>
+          m.attempts && m.attempts.length > 0
+            ? m.attempts[m.attempts.length - 1].skor
+            : 0,
+        )
+      : [0];
+
+  chartMateriInstance = new Chart(ctxMat, {
+    type: "bar",
     data: {
-      labels: labels,
+      labels: matLabels,
       datasets: [
         {
-          label: "Skor Simulasi TKA",
-          data: scores,
-          borderColor: "#1565C0",
-          backgroundColor: "rgba(21, 101, 192, 0.12)",
+          label: "Percobaan ke-1",
+          data: firstAttemptScores,
+          backgroundColor: "#93C5FD",
+          borderRadius: 4,
+        },
+        {
+          label: "Percobaan Terakhir",
+          data: latestAttemptScores,
+          backgroundColor: "#1565C0",
+          borderRadius: 4,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: "bottom",
+          labels: { boxWidth: 10, font: { size: 10 } },
+        },
+        tooltip: {
+          callbacks: {
+            afterBody: function (context) {
+              const idx = context[0].dataIndex;
+              const mat = subMaterials[idx];
+              if (!mat || !mat.attempts || mat.attempts.length === 0)
+                return "Belum pernah dikerjakan";
+              const riwayat = mat.attempts
+                .map((a) => `Ke-${a.attempt_number}: ${a.skor}`)
+                .join(" | ");
+              return `Total Coba: ${mat.attempts.length}x\nRiwayat: ${riwayat}`;
+            },
+          },
+        },
+      },
+      scales: {
+        y: { min: 0, max: 100, ticks: { font: { size: 10 } } },
+        x: { ticks: { font: { size: 10 } } },
+      },
+    },
+  });
+
+  // 2. GRAFIK SIMULASI CAT TKA KHUSUS MAPEL AKTIF
+  const ctxTry = document.getElementById("chartTryoutCanvas").getContext("2d");
+  if (chartTryoutInstance) chartTryoutInstance.destroy();
+
+  const tryLabels =
+    subTryouts.length > 0
+      ? subTryouts.map((t, i) => `Simulasi #${i + 1}`)
+      : ["Belum Simulasi"];
+  const tryScores = subTryouts.length > 0 ? subTryouts.map((t) => t.skor) : [0];
+
+  if (subTryouts.length > 0) {
+    const avg = Math.round(
+      tryScores.reduce((a, b) => a + b, 0) / tryScores.length,
+    );
+    document.getElementById("avgTryoutMapel").textContent = `Rata-rata: ${avg}`;
+  } else {
+    document.getElementById("avgTryoutMapel").textContent = "Belum ada data";
+  }
+
+  chartTryoutInstance = new Chart(ctxTry, {
+    type: "line",
+    data: {
+      labels: tryLabels,
+      datasets: [
+        {
+          label: `Skor CAT ${activeSub.nama_mapel}`,
+          data: tryScores,
+          borderColor: "#16A34A",
+          backgroundColor: "rgba(22, 163, 74, 0.12)",
           borderWidth: 2.5,
-          tension: 0.35,
+          tension: 0.3,
           fill: true,
-          pointBackgroundColor: "#0D47A1",
+          pointBackgroundColor: "#15803D",
+          pointRadius: 4,
         },
       ],
     },
@@ -108,21 +219,9 @@ function renderChart() {
   });
 }
 
-function updateStatsUI() {
-  const total = allMaterials.length;
-  const selesai = allMaterials.filter((m) => m.is_completed).length;
-  const persen = total === 0 ? 0 : Math.round((selesai / total) * 100);
-  document.getElementById("progressMateriText").textContent =
-    `${persen}% (${selesai}/${total} Modul)`;
-  document.getElementById("progressSimulasiText").textContent =
-    `${allTryouts.length} Kali`;
-}
-
 function renderSubjects() {
   const tabsContainer = document.getElementById("subjectTabs");
-  const simList = document.getElementById("simulasiSubjectList");
   tabsContainer.innerHTML = "";
-  simList.innerHTML = "";
 
   allSubjects.forEach((sub) => {
     const btn = document.createElement("button");
@@ -131,22 +230,10 @@ function renderSubjects() {
     btn.onclick = () => {
       activeSubjectId = sub.id;
       renderSubjects();
+      renderSubjectAnalytics();
       renderMaterials();
     };
     tabsContainer.appendChild(btn);
-
-    const simBtn = document.createElement("button");
-    simBtn.className = "btn btn-outline";
-    simBtn.style.marginTop = "0";
-    simBtn.style.display = "flex";
-    simBtn.style.justifyContent = "space-between";
-    simBtn.innerHTML = `<span>${sub.ikon || "📘"} Simulasi TKA ${sub.nama_mapel}</span> <span>➔</span>`;
-    simBtn.onclick = () => {
-      localStorage.setItem("eduversa_sim_subject_id", sub.id);
-      localStorage.setItem("eduversa_sim_subject_name", sub.nama_mapel);
-      window.location.href = "SimulasiLogin.html";
-    };
-    simList.appendChild(simBtn);
   });
 }
 
@@ -165,6 +252,7 @@ function renderMaterials() {
     const card = document.createElement("div");
     card.className = `material-card ${mat.is_locked ? "locked" : ""} ${mat.is_completed ? "completed" : ""}`;
 
+    const attemptCount = (mat.attempts || []).length;
     const mediaIcons = [
       mat.video_url ? "🎥 Video" : "",
       mat.pdf_path ? "📄 PDF" : "",
@@ -176,7 +264,9 @@ function renderMaterials() {
     card.innerHTML = `
             <div class="material-top">
                 <span class="material-bab">${mat.bab}</span>
-                <span class="badge badge-${mat.min_tier}">${mat.is_locked ? "🔒 " + mat.min_tier : mat.is_completed ? "✅ Skor Tertinggi: " + mat.skor_evaluasi : mat.min_tier}</span>
+                <span class="badge badge-${mat.min_tier}">
+                    ${mat.is_locked ? "🔒 " + mat.min_tier : mat.is_completed ? `✅ Tertinggi: ${mat.skor_evaluasi} (${attemptCount}x coba)` : mat.min_tier}
+                </span>
             </div>
             <div class="material-title">${mat.judul}</div>
             <div class="material-desc">${mat.ringkasan || ""}</div>
@@ -269,7 +359,6 @@ async function openMaterialModal(mat) {
   document.getElementById("modalJudul").textContent = mat.judul;
   document.getElementById("modalKonten").textContent = mat.konten_teks || "";
 
-  // Video
   const videoWrap = document.getElementById("videoWrapper");
   if (mat.video_url) {
     videoWrap.style.display = "block";
@@ -281,7 +370,6 @@ async function openMaterialModal(mat) {
     document.getElementById("modalVideoFrame").src = "";
   }
 
-  // Audio
   const audioWrap = document.getElementById("audioWrapper");
   if (mat.audio_path) {
     audioWrap.style.display = "block";
@@ -293,7 +381,6 @@ async function openMaterialModal(mat) {
     audioWrap.style.display = "none";
   }
 
-  // PDF
   const pdfWrap = document.getElementById("pdfWrapper");
   if (mat.pdf_path) {
     pdfWrap.style.display = "block";
@@ -305,7 +392,6 @@ async function openMaterialModal(mat) {
     pdfWrap.style.display = "none";
   }
 
-  // Tracking Percobaan & Kuota
   const attempts = mat.attempts || [];
   const maxAttempts = mat.max_attempts || 1;
   const sisa =
@@ -318,7 +404,7 @@ async function openMaterialModal(mat) {
   if (attempts.length > 0) {
     historyBox.style.display = "block";
     historyBox.innerHTML =
-      `<strong>📊 Riwayat Percobaan Anda:</strong><br>` +
+      `<strong>📊 Riwayat Percobaan Anda (${attempts.length}x):</strong><br>` +
       attempts
         .map(
           (a) =>
@@ -338,7 +424,6 @@ async function openMaterialModal(mat) {
     btnSubmit.textContent = "Kirim Jawaban Evaluasi";
   }
 
-  // Render Soal Tunggal & Grup
   const quizContainer = document.getElementById("quizQuestionsContainer");
   if (!mat.quizzes || mat.quizzes.length === 0) {
     quizContainer.innerHTML =
@@ -418,45 +503,50 @@ async function initBeranda() {
   allSubjects = data.subjects;
   allMaterials = data.materials;
   allTryouts = data.tryouts;
-  if (allSubjects.length > 0) activeSubjectId = allSubjects[0].id;
+  if (allSubjects.length > 0 && !activeSubjectId) {
+    activeSubjectId = allSubjects[0].id;
+  }
 
-  updateStatsUI();
-  renderChart();
   renderSubjects();
+  renderSubjectAnalytics();
   renderMaterials();
 }
 
 document.addEventListener("DOMContentLoaded", () => {
   initBeranda();
 
-  const btnSim = document.getElementById("btnModeSimulasi");
-  const btnMat = document.getElementById("btnModeMateri");
+  // Switch sub-tab Grafik: Evaluasi Bab vs Simulasi TKA
+  const tabChartMat = document.getElementById("tabChartMateri");
+  const tabChartTry = document.getElementById("tabChartTryout");
 
-  btnSim.addEventListener("click", () => {
-    document.getElementById("sectionSimulasi").style.display = "block";
-    document.getElementById("sectionMateri").style.display = "none";
-    btnSim.style.background = "#1565C0";
-    btnSim.style.color = "white";
-    btnSim.querySelector("div:nth-child(2)").style.color = "white";
-    btnSim.querySelector("div:nth-child(3)").style.color = "#DBEAFE";
-
-    btnMat.style.background = "#EFF6FF";
-    btnMat.style.color = "#0D47A1";
-    btnMat.querySelector("div:nth-child(3)").style.color = "#475569";
+  tabChartMat.addEventListener("click", () => {
+    document.getElementById("wrapChartMateri").style.display = "block";
+    document.getElementById("wrapChartTryout").style.display = "none";
+    tabChartMat.style.background = "#1565C0";
+    tabChartMat.style.color = "white";
+    tabChartTry.style.background = "#F1F5F9";
+    tabChartTry.style.color = "#475569";
   });
 
-  btnMat.addEventListener("click", () => {
-    document.getElementById("sectionMateri").style.display = "block";
-    document.getElementById("sectionSimulasi").style.display = "none";
-    btnMat.style.background = "#1565C0";
-    btnMat.style.color = "white";
-    btnMat.querySelector("div:nth-child(3)").style.color = "#DBEAFE";
-
-    btnSim.style.background = "#EFF6FF";
-    btnSim.style.color = "#0D47A1";
-    btnSim.querySelector("div:nth-child(2)").style.color = "#0D47A1";
-    btnSim.querySelector("div:nth-child(3)").style.color = "#475569";
+  tabChartTry.addEventListener("click", () => {
+    document.getElementById("wrapChartTryout").style.display = "block";
+    document.getElementById("wrapChartMateri").style.display = "none";
+    tabChartTry.style.background = "#16A34A";
+    tabChartTry.style.color = "white";
+    tabChartMat.style.background = "#F1F5F9";
+    tabChartMat.style.color = "#475569";
   });
+
+  // Tombol Langsung Masuk Simulasi TKA Mapel Aktif
+  document
+    .getElementById("btnStartSimulasiMapel")
+    .addEventListener("click", () => {
+      const activeSub = allSubjects.find((s) => s.id === activeSubjectId);
+      if (!activeSub) return;
+      localStorage.setItem("eduversa_sim_subject_id", activeSub.id);
+      localStorage.setItem("eduversa_sim_subject_name", activeSub.nama_mapel);
+      window.location.href = "SimulasiLogin.html";
+    });
 
   document.getElementById("btnCloseModal").addEventListener("click", () => {
     document.getElementById("materialModal").style.display = "none";

@@ -51,6 +51,7 @@
           background: linear-gradient(135deg, #1565c0 0%, #0d47a1 100%);
           color: white;
           border: none;
+          margin-bottom: 14px;
         "
       >
         <div
@@ -93,20 +94,119 @@
         </div>
       </div>
 
-      <!-- Grafik Perkembangan Belajar & Ringkasan Progres -->
+      <!-- PILIHAN MATA PELAJARAN (MENGONTROL GRAFIK & MATERI) -->
+      <div style="margin-bottom: 10px">
+        <div
+          style="
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #475569;
+            margin-bottom: 6px;
+          "
+        >
+          Pilih Mata Pelajaran:
+        </div>
+        <div
+          class="subject-tabs"
+          id="subjectTabs"
+          style="margin-bottom: 0"
+        ></div>
+      </div>
+
+      <!-- KARTU ANALITIK & GRAFIK DINAMIS PER MAPEL -->
       <div
         class="progress-section"
-        style="background: white; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04)"
+        style="
+          background: white;
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+          margin-bottom: 16px;
+        "
       >
-        <div class="progress-header">
-          <span style="color: #0d47a1">📊 Grafik Performa & Progres</span>
-          <span id="avgScoreBadge" style="color: #1565c0; font-weight: 800"
-            >Rata-rata: 0</span
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #f1f5f9;
+            padding-bottom: 8px;
+          "
+        >
+          <span
+            id="chartSubjectTitle"
+            style="color: #0d47a1; font-weight: 800; font-size: 0.9rem"
+            >📊 Performa Mapel</span
           >
+          <div style="display: flex; gap: 4px">
+            <button
+              type="button"
+              id="tabChartMateri"
+              style="
+                background: #1565c0;
+                color: white;
+                border: none;
+                border-radius: 6px;
+                padding: 4px 8px;
+                font-size: 0.72rem;
+                font-weight: 700;
+                cursor: pointer;
+              "
+            >
+              Evaluasi Bab
+            </button>
+            <button
+              type="button"
+              id="tabChartTryout"
+              style="
+                background: #f1f5f9;
+                color: #475569;
+                border: none;
+                border-radius: 6px;
+                padding: 4px 8px;
+                font-size: 0.72rem;
+                font-weight: 700;
+                cursor: pointer;
+              "
+            >
+              Simulasi TKA
+            </button>
+          </div>
         </div>
-        <div style="height: 150px; width: 100%">
-          <canvas id="studentChart"></canvas>
+
+        <!-- Grafik 1: Evaluasi per Materi (Percobaan ke-1 vs Terbaru + Jumlah Coba) -->
+        <div id="wrapChartMateri">
+          <div style="font-size: 0.72rem; color: #64748b; margin-bottom: 6px">
+            Perbandingan <strong>Skor Awal</strong> vs
+            <strong>Skor Terakhir</strong> tiap bab (sentuh batang untuk detail
+            jumlah percobaan):
+          </div>
+          <div style="height: 175px; width: 100%">
+            <canvas id="chartMateriCanvas"></canvas>
+          </div>
         </div>
+
+        <!-- Grafik 2: Tren Simulasi CAT TKA Khusus Mapel Aktif -->
+        <div id="wrapChartTryout" style="display: none">
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              font-size: 0.72rem;
+              color: #64748b;
+              margin-bottom: 6px;
+            "
+          >
+            <span>Perkembangan skor Simulasi CAT TKA mapel ini:</span>
+            <strong id="avgTryoutMapel" style="color: #1565c0"
+              >Rata-rata: -</strong
+            >
+          </div>
+          <div style="height: 175px; width: 100%">
+            <canvas id="chartTryoutCanvas"></canvas>
+          </div>
+        </div>
+
+        <!-- Ringkasan Angka Khusus Mapel Aktif -->
         <div
           style="
             display: grid;
@@ -118,21 +218,23 @@
           "
         >
           <div>
-            <div style="font-size: 0.72rem; color: #64748b">Progres Materi</div>
+            <div style="font-size: 0.72rem; color: #64748b">
+              Ketuntasan Bab (Mapel Ini)
+            </div>
             <div
               id="progressMateriText"
-              style="font-size: 0.9rem; font-weight: 700; color: #1565c0"
+              style="font-size: 0.88rem; font-weight: 700; color: #1565c0"
             >
-              0% (0/0)
+              0% (0/0 Bab)
             </div>
           </div>
           <div>
             <div style="font-size: 0.72rem; color: #64748b">
-              Simulasi TKA Selesai
+              Simulasi TKA (Mapel Ini)
             </div>
             <div
               id="progressSimulasiText"
-              style="font-size: 0.9rem; font-weight: 700; color: #16a34a"
+              style="font-size: 0.88rem; font-weight: 700; color: #16a34a"
             >
               0 Kali
             </div>
@@ -140,37 +242,15 @@
         </div>
       </div>
 
-      <!-- 2 Gerbang Utama: Simulasi TKA vs Ruang Materi -->
+      <!-- 2 Gerbang Utama: Ruang Materi vs Mulai Simulasi TKA Mapel Ini -->
       <div
         style="
           display: grid;
           grid-template-columns: 1fr 1fr;
           gap: 10px;
-          margin-bottom: 20px;
+          margin-bottom: 18px;
         "
       >
-        <button
-          type="button"
-          id="btnModeSimulasi"
-          style="
-            background: #eff6ff;
-            border: 2px solid #1565c0;
-            border-radius: 14px;
-            padding: 14px 10px;
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.2s;
-          "
-        >
-          <div style="font-size: 1.6rem; margin-bottom: 4px">🖥️</div>
-          <div style="font-weight: 700; font-size: 0.88rem; color: #0d47a1">
-            Simulasi TKA
-          </div>
-          <div style="font-size: 0.72rem; color: #475569; margin-top: 2px">
-            Ujian CAT Asli
-          </div>
-        </button>
-
         <button
           type="button"
           id="btnModeMateri"
@@ -178,59 +258,56 @@
             background: #1565c0;
             border: 2px solid #1565c0;
             border-radius: 14px;
-            padding: 14px 10px;
+            padding: 12px 10px;
             text-align: center;
             cursor: pointer;
             color: white;
-            transition: all 0.2s;
           "
         >
-          <div style="font-size: 1.6rem; margin-bottom: 4px">📚</div>
-          <div style="font-weight: 700; font-size: 0.88rem">Ruang Materi</div>
-          <div style="font-size: 0.72rem; color: #dbeafe; margin-top: 2px">
-            Video, PDF & Kuis
+          <div style="font-size: 1.4rem; margin-bottom: 2px">📚</div>
+          <div style="font-weight: 700; font-size: 0.85rem">
+            Materi & Evaluasi
           </div>
+          <div style="font-size: 0.7rem; color: #dbeafe">
+            Video, PDF & Kuis Bab
+          </div>
+        </button>
+
+        <button
+          type="button"
+          id="btnStartSimulasiMapel"
+          style="
+            background: #eff6ff;
+            border: 2px solid #1565c0;
+            border-radius: 14px;
+            padding: 12px 10px;
+            text-align: center;
+            cursor: pointer;
+          "
+        >
+          <div style="font-size: 1.4rem; margin-bottom: 2px">🖥️</div>
+          <div
+            id="btnSimulasiLabel"
+            style="font-weight: 700; font-size: 0.85rem; color: #0d47a1"
+          >
+            Simulasi TKA
+          </div>
+          <div style="font-size: 0.7rem; color: #475569">Masuk Ujian CAT</div>
         </button>
       </div>
 
-      <!-- AREA DINAMIS 1: RUANG MATERI MULTIMEDIA -->
-      <div id="sectionMateri">
-        <div class="subject-tabs" id="subjectTabs"></div>
-        <div class="material-list" id="materialList">
-          <p
-            style="
-              text-align: center;
-              color: #64748b;
-              font-size: 0.85rem;
-              padding: 20px;
-            "
-          >
-            Memuat materi...
-          </p>
-        </div>
-      </div>
-
-      <!-- AREA DINAMIS 2: PILIH MAPEL SIMULASI TKA -->
-      <div id="sectionSimulasi" style="display: none">
-        <div
+      <!-- Daftar Materi Berdasarkan Mapel Aktif -->
+      <div class="material-list" id="materialList">
+        <p
           style="
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 14px;
-            padding: 16px;
+            text-align: center;
+            color: #64748b;
+            font-size: 0.85rem;
+            padding: 20px;
           "
         >
-          <h3 style="font-size: 0.95rem; color: #0d47a1; margin-bottom: 4px">
-            Pilih Mata Pelajaran Simulasi TKA
-          </h3>
-          <p style="font-size: 0.78rem; color: #64748b; margin-bottom: 14px">
-            Anda akan diarahkan ke portal login ujian CAT resmi Eduversa.
-          </p>
-          <div
-            id="simulasiSubjectList"
-            style="display: flex; flex-direction: column; gap: 10px"
-          ></div>
-        </div>
+          Memuat materi...
+        </p>
       </div>
 
       <!-- Banner Upgrade untuk Paket Free / Basic -->
@@ -417,7 +494,7 @@
           -
         </div>
 
-        <!-- Kuis Evaluasi Materi (Tunggal/Grup & 3 Bentuk Jawaban) -->
+        <!-- Kuis Evaluasi Materi -->
         <div
           id="quizSection"
           style="
@@ -451,7 +528,6 @@
             >
           </div>
 
-          <!-- Riwayat Percobaan Sebelumnya -->
           <div
             id="attemptHistoryBox"
             style="
