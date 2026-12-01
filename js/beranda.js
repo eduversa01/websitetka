@@ -33,10 +33,17 @@ function applyMathNotation(element) {
   });
 }
 
-// Hentikan Audio & Video Secara Paksa Saat Modal Ditutup
+// Hentikan Audio, Video & HTML Frame Secara Paksa Saat Modal Ditutup
 function stopAllModalMedia() {
   const videoFrame = document.getElementById("modalVideoFrame");
   if (videoFrame) videoFrame.src = "";
+
+  const htmlFrame = document.getElementById("modalHtmlFrame");
+  if (htmlFrame) {
+    htmlFrame.removeAttribute("srcdoc");
+    htmlFrame.src = "about:blank";
+    htmlFrame.style.height = "68vh";
+  }
 
   const audioPlayer = document.getElementById("modalAudioPlayer");
   if (audioPlayer) {
@@ -99,6 +106,40 @@ async function renderProtectedPDF(signedUrl) {
   } catch (e) {
     container.innerHTML =
       '<p style="color:#FCA5A5;font-size:0.84rem;">Gagal memuat dokumen PDF.</p>';
+  }
+}
+
+// Render File HTML Terproteksi ke dalam Iframe Terisolasi
+async function renderProtectedHTML(signedUrl) {
+  const iframe = document.getElementById("modalHtmlFrame");
+  iframe.srcdoc =
+    '<p style="font-family:sans-serif;color:#64748B;text-align:center;margin-top:40px;font-size:14px;">Memuat modul interaktif HTML...</p>';
+  try {
+    const res = await fetch(signedUrl);
+    if (!res.ok) throw new Error("Gagal mengambil file HTML");
+    let rawHtml = await res.text();
+
+    const protectionSnippet = `
+      <script>
+        document.addEventListener('contextmenu', function(e) { e.preventDefault(); });
+        document.addEventListener('keydown', function(e) {
+          if ((e.ctrlKey || e.metaKey) && ['s', 'u', 'p'].includes(e.key.toLowerCase())) {
+            e.preventDefault();
+          }
+        });
+      <\/script>
+    `;
+
+    if (/<\/body>/i.test(rawHtml)) {
+      rawHtml = rawHtml.replace(/<\/body>/i, `${protectionSnippet}</body>`);
+    } else {
+      rawHtml += protectionSnippet;
+    }
+
+    iframe.srcdoc = rawHtml;
+  } catch (e) {
+    iframe.srcdoc =
+      '<p style="font-family:sans-serif;color:#DC2626;text-align:center;margin-top:40px;font-size:14px;">Gagal memuat modul HTML.</p>';
   }
 }
 
@@ -316,41 +357,42 @@ function renderMaterials() {
       statusBadgeHTML = `<span style="font-size:0.69rem;font-weight:600;color:#475569;background:#F1F5F9;padding:3px 7px;border-radius:5px;">Belum Dikerjakan</span>`;
     }
 
+    const isHtmlFile = mat.pdf_path && /\.html?$/i.test(mat.pdf_path);
     const mediaBadges = [
       mat.video_url ? "Video" : "",
-      mat.pdf_path ? "PDF" : "",
+      mat.pdf_path ? (isHtmlFile ? "Modul HTML" : "PDF") : "",
       mat.audio_path ? "Audio" : "",
     ]
       .filter(Boolean)
       .join(" • ");
 
     card.innerHTML = `
-            <div class="mat-card-header" style="cursor:pointer;">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                    <span style="font-size:0.73rem;font-weight:700;color:#334155;">${mat.bab}</span>
-                    ${statusBadgeHTML}
-                </div>
-                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-                    <div style="font-weight:700;font-size:0.92rem;color:#0F172A;line-height:1.35;">${mat.judul}</div>
-                    <span style="color:#64748B;margin-top:2px;">${isExpanded ? ICONS.chevronUp : ICONS.chevronDown}</span>
-                </div>
-                <div style="font-size:0.79rem;color:#64748B;margin-top:4px;">${mat.ringkasan || ""}</div>
-                ${mediaBadges ? `<div style="font-size:0.71rem;color:#475569;margin-top:8px;">Media: ${mediaBadges}</div>` : ""}
-            </div>
+      <div class="mat-card-header" style="cursor:pointer;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span style="font-size:0.73rem;font-weight:700;color:#334155;">${mat.bab}</span>
+          ${statusBadgeHTML}
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+          <div style="font-weight:700;font-size:0.92rem;color:#0F172A;line-height:1.35;">${mat.judul}</div>
+          <span style="color:#64748B;margin-top:2px;">${isExpanded ? ICONS.chevronUp : ICONS.chevronDown}</span>
+        </div>
+        <div style="font-size:0.79rem;color:#64748B;margin-top:4px;">${mat.ringkasan || ""}</div>
+        ${mediaBadges ? `<div style="font-size:0.71rem;color:#475569;margin-top:8px;">Media: ${mediaBadges}</div>` : ""}
+      </div>
 
-            <div style="display:${isExpanded ? "block" : "none"};margin-top:12px;padding-top:12px;border-top:1px solid #E2E8F0;">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                    <span style="font-size:0.73rem;font-weight:700;color:#0F172A;">Grafik Percobaan Bab Ini (${attemptCount}x)</span>
-                    <span style="font-size:0.69rem;color:#64748B;">Target Tuntas: 100</span>
-                </div>
-                <div style="height:120px;width:100%;background:#F8FAFC;border-radius:6px;padding:6px;">
-                    <canvas id="matChart_${mat.id}"></canvas>
-                </div>
-                <button type="button" class="btn-open-modul btn ${mat.is_locked ? "btn-outline" : "btn-primary"} btn-sm" style="margin-top:10px;background:${mat.is_locked ? "#FFFFFF" : "#0F172A"};">
-                    ${mat.is_locked ? "Terkunci - Khusus Paket " + mat.min_tier.toUpperCase() : "Mulai Belajar & Kerjakan Evaluasi"}
-                </button>
-            </div>
-        `;
+      <div style="display:${isExpanded ? "block" : "none"};margin-top:12px;padding-top:12px;border-top:1px solid #E2E8F0;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span style="font-size:0.73rem;font-weight:700;color:#0F172A;">Grafik Percobaan Bab Ini (${attemptCount}x)</span>
+          <span style="font-size:0.69rem;color:#64748B;">Target Tuntas: 100</span>
+        </div>
+        <div style="height:120px;width:100%;background:#F8FAFC;border-radius:6px;padding:6px;">
+          <canvas id="matChart_${mat.id}"></canvas>
+        </div>
+        <button type="button" class="btn-open-modul btn ${mat.is_locked ? "btn-outline" : "btn-primary"} btn-sm" style="margin-top:10px;background:${mat.is_locked ? "#FFFFFF" : "#0F172A"};">
+          ${mat.is_locked ? "Terkunci - Khusus Paket " + mat.min_tier.toUpperCase() : "Mulai Belajar & Kerjakan Evaluasi"}
+        </button>
+      </div>
+    `;
 
     card.querySelector(".mat-card-header").onclick = () => {
       expandedMaterialId = isExpanded ? null : mat.id;
@@ -390,13 +432,13 @@ function renderSingleQuestionHTML(q, numberLabel) {
       .filter((k) => opts[k] || optImages[k])
       .map(
         (key) => `
-            <label style="display:flex;align-items:flex-start;gap:8px;font-size:0.84rem;margin-bottom:8px;cursor:pointer;background:#FFFFFF;padding:8px;border-radius:6px;border:1px solid #E2E8F0;">
-                <input type="radio" name="q_${q.id}" value="${key}" style="margin-top:3px;">
-                <div style="flex:1;">
-                    <div><strong>${key}.</strong> ${opts[key] || ""}</div>
-                    ${optImages[key] ? `<img src="${optImages[key]}" alt="Opsi ${key}" style="max-width:100%;max-height:140px;margin-top:6px;border-radius:4px;">` : ""}
-                </div>
-            </label>
+          <label style="display:flex;align-items:flex-start;gap:8px;font-size:0.84rem;margin-bottom:8px;cursor:pointer;background:#FFFFFF;padding:8px;border-radius:6px;border:1px solid #E2E8F0;">
+            <input type="radio" name="q_${q.id}" value="${key}" style="margin-top:3px;">
+            <div style="flex:1;">
+              <div><strong>${key}.</strong> ${opts[key] || ""}</div>
+              ${optImages[key] ? `<img src="${optImages[key]}" alt="Opsi ${key}" style="max-width:100%;max-height:140px;margin-top:6px;border-radius:4px;">` : ""}
+            </div>
+          </label>
         `,
       )
       .join("");
@@ -409,51 +451,51 @@ function renderSingleQuestionHTML(q, numberLabel) {
         .map(
           (key) => `
             <label style="display:flex;align-items:flex-start;gap:8px;font-size:0.84rem;margin-bottom:8px;cursor:pointer;background:#FFFFFF;padding:8px;border-radius:6px;border:1px solid #E2E8F0;">
-                <input type="checkbox" name="q_${q.id}" value="${key}" style="margin-top:3px;">
-                <div style="flex:1;">
-                    <div><strong>${key}.</strong> ${opts[key] || ""}</div>
-                    ${optImages[key] ? `<img src="${optImages[key]}" alt="Opsi ${key}" style="max-width:100%;max-height:140px;margin-top:6px;border-radius:4px;">` : ""}
-                </div>
+              <input type="checkbox" name="q_${q.id}" value="${key}" style="margin-top:3px;">
+              <div style="flex:1;">
+                <div><strong>${key}.</strong> ${opts[key] || ""}</div>
+                ${optImages[key] ? `<img src="${optImages[key]}" alt="Opsi ${key}" style="max-width:100%;max-height:140px;margin-top:6px;border-radius:4px;">` : ""}
+              </div>
             </label>
-        `,
+          `,
         )
         .join("");
   } else if (q.tipe_soal === "category") {
     const statements = opts.statements || [];
     const labels = opts.labels || ["Benar", "Salah"];
     inputHTML = `
-            <table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-top:6px;background:#FFFFFF;">
-                <thead>
-                    <tr style="background:#E2E8F0;">
-                        <th style="padding:6px;text-align:left;">Pernyataan</th>
-                        <th style="padding:6px;text-align:center;">${labels[0]}</th>
-                        <th style="padding:6px;text-align:center;">${labels[1]}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${statements
-                      .map(
-                        (stmt, sIdx) => `
-                        <tr style="border-bottom:1px solid #E2E8F0;">
-                            <td style="padding:6px;">${stmt}</td>
-                            <td style="text-align:center;"><input type="radio" name="q_${q.id}_row_${sIdx}" value="${labels[0]}"></td>
-                            <td style="text-align:center;"><input type="radio" name="q_${q.id}_row_${sIdx}" value="${labels[1]}"></td>
-                        </tr>
-                    `,
-                      )
-                      .join("")}
-                </tbody>
-            </table>
-        `;
+      <table style="width:100%;border-collapse:collapse;font-size:0.8rem;margin-top:6px;background:#FFFFFF;">
+        <thead>
+          <tr style="background:#E2E8F0;">
+            <th style="padding:6px;text-align:left;">Pernyataan</th>
+            <th style="padding:6px;text-align:center;">${labels[0]}</th>
+            <th style="padding:6px;text-align:center;">${labels[1]}</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${statements
+            .map(
+              (stmt, sIdx) => `
+              <tr style="border-bottom:1px solid #E2E8F0;">
+                <td style="padding:6px;">${stmt}</td>
+                <td style="text-align:center;"><input type="radio" name="q_${q.id}_row_${sIdx}" value="${labels[0]}"></td>
+                <td style="text-align:center;"><input type="radio" name="q_${q.id}_row_${sIdx}" value="${labels[1]}"></td>
+              </tr>
+            `,
+            )
+            .join("")}
+        </tbody>
+      </table>
+    `;
   }
 
   return `
-        <div style="margin-bottom:14px;background:#F8FAFC;padding:12px;border-radius:8px;border:1px solid #E2E8F0;">
-            <div style="font-size:0.86rem;font-weight:700;margin-bottom:8px;color:#0F172A;line-height:1.45;">${numberLabel}. ${q.pertanyaan}</div>
-            ${qImg}
-            ${inputHTML}
-        </div>
-    `;
+    <div style="margin-bottom:14px;background:#F8FAFC;padding:12px;border-radius:8px;border:1px solid #E2E8F0;">
+      <div style="font-size:0.86rem;font-weight:700;margin-bottom:8px;color:#0F172A;line-height:1.45;">${numberLabel}. ${q.pertanyaan}</div>
+      ${qImg}
+      ${inputHTML}
+    </div>
+  `;
 }
 
 async function openMaterialModal(mat) {
@@ -484,15 +526,26 @@ async function openMaterialModal(mat) {
     audioWrap.style.display = "none";
   }
 
+  // Deteksi Otomatis File PDF vs HTML Interaktif
   const pdfWrap = document.getElementById("pdfWrapper");
+  const htmlWrap = document.getElementById("htmlWrapper");
+  pdfWrap.style.display = "none";
+  htmlWrap.style.display = "none";
+
   if (mat.pdf_path) {
-    pdfWrap.style.display = "block";
+    const isHtmlDoc = /\.html?$/i.test(mat.pdf_path);
     const { data } = await supabaseClient.storage
       .from("eduversa_media")
       .createSignedUrl(mat.pdf_path, 900);
-    if (data) renderProtectedPDF(data.signedUrl);
-  } else {
-    pdfWrap.style.display = "none";
+    if (data) {
+      if (isHtmlDoc) {
+        htmlWrap.style.display = "block";
+        renderProtectedHTML(data.signedUrl);
+      } else {
+        pdfWrap.style.display = "block";
+        renderProtectedPDF(data.signedUrl);
+      }
+    }
   }
 
   const attempts = mat.attempts || [];
@@ -544,11 +597,11 @@ async function openMaterialModal(mat) {
         );
         if (grp) {
           html += `
-                        <div style="background:#F8FAFC;border-left:3px solid #0F172A;padding:12px;border-radius:6px;margin-bottom:10px;border:1px solid #E2E8F0;">
-                            <div style="font-size:0.74rem;font-weight:700;color:#0F172A;margin-bottom:4px;">WACANA STIMULUS: ${grp.judul_stimulus}</div>
-                            <div style="font-size:0.84rem;color:#334155;line-height:1.5;white-space:pre-line;">${grp.teks_stimulus}</div>
-                        </div>
-                    `;
+            <div style="background:#F8FAFC;border-left:3px solid #0F172A;padding:12px;border-radius:6px;margin-bottom:10px;border:1px solid #E2E8F0;">
+              <div style="font-size:0.74rem;font-weight:700;color:#0F172A;margin-bottom:4px;">WACANA STIMULUS: ${grp.judul_stimulus}</div>
+              <div style="font-size:0.84rem;color:#334155;line-height:1.5;white-space:pre-line;">${grp.teks_stimulus}</div>
+            </div>
+          `;
         }
       }
       html += renderSingleQuestionHTML(q, nomor++);
@@ -654,6 +707,17 @@ document.addEventListener("DOMContentLoaded", () => {
     tabChartMat.style.color = "#475569";
   });
 
+  // Tombol Perbesar Layar Modul HTML
+  const btnHtmlFull = document.getElementById("btnToggleHtmlFull");
+  if (btnHtmlFull) {
+    btnHtmlFull.addEventListener("click", () => {
+      const iframe = document.getElementById("modalHtmlFrame");
+      const isExpanded = iframe.style.height === "82vh";
+      iframe.style.height = isExpanded ? "68vh" : "82vh";
+      btnHtmlFull.textContent = isExpanded ? "Perbesar Layar" : "Ukuran Normal";
+    });
+  }
+
   document
     .getElementById("btnStartSimulasiMapel")
     .addEventListener("click", () => {
@@ -665,7 +729,7 @@ document.addEventListener("DOMContentLoaded", () => {
       window.location.href = "SimulasiLogin.html";
     });
 
-  // Tutup Modal & Hentikan Suara/Video Secara Paksa
+  // Tutup Modal & Hentikan Suara/Video/HTML Secara Paksa
   document.getElementById("btnCloseModal").addEventListener("click", () => {
     stopAllModalMedia();
     document.getElementById("materialModal").style.display = "none";

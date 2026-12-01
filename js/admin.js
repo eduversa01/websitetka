@@ -205,7 +205,7 @@ window.deleteSubject = async (id) => {
   loadAdminData();
 };
 
-// 3. MANAJEMEN MATERI MULTIMEDIA
+// 3. MANAJEMEN MATERI MULTIMEDIA (PDF & HTML INTERAKTIF)
 function renderAdminMaterials() {
   const list = document.getElementById("listMaterialsAdmin");
   const quizMatSelect = document.getElementById("quizMaterialId");
@@ -225,8 +225,9 @@ function renderAdminMaterials() {
 
   list.innerHTML = adminData.materials
     .map((m) => {
+      const isHtmlDoc = m.pdf_path && /\.html?$/i.test(m.pdf_path);
       const mediaTags = [
-        m.pdf_path ? "PDF" : "",
+        m.pdf_path ? (isHtmlDoc ? "HTML Interaktif" : "PDF") : "",
         m.video_url ? "Video" : "",
         m.audio_path ? "Audio" : "",
       ]
@@ -262,9 +263,12 @@ window.editMaterial = (id) => {
   document.getElementById("matKonten").value = m.konten_teks || "";
   document.getElementById("matVideoUrl").value = m.video_url || "";
   document.getElementById("matExistingPdf").value = m.pdf_path || "";
+
+  const isHtmlSaved = m.pdf_path && /\.html?$/i.test(m.pdf_path);
   document.getElementById("pdfStatusText").textContent = m.pdf_path
-    ? "File PDF tersimpan (upload baru untuk mengganti)"
+    ? `File ${isHtmlSaved ? "HTML Interaktif" : "PDF"} tersimpan (upload baru untuk mengganti)`
     : "";
+
   document.getElementById("matExistingAudio").value = m.audio_path || "";
   document.getElementById("audioStatusText").textContent = m.audio_path
     ? "File Audio tersimpan"
@@ -573,6 +577,7 @@ document.addEventListener("DOMContentLoaded", () => {
       loadAdminData();
     });
 
+  // Submit Materi (Mendukung Upload PDF & HTML Interaktif)
   document
     .getElementById("formMaterial")
     .addEventListener("submit", async (e) => {
@@ -586,16 +591,24 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const pdfFile = document.getElementById("matPdfFile").files[0];
       if (pdfFile) {
+        const isHtml =
+          /\.html?$/i.test(pdfFile.name) || pdfFile.type === "text/html";
+        const targetFolder = isHtml ? "html" : "pdf";
+        const contentType = isHtml
+          ? "text/html; charset=utf-8"
+          : "application/pdf";
+
         const { data, error: upErr } = await supabaseClient.storage
           .from("eduversa_media")
           .upload(
-            `pdf/${Date.now()}_${pdfFile.name.replace(/\s+/g, "_")}`,
+            `${targetFolder}/${Date.now()}_${pdfFile.name.replace(/\s+/g, "_")}`,
             pdfFile,
+            { contentType },
           );
         if (upErr) {
           btn.disabled = false;
           btn.textContent = "Publish Materi";
-          alert("Gagal mengunggah PDF: " + upErr.message);
+          alert("Gagal mengunggah file modul: " + upErr.message);
           return;
         }
         if (data) pdfPath = data.path;
