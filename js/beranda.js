@@ -73,11 +73,12 @@ async function setupUpgradeLink() {
 
 function formatCleanYoutubeUrl(url) {
   if (!url) return "";
-  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
+  const regExp =
+    /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|v\/|shorts\/|live\/))([a-zA-Z0-9_-]{11})/;
   const match = url.match(regExp);
-  const videoId = match && match[2].length === 11 ? match[2] : null;
+  const videoId = match ? match[1] : null;
   return videoId
-    ? `https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1&showinfo=0`
+    ? `https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1`
     : url;
 }
 
@@ -508,6 +509,9 @@ async function openMaterialModal(mat) {
   const videoWrap = document.getElementById("videoWrapper");
   if (mat.video_url) {
     videoWrap.style.display = "block";
+    const isShort = /youtube\.com\/shorts\//i.test(mat.video_url);
+    videoWrap.style.aspectRatio = isShort ? "9 / 14" : "16 / 9";
+    videoWrap.style.maxHeight = isShort ? "460px" : "none";
     document.getElementById("modalVideoFrame").src = formatCleanYoutubeUrl(
       mat.video_url,
     );
