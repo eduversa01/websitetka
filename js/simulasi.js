@@ -15,6 +15,7 @@ let userAnswers = {};
 let currentIndex = 0;
 let timerInterval = null;
 let isSubmitted = false;
+const signedImageCache = {};
 
 function applyMathNotation(element) {
   if (!element || typeof renderMathInElement !== "function") return;
@@ -27,6 +28,31 @@ function applyMathNotation(element) {
     ],
     throwOnError: false,
   });
+}
+
+// Konversi URL/Path Gambar Bucket Private (eduversa_media) menjadi Signed URL
+async function resolveMediaImageUrl(rawUrl) {
+  if (!rawUrl) return null;
+  if (signedImageCache[rawUrl]) return signedImageCache[rawUrl];
+
+  let storagePath = null;
+  if (rawUrl.includes("/eduversa_media/")) {
+    const parts = rawUrl.split("/eduversa_media/");
+    storagePath = decodeURIComponent(parts[1].split("?")[0]);
+  } else if (!/^https?:\/\//i.test(rawUrl)) {
+    storagePath = rawUrl;
+  }
+
+  if (storagePath) {
+    const { data, error } = await supabaseClient.storage
+      .from("eduversa_media")
+      .createSignedUrl(storagePath, 7200);
+    if (!error && data?.signedUrl) {
+      signedImageCache[rawUrl] = data.signedUrl;
+      return data.signedUrl;
+    }
+  }
+  return rawUrl;
 }
 
 // Kunci Penyimpanan Waktu & Jawaban Ujian (Anti-Refresh)
@@ -51,7 +77,6 @@ function startTimer(durasiMenit) {
   const storageKey = getTimerStorageKey();
   let endTimestamp = parseInt(localStorage.getItem(storageKey) || "0", 10);
 
-  // Jika belum ada sesi waktu atau sudah lewat dari sebelumnya, buat batas waktu baru
   if (!endTimestamp || endTimestamp <= Date.now()) {
     endTimestamp = Date.now() + durasiMenit * 60 * 1000;
     localStorage.setItem(storageKey, String(endTimestamp));
@@ -117,7 +142,7 @@ window.goToQuestion = (idx) => {
   renderCurrentQuestion();
 };
 
-function renderCurrentQuestion() {
+async function renderCurrentQuestion() {
   const q = questions[currentIndex];
   if (!q) return;
 
@@ -129,8 +154,9 @@ function renderCurrentQuestion() {
   const opts = q.options_data || {};
   const imgWrap = document.getElementById("simQImageWrap");
   if (opts.question_image) {
+    const resolvedQImg = await resolveMediaImageUrl(opts.question_image);
     imgWrap.style.display = "block";
-    imgWrap.innerHTML = `<img src="${opts.question_image}" alt="Gambar Soal" style="max-width:100%;max-height:240px;border-radius:6px;border:1px solid #CBD5E1;">`;
+    imgWrap.innerHTML = `<img src="${resolvedQImg}" alt="Gambar Soal" style="max-width:100%;max-height:240px;border-radius:6px;border:1px solid #CBD5E1;display:block;">`;
   } else {
     imgWrap.style.display = "none";
     imgWrap.innerHTML = "";
@@ -148,20 +174,27 @@ function renderCurrentQuestion() {
     stimBox.style.display = "none";
   }
 
+  const rawOptImages = opts.images || {};
+  const resolvedOptImages = {};
+  for (const k of ["A", "B", "C", "D"]) {
+    if (rawOptImages[k]) {
+      resolvedOptImages[k] = await resolveMediaImageUrl(rawOptImages[k]);
+    }
+  }
+
   const optArea = document.getElementById("simOptionsArea");
   const saved = userAnswers[q.id];
 
   if (q.tipe_soal === "single_choice") {
-    const optImages = opts.images || {};
     optArea.innerHTML = ["A", "B", "C", "D"]
-      .filter((k) => opts[k] || optImages[k])
+      .filter((k) => opts[k] || resolvedOptImages[k])
       .map(
         (k) => `
             <label style="display:flex;align-items:flex-start;gap:8px;padding:10px;border:1px solid ${saved === k ? "#0F172A" : "#E2E8F0"};border-radius:8px;margin-bottom:8px;cursor:pointer;background:${saved === k ? "#F8FAFC" : "#FFFFFF"};font-size:0.86rem;">
                 <input type="radio" name="simOpt" value="${k}" ${saved === k ? "checked" : ""} onchange="saveSingleAns('${q.id}', '${k}')" style="margin-top:3px;">
                 <div style="flex:1;">
                     <div><strong>${k}.</strong> ${opts[k] || ""}</div>
-                    ${optImages[k] ? `<img src="${optImages[k]}" alt="Opsi ${k}" style="max-width:100%;max-height:150px;margin-top:6px;border-radius:4px;">` : ""}
+                    ${resolvedOptImages[k] ? `<img src="${resolvedOptImages[k]}" alt="Opsi ${k}" style="max-width:100%;max-height:150px;margin-top:6px;border-radius:4px;border:1px solid #E2E8F0;display:block;">` : ""}
                 </div>
             </label>
         `,
@@ -169,18 +202,17 @@ function renderCurrentQuestion() {
       .join("");
   } else if (q.tipe_soal === "mcma") {
     const arr = Array.isArray(saved) ? saved : [];
-    const optImages = opts.images || {};
     optArea.innerHTML =
       `<div style="font-size:0.74rem;color:#334155;font-weight:600;margin-bottom:6px;">Pilih lebih dari satu jawaban benar:</div>` +
       ["A", "B", "C", "D"]
-        .filter((k) => opts[k] || optImages[k])
+        .filter((k) => opts[k] || resolvedOptImages[k])
         .map(
           (k) => `
             <label style="display:flex;align-items:flex-start;gap:8px;padding:10px;border:1px solid ${arr.includes(k) ? "#0F172A" : "#E2E8F0"};border-radius:8px;margin-bottom:8px;cursor:pointer;background:${arr.includes(k) ? "#F8FAFC" : "#FFFFFF"};font-size:0.86rem;">
                 <input type="checkbox" value="${k}" ${arr.includes(k) ? "checked" : ""} onchange="saveMcmaAns('${q.id}')" style="margin-top:3px;">
                 <div style="flex:1;">
                     <div><strong>${k}.</strong> ${opts[k] || ""}</div>
-                    ${optImages[k] ? `<img src="${optImages[k]}" alt="Opsi ${k}" style="max-width:100%;max-height:150px;margin-top:6px;border-radius:4px;">` : ""}
+                    ${resolvedOptImages[k] ? `<img src="${resolvedOptImages[k]}" alt="Opsi ${k}" style="max-width:100%;max-height:150px;margin-top:6px;border-radius:4px;border:1px solid #E2E8F0;display:block;">` : ""}
                 </div>
             </label>
         `,
@@ -322,7 +354,6 @@ async function initSimulasi() {
     return;
   }
 
-  // Pulihkan jawaban sementara jika halaman sempat ter-refresh
   try {
     const savedAnsRaw = localStorage.getItem(getAnswersStorageKey());
     if (savedAnsRaw) userAnswers = JSON.parse(savedAnsRaw);
@@ -356,7 +387,7 @@ async function initSimulasi() {
     `${pkgInfo.nama_mapel} • ${questions.length} Soal`;
 
   startTimer(pkgInfo.durasi_menit);
-  renderCurrentQuestion();
+  await renderCurrentQuestion();
 }
 
 document.addEventListener("DOMContentLoaded", () => {

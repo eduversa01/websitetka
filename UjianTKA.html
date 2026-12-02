@@ -419,6 +419,7 @@
       let raguSet = new Set();
       let examSubmitted = false;
       let timerInterval = null;
+      const signedImageCache = {};
 
       function applyMathNotation(element) {
         if (!element || typeof renderMathInElement !== "function") return;
@@ -431,6 +432,31 @@
           ],
           throwOnError: false,
         });
+      }
+
+      // Konversi URL/Path Gambar Bucket Private (eduversa_media) menjadi Signed URL (dengan cache)
+      async function resolveMediaImageUrl(rawUrl) {
+        if (!rawUrl) return null;
+        if (signedImageCache[rawUrl]) return signedImageCache[rawUrl];
+
+        let storagePath = null;
+        if (rawUrl.includes("/eduversa_media/")) {
+          const parts = rawUrl.split("/eduversa_media/");
+          storagePath = decodeURIComponent(parts[1].split("?")[0]);
+        } else if (!/^https?:\/\//i.test(rawUrl)) {
+          storagePath = rawUrl;
+        }
+
+        if (storagePath) {
+          const { data, error } = await supabaseClient.storage
+            .from("eduversa_media")
+            .createSignedUrl(storagePath, 7200);
+          if (!error && data?.signedUrl) {
+            signedImageCache[rawUrl] = data.signedUrl;
+            return data.signedUrl;
+          }
+        }
+        return rawUrl;
       }
 
       // Kunci tombol Back browser selama ujian berlangsung
@@ -522,7 +548,7 @@
         renderNavGrid();
       };
 
-      function renderCurrentQuestion() {
+      async function renderCurrentQuestion() {
         const q = questions[currentIdx];
         if (!q) return;
 
@@ -553,17 +579,28 @@
         }
 
         const opts = q.options_data || {};
-        const qImgHTML = opts.question_image
-          ? `<div style="margin-bottom:12px;"><img src="${opts.question_image}" alt="Gambar Soal" style="max-width:100%;max-height:240px;border-radius:6px;border:1px solid #CBD5E1;"></div>`
+        const resolvedQImg = opts.question_image
+          ? await resolveMediaImageUrl(opts.question_image)
+          : null;
+
+        const qImgHTML = resolvedQImg
+          ? `<div style="margin-bottom:12px;"><img src="${resolvedQImg}" alt="Gambar Soal" style="max-width:100%;max-height:240px;border-radius:6px;border:1px solid #CBD5E1;display:block;"></div>`
           : "";
+
+        const rawOptImages = opts.images || {};
+        const resolvedOptImages = {};
+        for (const k of ["A", "B", "C", "D"]) {
+          if (rawOptImages[k]) {
+            resolvedOptImages[k] = await resolveMediaImageUrl(rawOptImages[k]);
+          }
+        }
 
         const saved = userAnswers[q.id];
         let optionsHTML = "";
 
         if (q.tipe_soal === "single_choice") {
-          const optImages = opts.images || {};
           const keys = ["A", "B", "C", "D"].filter(
-            (k) => opts[k] || optImages[k],
+            (k) => opts[k] || resolvedOptImages[k],
           );
           optionsHTML = keys
             .map(
@@ -572,7 +609,7 @@
                 <input type="radio" name="opt_${q.id}" ${saved === k ? "checked" : ""} style="margin-top:3px;">
                 <div style="flex:1;">
                   <div><strong>${k}.</strong> ${opts[k] || ""}</div>
-                  ${optImages[k] ? `<img src="${optImages[k]}" alt="Opsi ${k}" style="max-width:100%;max-height:150px;margin-top:6px;border-radius:4px;">` : ""}
+                  ${resolvedOptImages[k] ? `<img src="${resolvedOptImages[k]}" alt="Opsi ${k}" style="max-width:100%;max-height:150px;margin-top:6px;border-radius:4px;border:1px solid #E2E8F0;display:block;">` : ""}
                 </div>
               </label>
             `,
@@ -580,9 +617,8 @@
             .join("");
         } else if (q.tipe_soal === "mcma") {
           const arrSaved = Array.isArray(saved) ? saved : [];
-          const optImages = opts.images || {};
           const keys = ["A", "B", "C", "D"].filter(
-            (k) => opts[k] || optImages[k],
+            (k) => opts[k] || resolvedOptImages[k],
           );
           optionsHTML =
             `<div style="font-size:0.74rem;color:#334155;font-weight:600;margin-bottom:8px;">Pilih lebih dari satu jawaban benar (MCMA):</div>` +
@@ -594,7 +630,7 @@
                     <input type="checkbox" ${isChk ? "checked" : ""} style="margin-top:3px;">
                     <div style="flex:1;">
                       <div><strong>${k}.</strong> ${opts[k] || ""}</div>
-                      ${optImages[k] ? `<img src="${optImages[k]}" alt="Opsi ${k}" style="max-width:100%;max-height:150px;margin-top:6px;border-radius:4px;">` : ""}
+                      ${resolvedOptImages[k] ? `<img src="${resolvedOptImages[k]}" alt="Opsi ${k}" style="max-width:100%;max-height:150px;margin-top:6px;border-radius:4px;border:1px solid #E2E8F0;display:block;">` : ""}
                     </div>
                   </label>
                 `;
@@ -762,7 +798,7 @@
           p_package_id: pkgId,
         });
 
-        if (error || !data || data.status !== "success") {
+        if (error || !data || !data.valid) {
           alert(data?.message || "Gagal memulai simulasi ujian.");
           window.location.href = "BerandaEdu.html";
           return;
@@ -778,7 +814,7 @@
 
         document.getElementById("examPkgTitle").textContent = data.package_name;
         renderNavGrid();
-        renderCurrentQuestion();
+        await renderCurrentQuestion();
         startServerCountdown();
       }
 
