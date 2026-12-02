@@ -33,6 +33,29 @@ function applyMathNotation(element) {
   });
 }
 
+// Helper Konversi URL/Path Gambar Bucket Private (eduversa_media) menjadi Signed URL
+async function resolveMediaImageUrl(rawUrl) {
+  if (!rawUrl) return null;
+  let storagePath = null;
+
+  if (rawUrl.includes("/eduversa_media/")) {
+    const parts = rawUrl.split("/eduversa_media/");
+    storagePath = decodeURIComponent(parts[1].split("?")[0]);
+  } else if (!/^https?:\/\//i.test(rawUrl)) {
+    storagePath = rawUrl;
+  }
+
+  if (storagePath) {
+    const { data, error } = await supabaseClient.storage
+      .from("eduversa_media")
+      .createSignedUrl(storagePath, 1800);
+    if (!error && data?.signedUrl) {
+      return data.signedUrl;
+    }
+  }
+  return rawUrl;
+}
+
 // Hentikan Audio, Video & HTML Frame Secara Paksa Saat Modal Ditutup
 function stopAllModalMedia() {
   const videoFrame = document.getElementById("modalVideoFrame");
@@ -204,7 +227,7 @@ function renderSubjectAnalytics() {
       maintainAspectRatio: false,
       plugins: { legend: { display: false } },
       scales: {
-        y: { min: 0, max: 100, ticks: { font: { size: 10 } } },
+        y: { min: 0, max: 100, ticks: { stepSize: 25, font: { size: 10 } } },
         x: { ticks: { font: { size: 10 } } },
       },
     },
@@ -251,7 +274,7 @@ function renderSubjectAnalytics() {
       maintainAspectRatio: false,
       plugins: { legend: { display: false } },
       scales: {
-        y: { min: 0, max: 100, ticks: { font: { size: 10 } } },
+        y: { min: 0, max: 100, ticks: { stepSize: 25, font: { size: 10 } } },
         x: { ticks: { font: { size: 10 } } },
       },
     },
@@ -281,23 +304,48 @@ function renderIndividualMaterialChart(mat) {
           data: scores,
           borderColor: mat.is_completed ? "#059669" : "#0F172A",
           backgroundColor: mat.is_completed
-            ? "rgba(5, 150, 105, 0.1)"
+            ? "rgba(5, 150, 105, 0.12)"
             : "rgba(15, 23, 42, 0.08)",
-          borderWidth: 2,
+          borderWidth: 2.5,
           tension: 0.25,
           fill: true,
           pointBackgroundColor: mat.is_completed ? "#059669" : "#0F172A",
-          pointRadius: 4,
+          pointRadius: 5,
+          pointHoverRadius: 7,
         },
       ],
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
+      layout: {
+        padding: { top: 10, right: 12, left: 4, bottom: 2 },
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          titleFont: { size: 12 },
+          bodyFont: { size: 12 },
+        },
+      },
       scales: {
-        y: { min: 0, max: 100, ticks: { font: { size: 10 } } },
-        x: { ticks: { font: { size: 10 } } },
+        y: {
+          min: 0,
+          max: 100,
+          ticks: {
+            stepSize: 25,
+            font: { size: 11, weight: "600" },
+            color: "#475569",
+          },
+          grid: { color: "#E2E8F0" },
+        },
+        x: {
+          ticks: {
+            font: { size: 11, weight: "600" },
+            color: "#475569",
+          },
+          grid: { display: false },
+        },
       },
     },
   });
@@ -382,15 +430,15 @@ function renderMaterials() {
         ${mediaBadges ? `<div style="font-size:0.71rem;color:#475569;margin-top:8px;">Media: ${mediaBadges}</div>` : ""}
       </div>
 
-      <div style="display:${isExpanded ? "block" : "none"};margin-top:12px;padding-top:12px;border-top:1px solid #E2E8F0;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-          <span style="font-size:0.73rem;font-weight:700;color:#0F172A;">Grafik Percobaan Bab Ini (${attemptCount}x)</span>
-          <span style="font-size:0.69rem;color:#64748B;">Target Tuntas: 100</span>
+      <div style="display:${isExpanded ? "block" : "none"};margin-top:14px;padding-top:14px;border-top:1px solid #E2E8F0;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span style="font-size:0.76rem;font-weight:700;color:#0F172A;">Grafik Percobaan Bab Ini (${attemptCount}x)</span>
+          <span style="font-size:0.72rem;font-weight:600;color:#64748B;">Target Tuntas: 100</span>
         </div>
-        <div style="height:120px;width:100%;background:#F8FAFC;border-radius:6px;padding:6px;">
+        <div style="height:200px;width:100%;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:10px;">
           <canvas id="matChart_${mat.id}"></canvas>
         </div>
-        <button type="button" class="btn-open-modul btn ${mat.is_locked ? "btn-outline" : "btn-primary"} btn-sm" style="margin-top:10px;background:${mat.is_locked ? "#FFFFFF" : "#0F172A"};">
+        <button type="button" class="btn-open-modul btn ${mat.is_locked ? "btn-outline" : "btn-primary"} btn-sm" style="margin-top:12px;background:${mat.is_locked ? "#FFFFFF" : "#0F172A"};">
           ${mat.is_locked ? "Terkunci - Khusus Paket " + mat.min_tier.toUpperCase() : "Mulai Belajar & Kerjakan Evaluasi"}
         </button>
       </div>
@@ -421,42 +469,54 @@ function renderMaterials() {
   applyMathNotation(listContainer);
 }
 
-function renderSingleQuestionHTML(q, numberLabel) {
+async function renderSingleQuestionHTML(q, numberLabel) {
   let inputHTML = "";
   const opts = q.options_data || {};
-  const qImg = opts.question_image
-    ? `<div style="margin:8px 0;"><img src="${opts.question_image}" alt="Gambar Soal" style="max-width:100%;max-height:220px;border-radius:6px;border:1px solid #CBD5E1;"></div>`
+
+  // Konversi gambar pertanyaan dan gambar opsi dari private bucket menjadi Signed URL
+  const resolvedQImg = opts.question_image
+    ? await resolveMediaImageUrl(opts.question_image)
+    : null;
+
+  const qImg = resolvedQImg
+    ? `<div style="margin:8px 0;"><img src="${resolvedQImg}" alt="Gambar Soal" style="max-width:100%;max-height:240px;border-radius:6px;border:1px solid #CBD5E1;display:block;"></div>`
     : "";
 
+  const rawOptImages = opts.images || {};
+  const resolvedOptImages = {};
+  for (const key of ["A", "B", "C", "D"]) {
+    if (rawOptImages[key]) {
+      resolvedOptImages[key] = await resolveMediaImageUrl(rawOptImages[key]);
+    }
+  }
+
   if (q.tipe_soal === "single_choice") {
-    const optImages = opts.images || {};
     inputHTML = ["A", "B", "C", "D"]
-      .filter((k) => opts[k] || optImages[k])
+      .filter((k) => opts[k] || resolvedOptImages[k])
       .map(
         (key) => `
           <label style="display:flex;align-items:flex-start;gap:8px;font-size:0.84rem;margin-bottom:8px;cursor:pointer;background:#FFFFFF;padding:8px;border-radius:6px;border:1px solid #E2E8F0;">
             <input type="radio" name="q_${q.id}" value="${key}" style="margin-top:3px;">
             <div style="flex:1;">
               <div><strong>${key}.</strong> ${opts[key] || ""}</div>
-              ${optImages[key] ? `<img src="${optImages[key]}" alt="Opsi ${key}" style="max-width:100%;max-height:140px;margin-top:6px;border-radius:4px;">` : ""}
+              ${resolvedOptImages[key] ? `<img src="${resolvedOptImages[key]}" alt="Opsi ${key}" style="max-width:100%;max-height:150px;margin-top:6px;border-radius:4px;border:1px solid #E2E8F0;display:block;">` : ""}
             </div>
           </label>
         `,
       )
       .join("");
   } else if (q.tipe_soal === "mcma") {
-    const optImages = opts.images || {};
     inputHTML =
       `<div style="font-size:0.73rem;color:#334155;font-weight:600;margin-bottom:6px;">Pilih lebih dari satu jawaban benar:</div>` +
       ["A", "B", "C", "D"]
-        .filter((k) => opts[k] || optImages[k])
+        .filter((k) => opts[k] || resolvedOptImages[k])
         .map(
           (key) => `
             <label style="display:flex;align-items:flex-start;gap:8px;font-size:0.84rem;margin-bottom:8px;cursor:pointer;background:#FFFFFF;padding:8px;border-radius:6px;border:1px solid #E2E8F0;">
               <input type="checkbox" name="q_${q.id}" value="${key}" style="margin-top:3px;">
               <div style="flex:1;">
                 <div><strong>${key}.</strong> ${opts[key] || ""}</div>
-                ${optImages[key] ? `<img src="${optImages[key]}" alt="Opsi ${key}" style="max-width:100%;max-height:140px;margin-top:6px;border-radius:4px;">` : ""}
+                ${resolvedOptImages[key] ? `<img src="${resolvedOptImages[key]}" alt="Opsi ${key}" style="max-width:100%;max-height:150px;margin-top:6px;border-radius:4px;border:1px solid #E2E8F0;display:block;">` : ""}
               </div>
             </label>
           `,
@@ -591,11 +651,14 @@ async function openMaterialModal(mat) {
     quizContainer.innerHTML =
       '<p style="font-size:0.82rem;color:#64748B;">Klik tombol di bawah untuk menyelesaikan evaluasi materi ini.</p>';
   } else {
+    quizContainer.innerHTML =
+      '<p style="font-size:0.82rem;color:#64748B;">Memuat soal & gambar evaluasi...</p>';
+
     let html = "";
     let nomor = 1;
     const renderedGroups = new Set();
 
-    mat.quizzes.forEach((q) => {
+    for (const q of mat.quizzes) {
       if (q.group_id && !renderedGroups.has(q.group_id)) {
         renderedGroups.add(q.group_id);
         const grp = (mat.question_groups || []).find(
@@ -610,8 +673,8 @@ async function openMaterialModal(mat) {
           `;
         }
       }
-      html += renderSingleQuestionHTML(q, nomor++);
-    });
+      html += await renderSingleQuestionHTML(q, nomor++);
+    }
     quizContainer.innerHTML = html;
   }
 
