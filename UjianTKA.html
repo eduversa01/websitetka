@@ -798,16 +798,24 @@
           p_package_id: pkgId,
         });
 
-        if (error || !data || !data.valid) {
-          alert(data?.message || "Gagal memulai simulasi ujian.");
+        if (error || !data || data.status !== "success") {
+          alert(
+            data?.message || error?.message || "Gagal memulai simulasi ujian.",
+          );
           window.location.href = "BerandaEdu.html";
           return;
         }
 
         sessionId = data.session_id;
         endsAt = new Date(data.ends_at).getTime();
-        questions = data.questions;
-        groups = data.groups;
+        questions = data.questions || [];
+        groups = data.groups || [];
+
+        if (questions.length === 0) {
+          alert("Paket simulasi ini belum memiliki butir soal.");
+          window.location.href = "BerandaEdu.html";
+          return;
+        }
 
         const savedTemp = localStorage.getItem(`cat_ans_${sessionId}`);
         if (savedTemp) userAnswers = JSON.parse(savedTemp);
