@@ -155,7 +155,71 @@ function getStudentExpiryInfo(u) {
   };
 }
 
-// 1. MANAJEMEN SISWA (STATUS AKTIF, ONLINE, EXPIRING SOON & PERPANJANG 1-KLIK)
+function buildStudentCardHtml(u) {
+  const cardBg = !u.isActive
+    ? "#FEF2F2"
+    : u.expiry.isExpiringSoon
+      ? "#FFFBEB"
+      : "#FFFFFF";
+  const borderColor = !u.isActive
+    ? "#FECACA"
+    : u.expiry.isExpiringSoon
+      ? "#FDE68A"
+      : "#E2E8F0";
+  const activeBadge = u.isActive
+    ? `<span style="background:#DCFCE7;color:#166534;font-size:0.65rem;font-weight:700;padding:2px 6px;border-radius:4px;">AKTIF</span>`
+    : `<span style="background:#FEE2E2;color:#991B1B;font-size:0.65rem;font-weight:700;padding:2px 6px;border-radius:4px;">NONAKTIF</span>`;
+
+  const toggleStyle = u.isActive
+    ? "border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;"
+    : "border:1px solid #A7F3D0;background:#ECFDF5;color:#059669;";
+  const toggleLabel = u.isActive ? "Nonaktifkan" : "Aktifkan";
+
+  return `
+    <div class="tryout-item" style="flex-direction:column;align-items:stretch;gap:8px;border:1px solid ${borderColor};background:${cardBg};border-radius:8px;padding:11px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+        <div>
+          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+            <strong style="font-size:0.88rem;color:#0F172A;">${u.nama_siswa || u.username}</strong>
+            ${activeBadge}
+            <span class="badge badge-${u.tier}">${u.jenjang} • ${u.tier.toUpperCase()}</span>
+          </div>
+          <div style="font-size:0.73rem;color:#475569;margin-top:3px;">User: <strong>${u.username}</strong> | PIN Ortu: <strong>${u.parent_pin || "-"}</strong></div>
+          <div style="font-size:0.71rem;color:#64748B;margin-top:2px;">
+            Paket s.d.: <strong>${u.expiry.text}</strong>${u.expiry.badgeHtml}
+          </div>
+          <div style="display:inline-flex;align-items:center;gap:5px;margin-top:4px;font-size:0.71rem;font-weight:600;color:${u.presence.textColor};">
+            <span style="width:7px;height:7px;border-radius:50%;background:${u.presence.dotColor};display:inline-block;"></span>
+            ${u.presence.label}
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;border-top:1px solid #F1F5F9;padding-top:8px;">
+        <button type="button" onclick="extendStudentExpiry('${u.id}', '${u.username}', 30)"
+          style="padding:5px 8px;border-radius:6px;border:1px solid #BFDBFE;background:#EFF6FF;color:#1D4ED8;font-size:0.71rem;font-weight:700;cursor:pointer;">
+          +30 Hr
+        </button>
+        <button type="button" onclick="extendStudentExpiry('${u.id}', '${u.username}', 90)"
+          style="padding:5px 8px;border-radius:6px;border:1px solid #BFDBFE;background:#EFF6FF;color:#1D4ED8;font-size:0.71rem;font-weight:700;cursor:pointer;">
+          +90 Hr
+        </button>
+        <button type="button" onclick="toggleStudentActive('${u.id}', ${!u.isActive})"
+          style="padding:5px 8px;border-radius:6px;${toggleStyle}font-size:0.71rem;font-weight:700;cursor:pointer;">
+          ${toggleLabel}
+        </button>
+        <button type="button" onclick="toggleReset('${u.id}', ${!u.allow_device_reset})" 
+          style="flex:1;padding:5px 7px;border-radius:6px;border:1px solid ${u.allow_device_reset ? "#A7F3D0" : "#CBD5E1"};font-size:0.71rem;font-weight:600;cursor:pointer;
+          background:${u.allow_device_reset ? "#ECFDF5" : "#F8FAFC"};color:${u.allow_device_reset ? "#059669" : "#334155"};">
+          ${u.allow_device_reset ? "Izin HP Aktif" : "Ganti HP"}
+        </button>
+        <button type="button" onclick="editStudent('${u.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #CBD5E1;background:white;color:#0F172A;font-size:0.71rem;font-weight:600;cursor:pointer;">Edit</button>
+        <button type="button" onclick="deleteStudent('${u.id}', '${u.username}')" style="padding:5px 9px;border-radius:6px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.71rem;font-weight:600;cursor:pointer;">Hapus</button>
+      </div>
+    </div>
+  `;
+}
+
+// 1. MANAJEMEN SISWA (PENGELOMPOKAN PER JENJANG SD/SMP & PAKET FREE/BASIC/PREMIUM)
 function renderAdminStudents() {
   const list = document.getElementById("listStudentsAdmin");
   const users = adminData.users || [];
@@ -163,6 +227,10 @@ function renderAdminStudents() {
   const keyword = (
     document.getElementById("searchStudentInput")?.value || ""
   ).toLowerCase();
+  const jenjangFilter =
+    document.getElementById("filterStudentJenjang")?.value || "ALL";
+  const tierFilter =
+    document.getElementById("filterStudentTier")?.value || "ALL";
   const statusFilter =
     document.getElementById("filterStudentStatus")?.value || "ALL";
 
@@ -194,8 +262,15 @@ function renderAdminStudents() {
     const matchText =
       (u.username || "").toLowerCase().includes(keyword) ||
       (u.nama_siswa || "").toLowerCase().includes(keyword);
-
     if (!matchText) return false;
+
+    if (jenjangFilter !== "ALL" && u.jenjang !== jenjangFilter) return false;
+    if (
+      tierFilter !== "ALL" &&
+      (u.tier || "").toLowerCase() !== tierFilter.toLowerCase()
+    )
+      return false;
+
     if (statusFilter === "ONLINE") return u.presence.isOnline && u.isActive;
     if (statusFilter === "ACTIVE") return u.isActive && !u.expiry.isExpired;
     if (statusFilter === "EXPIRING")
@@ -211,71 +286,89 @@ function renderAdminStudents() {
     return;
   }
 
-  list.innerHTML = filtered
-    .map((u) => {
-      const cardBg = !u.isActive
-        ? "#FEF2F2"
-        : u.expiry.isExpiringSoon
-          ? "#FFFBEB"
-          : "#FFFFFF";
-      const borderColor = !u.isActive
-        ? "#FECACA"
-        : u.expiry.isExpiringSoon
-          ? "#FDE68A"
-          : "#E2E8F0";
-      const activeBadge = u.isActive
-        ? `<span style="background:#DCFCE7;color:#166534;font-size:0.65rem;font-weight:700;padding:2px 6px;border-radius:4px;">AKTIF</span>`
-        : `<span style="background:#FEE2E2;color:#991B1B;font-size:0.65rem;font-weight:700;padding:2px 6px;border-radius:4px;">NONAKTIF</span>`;
+  // Kelompokkan berdasarkan Jenjang (SD, SMP) lalu Paket (PREMIUM, BASIC, FREE)
+  const jenjangOrder = ["SD", "SMP"];
+  const tierOrder = [
+    {
+      key: "premium",
+      label: "PREMIUM",
+      badgeStyle: "background:#EDE9FE;color:#5B21B6;border:1px solid #DDD6FE;",
+    },
+    {
+      key: "basic",
+      label: "BASIC",
+      badgeStyle: "background:#DBEAFE;color:#1E40AF;border:1px solid #BFDBFE;",
+    },
+    {
+      key: "free",
+      label: "FREE (TRIAL)",
+      badgeStyle: "background:#F1F5F9;color:#334155;border:1px solid #CBD5E1;",
+    },
+  ];
 
-      const toggleStyle = u.isActive
-        ? "border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;"
-        : "border:1px solid #A7F3D0;background:#ECFDF5;color:#059669;";
-      const toggleLabel = u.isActive ? "Nonaktifkan" : "Aktifkan";
+  const groupedSections = [];
 
-      return `
-        <div class="tryout-item" style="flex-direction:column;align-items:stretch;gap:8px;border:1px solid ${borderColor};background:${cardBg};border-radius:8px;padding:12px;">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-            <div>
-              <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
-                <strong style="font-size:0.9rem;color:#0F172A;">${u.nama_siswa || u.username}</strong>
-                ${activeBadge}
-                <span class="badge badge-${u.tier}">${u.jenjang} • ${u.tier.toUpperCase()}</span>
-              </div>
-              <div style="font-size:0.74rem;color:#475569;margin-top:3px;">User: <strong>${u.username}</strong> | PIN Ortu: <strong>${u.parent_pin || "-"}</strong></div>
-              <div style="font-size:0.71rem;color:#64748B;margin-top:2px;">
-                Paket s.d.: <strong>${u.expiry.text}</strong>${u.expiry.badgeHtml}
-              </div>
-              <div style="display:inline-flex;align-items:center;gap:5px;margin-top:5px;font-size:0.72rem;font-weight:600;color:${u.presence.textColor};">
-                <span style="width:7px;height:7px;border-radius:50%;background:${u.presence.dotColor};display:inline-block;"></span>
-                ${u.presence.label}
-              </div>
+  jenjangOrder.forEach((jenjang) => {
+    const jenjangUsers = filtered.filter((u) => u.jenjang === jenjang);
+    if (jenjangUsers.length === 0) return;
+
+    const tierGroupsHtml = tierOrder
+      .map((t) => {
+        const tierUsers = jenjangUsers.filter(
+          (u) => (u.tier || "free").toLowerCase() === t.key,
+        );
+        if (tierUsers.length === 0) return "";
+
+        return `
+          <details open style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;padding:8px 10px;">
+            <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;">
+              <span style="${t.badgeStyle}font-size:0.7rem;font-weight:700;padding:2px 8px;border-radius:5px;">
+                Paket ${t.label}
+              </span>
+              <span style="font-size:0.72rem;font-weight:700;color:#475569;">
+                ${tierUsers.length} Siswa
+              </span>
+            </summary>
+            <div style="margin-top:8px;display:flex;flex-direction:column;gap:7px;">
+              ${tierUsers.map(buildStudentCardHtml).join("")}
             </div>
+          </details>
+        `;
+      })
+      .filter(Boolean)
+      .join("");
+
+    groupedSections.push(`
+      <details open style="background:#F8FAFC;border:1px solid #CBD5E1;border-radius:10px;padding:10px 12px;">
+        <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span style="background:#0F172A;color:#FFFFFF;font-size:0.72rem;font-weight:800;padding:3px 8px;border-radius:5px;">
+              JENJANG ${jenjang}
+            </span>
+            <span style="font-size:0.76rem;color:#475569;font-weight:600;">
+              (${jenjangUsers.filter((x) => (x.tier || "").toLowerCase() === "premium").length} Premium •
+              ${jenjangUsers.filter((x) => (x.tier || "").toLowerCase() === "basic").length} Basic •
+              ${jenjangUsers.filter((x) => (x.tier || "").toLowerCase() === "free").length} Free)
+            </span>
           </div>
-          <div style="display:flex;gap:5px;flex-wrap:wrap;border-top:1px solid #F1F5F9;padding-top:8px;">
-            <button type="button" onclick="extendStudentExpiry('${u.id}', '${u.username}', 30)"
-              style="padding:5px 8px;border-radius:6px;border:1px solid #BFDBFE;background:#EFF6FF;color:#1D4ED8;font-size:0.72rem;font-weight:700;cursor:pointer;">
-              +30 Hr
-            </button>
-            <button type="button" onclick="extendStudentExpiry('${u.id}', '${u.username}', 90)"
-              style="padding:5px 8px;border-radius:6px;border:1px solid #BFDBFE;background:#EFF6FF;color:#1D4ED8;font-size:0.72rem;font-weight:700;cursor:pointer;">
-              +90 Hr
-            </button>
-            <button type="button" onclick="toggleStudentActive('${u.id}', ${!u.isActive})"
-              style="padding:5px 8px;border-radius:6px;${toggleStyle}font-size:0.72rem;font-weight:700;cursor:pointer;">
-              ${toggleLabel}
-            </button>
-            <button type="button" onclick="toggleReset('${u.id}', ${!u.allow_device_reset})" 
-              style="flex:1;padding:5px 7px;border-radius:6px;border:1px solid ${u.allow_device_reset ? "#A7F3D0" : "#CBD5E1"};font-size:0.72rem;font-weight:600;cursor:pointer;
-              background:${u.allow_device_reset ? "#ECFDF5" : "#F8FAFC"};color:${u.allow_device_reset ? "#059669" : "#334155"};">
-              ${u.allow_device_reset ? "Izin HP Aktif" : "Ganti HP"}
-            </button>
-            <button type="button" onclick="editStudent('${u.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #CBD5E1;background:white;color:#0F172A;font-size:0.72rem;font-weight:600;cursor:pointer;">Edit</button>
-            <button type="button" onclick="deleteStudent('${u.id}', '${u.username}')" style="padding:5px 9px;border-radius:6px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.72rem;font-weight:600;cursor:pointer;">Hapus</button>
-          </div>
+          <span style="background:#E2E8F0;color:#0F172A;font-size:0.71rem;font-weight:700;padding:2px 8px;border-radius:999px;">
+            ${jenjangUsers.length} Total
+          </span>
+        </summary>
+        <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
+          ${tierGroupsHtml}
         </div>
-      `;
-    })
-    .join("");
+      </details>
+    `);
+  });
+
+  // Tangkap jika ada jenjang lain di luar SD/SMP
+  const otherUsers = filtered.filter((u) => !jenjangOrder.includes(u.jenjang));
+  if (otherUsers.length > 0) {
+    groupedSections.push(otherUsers.map(buildStudentCardHtml).join(""));
+  }
+
+  list.innerHTML = groupedSections.join("");
 }
 
 window.extendStudentExpiry = async (studentId, username, days) => {
@@ -341,7 +434,9 @@ window.editStudent = (id) => {
   document.getElementById("stuParentPin").value = u.parent_pin || "";
   document.getElementById("stuJenjang").value = u.jenjang;
   document.getElementById("stuTier").value = u.tier;
-  document.getElementById("stuDays").value = 0;
+  document.getElementById("stuDays").value = "";
+  document.getElementById("stuDaysLabel").textContent =
+    "Atur Ulang Hari (Kosong=Tetap)";
   document.getElementById("stuIsActive").value =
     u.is_active === false ? "false" : "true";
 
@@ -358,6 +453,7 @@ function resetStudentForm() {
   document.getElementById("stuPassword").required = true;
   document.getElementById("stuPassword").placeholder = "Min. 6 karakter";
   document.getElementById("stuDays").value = 90;
+  document.getElementById("stuDaysLabel").textContent = "Masa Aktif (Hari)";
   document.getElementById("stuIsActive").value = "true";
   document.getElementById("formStudentTitle").textContent =
     "Daftarkan Siswa Baru";
@@ -674,7 +770,6 @@ window.editQuiz = (id) => {
   document.getElementById("quizMaterialId").value = q.material_id;
   document.getElementById("quizQuestion").value = q.pertanyaan || "";
 
-  // Atur Struktur (Tunggal / Grup)
   if (q.group_id) {
     document.getElementById("quizStructure").value = "group";
     document.getElementById("groupStimulusBox").style.display = "block";
@@ -685,7 +780,6 @@ window.editQuiz = (id) => {
     document.getElementById("groupStimulusBox").style.display = "none";
   }
 
-  // Simpan referensi gambar lama
   const opts = q.options_data || {};
   document.getElementById("quizExistingQuestionImg").value =
     opts.question_image || "";
@@ -703,7 +797,6 @@ window.editQuiz = (id) => {
     ? "Gambar opsi tersimpan (pilih file baru pada opsi tertentu jika ingin mengganti)"
     : "";
 
-  // Atur Tipe & Opsi
   const qType = q.tipe_soal || "single_choice";
   const typeSelect = document.getElementById("quizType");
   typeSelect.value = qType;
@@ -778,7 +871,7 @@ function resetQuizFormUI() {
   document.getElementById("tplOptionsCategory").style.display = "none";
 }
 
-// 5. MANAJEMEN BANK SIMULASI TKA (DENGAN FITUR EDIT SOAL SIMULASI)
+// 5. MANAJEMEN BANK SIMULASI TKA (DIKELOMPOKKAN PER BANK SIMULASI + JUMLAH SOAL)
 function updateTryoutMaterialOptions() {
   const pkgId = document.getElementById("tqPackageId").value;
   const matSelect = document.getElementById("tqMaterialId");
@@ -810,7 +903,10 @@ function renderAdminTryouts() {
     .join("");
 
   const tqPkgSelect = document.getElementById("tqPackageId");
+  const prevSelectedPkg = tqPkgSelect.value;
   const pkgs = adminData.tryout_packages || [];
+  const tqs = adminData.tryout_questions || [];
+
   tqPkgSelect.innerHTML =
     pkgs.length > 0
       ? pkgs
@@ -821,6 +917,10 @@ function renderAdminTryouts() {
           .join("")
       : '<option value="">-- Buat Bank Simulasi dulu di Form 1 --</option>';
 
+  if (prevSelectedPkg && pkgs.some((p) => p.id === prevSelectedPkg)) {
+    tqPkgSelect.value = prevSelectedPkg;
+  }
+
   updateTryoutMaterialOptions();
 
   const tqGrpSelect = document.getElementById("tqExistingGroup");
@@ -830,21 +930,42 @@ function renderAdminTryouts() {
       .map((g) => `<option value="${g.id}">Grup: ${g.judul_stimulus}</option>`)
       .join("");
 
+  // Update Filter Dropdown Bank Simulasi
+  const filterPkgSelect = document.getElementById("filterTryoutPackage");
+  const prevFilterPkg = filterPkgSelect ? filterPkgSelect.value : "ALL";
+  if (filterPkgSelect) {
+    filterPkgSelect.innerHTML =
+      '<option value="ALL">Semua Bank Simulasi</option>' +
+      pkgs
+        .map((p) => {
+          const count = tqs.filter((q) => q.package_id === p.id).length;
+          return `<option value="${p.id}">[${p.jenjang}] ${p.nama_paket} (${count} Soal)</option>`;
+        })
+        .join("");
+    if (prevFilterPkg === "ALL" || pkgs.some((p) => p.id === prevFilterPkg)) {
+      filterPkgSelect.value = prevFilterPkg;
+    }
+  }
+
+  // Ringkasan Daftar Paket Bank Simulasi (Form 1)
   const listPkgs = document.getElementById("listTryoutPackagesAdmin");
   listPkgs.innerHTML =
     pkgs.length > 0
       ? pkgs
           .map((p) => {
             const sub = adminData.subjects.find((s) => s.id === p.subject_id);
-            const jmlSoal = (adminData.tryout_questions || []).filter(
-              (q) => q.package_id === p.id,
-            ).length;
+            const jmlSoal = tqs.filter((q) => q.package_id === p.id).length;
+            const countBadge =
+              jmlSoal > 0
+                ? `<span style="background:#DCFCE7;color:#166534;font-size:0.68rem;font-weight:700;padding:2px 7px;border-radius:999px;margin-left:5px;">${jmlSoal} Soal</span>`
+                : `<span style="background:#FEF3C7;color:#92400E;font-size:0.68rem;font-weight:700;padding:2px 7px;border-radius:999px;margin-left:5px;">0 Soal</span>`;
             return `
               <div class="tryout-item" style="border:1px solid #E2E8F0;border-radius:8px;padding:12px;">
                 <div>
                   <span class="badge badge-${p.min_tier}">${p.jenjang} • ${p.min_tier.toUpperCase()} • ${p.durasi_menit} Menit</span>
+                  ${countBadge}
                   <div style="font-weight:700;font-size:0.88rem;color:#0F172A;margin-top:4px;">${p.nama_paket}</div>
-                  <div style="font-size:0.72rem;color:#64748B;margin-top:2px;">Mapel: ${sub ? sub.nama_mapel : "-"} • Total: ${jmlSoal} Soal</div>
+                  <div style="font-size:0.72rem;color:#64748B;margin-top:2px;">Mapel: ${sub ? sub.nama_mapel : "-"}</div>
                 </div>
                 <button type="button" onclick="deleteTryoutPkg('${p.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.73rem;font-weight:600;cursor:pointer;">Hapus</button>
               </div>
@@ -853,32 +974,117 @@ function renderAdminTryouts() {
           .join("")
       : '<p style="text-align:center;color:#64748B;font-size:0.84rem;">Belum ada bank simulasi TKA.</p>';
 
-  const tqs = adminData.tryout_questions || [];
-  document.getElementById("listTryoutQuestionsAdmin").innerHTML =
-    tqs.length > 0
-      ? tqs
-          .map((q) => {
-            const pkg = pkgs.find((p) => p.id === q.package_id);
-            const hasImg =
-              q.options_data &&
-              (q.options_data.question_image || q.options_data.images);
-            return `
-              <div class="tryout-item" style="border:1px solid #E2E8F0;border-radius:8px;padding:12px;">
-                <div style="flex:1;padding-right:8px;">
-                  <span class="badge badge-basic">${q.tipe_soal} • ${q.topik_materi} ${hasImg ? "• BERGAMBAR" : ""}</span>
-                  <div style="font-size:0.82rem;font-weight:600;color:#0F172A;margin-top:4px;">${q.pertanyaan}</div>
-                  <div style="font-size:0.72rem;color:#64748B;margin-top:2px;">Paket: ${pkg ? pkg.nama_paket : "-"}</div>
-                </div>
-                <div style="display:flex;gap:6px;flex-shrink:0;">
-                  <button type="button" onclick="editTryoutQ('${q.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #CBD5E1;background:white;color:#0F172A;font-size:0.73rem;font-weight:600;cursor:pointer;">Edit</button>
-                  <button type="button" onclick="deleteTryoutQ('${q.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.73rem;font-weight:600;cursor:pointer;">Hapus</button>
-                </div>
+  // Daftar Soal Simulasi Dikelompokkan per Bank Simulasi
+  const listTqContainer = document.getElementById("listTryoutQuestionsAdmin");
+  if (pkgs.length === 0 && tqs.length === 0) {
+    listTqContainer.innerHTML =
+      '<p style="text-align:center;color:#64748B;font-size:0.84rem;">Belum ada bank simulasi maupun soal simulasi.</p>';
+    return;
+  }
+
+  const selectedPkgFilter = filterPkgSelect ? filterPkgSelect.value : "ALL";
+  const keyword = (
+    document.getElementById("searchTryoutQInput")?.value || ""
+  ).toLowerCase();
+
+  const targetPkgs =
+    selectedPkgFilter === "ALL"
+      ? pkgs
+      : pkgs.filter((p) => p.id === selectedPkgFilter);
+
+  const groupedHtml = targetPkgs
+    .map((pkg) => {
+      const sub = adminData.subjects.find((s) => s.id === pkg.subject_id);
+      const pkgQuestions = tqs.filter((q) => {
+        if (q.package_id !== pkg.id) return false;
+        if (!keyword) return true;
+        return (
+          (q.pertanyaan || "").toLowerCase().includes(keyword) ||
+          (q.topik_materi || "").toLowerCase().includes(keyword)
+        );
+      });
+
+      if (keyword && pkgQuestions.length === 0) return "";
+
+      const countBadgeStyle =
+        pkgQuestions.length > 0
+          ? "background:#DCFCE7;color:#166534;border:1px solid #A7F3D0;"
+          : "background:#FEF3C7;color:#92400E;border:1px solid #FDE68A;";
+
+      const questionsHtml =
+        pkgQuestions.length > 0
+          ? pkgQuestions
+              .map((q, idx) => {
+                const hasImg =
+                  q.options_data &&
+                  (q.options_data.question_image || q.options_data.images);
+                return `
+                  <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:7px;padding:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                    <div style="flex:1;min-width:0;">
+                      <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                        <span style="font-size:0.7rem;font-weight:800;color:#0F172A;background:#F1F5F9;padding:1px 6px;border-radius:4px;">#${idx + 1}</span>
+                        <span class="badge badge-basic" style="font-size:0.65rem;">${q.tipe_soal} • ${q.topik_materi} ${hasImg ? "• BERGAMBAR" : ""}</span>
+                      </div>
+                      <div style="font-size:0.82rem;font-weight:600;color:#0F172A;margin-top:4px;line-height:1.4;">${q.pertanyaan}</div>
+                    </div>
+                    <div style="display:flex;gap:5px;flex-shrink:0;">
+                      <button type="button" onclick="editTryoutQ('${q.id}')" style="padding:4px 8px;border-radius:5px;border:1px solid #CBD5E1;background:white;color:#0F172A;font-size:0.71rem;font-weight:600;cursor:pointer;">Edit</button>
+                      <button type="button" onclick="deleteTryoutQ('${q.id}')" style="padding:4px 8px;border-radius:5px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.71rem;font-weight:600;cursor:pointer;">Hapus</button>
+                    </div>
+                  </div>
+                `;
+              })
+              .join("")
+          : `<div style="font-size:0.75rem;color:#64748B;text-align:center;padding:8px;background:#FFFFFF;border-radius:6px;border:1px dashed #CBD5E1;">Belum ada butir soal pada bank simulasi ini.</div>`;
+
+      return `
+        <details open style="background:#F8FAFC;border:1px solid #CBD5E1;border-radius:10px;padding:10px 12px;">
+          <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span style="font-size:0.66rem;font-weight:700;background:#0F172A;color:#FFFFFF;padding:2px 6px;border-radius:4px;">${pkg.jenjang}</span>
+                ${sub ? `<span style="font-size:0.66rem;font-weight:700;background:#E2E8F0;color:#334155;padding:2px 6px;border-radius:4px;">${sub.kode_mapel}</span>` : ""}
+                <strong style="font-size:0.85rem;color:#0F172A;">${pkg.nama_paket}</strong>
               </div>
-            `;
-          })
-          .join("")
-      : '<p style="text-align:center;color:#64748B;font-size:0.84rem;">Belum ada soal di bank simulasi.</p>';
+              <div style="font-size:0.7rem;color:#64748B;margin-top:2px;">Durasi: ${pkg.durasi_menit} Menit • Akses: ${pkg.min_tier.toUpperCase()}</div>
+            </div>
+            <span style="${countBadgeStyle}font-size:0.68rem;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;">
+              ${pkgQuestions.length} Soal
+            </span>
+          </summary>
+
+          <div style="margin-top:10px;padding-top:8px;border-top:1px solid #E2E8F0;display:flex;flex-direction:column;gap:6px;">
+            <div style="display:flex;justify-content:flex-end;margin-bottom:2px;">
+              <button
+                type="button"
+                onclick="selectPackageForNewTryoutQ('${pkg.id}')"
+                style="background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE;border-radius:5px;padding:4px 9px;font-size:0.71rem;font-weight:700;cursor:pointer;"
+              >
+                + Tambah Soal ke Bank Ini
+              </button>
+            </div>
+            ${questionsHtml}
+          </div>
+        </details>
+      `;
+    })
+    .filter(Boolean);
+
+  listTqContainer.innerHTML =
+    groupedHtml.length > 0
+      ? groupedHtml.join("")
+      : '<p style="text-align:center;color:#64748B;font-size:0.84rem;padding:12px;">Tidak ada soal simulasi yang cocok dengan pencarian.</p>';
 }
+
+window.selectPackageForNewTryoutQ = (packageId) => {
+  resetTryoutQuestionFormUI();
+  document.getElementById("tqPackageId").value = packageId;
+  updateTryoutMaterialOptions();
+  document
+    .getElementById("formTryoutQuestion")
+    .scrollIntoView({ behavior: "smooth" });
+  document.getElementById("tqPertanyaan").focus();
+};
 
 window.editTryoutQ = (id) => {
   const q = (adminData.tryout_questions || []).find((x) => x.id === id);
@@ -891,7 +1097,6 @@ window.editTryoutQ = (id) => {
     document.getElementById("tqMaterialId").value = q.material_id;
   }
 
-  // Struktur Grup / Tunggal
   if (q.group_id) {
     document.getElementById("tqStructure").value = "group";
     document.getElementById("tqStimulusBox").style.display = "block";
@@ -905,7 +1110,6 @@ window.editTryoutQ = (id) => {
   document.getElementById("tqPertanyaan").value = q.pertanyaan || "";
   document.getElementById("tqPembahasan").value = q.pembahasan || "";
 
-  // Simpan referensi gambar lama
   const opts = q.options_data || {};
   document.getElementById("tqExistingQuestionImg").value =
     opts.question_image || "";
@@ -923,7 +1127,6 @@ window.editTryoutQ = (id) => {
     ? "Gambar opsi tersimpan (pilih file baru pada opsi tertentu jika ingin mengganti)"
     : "";
 
-  // Tipe soal & opsi
   const qType = q.tipe_soal || "single_choice";
   const typeSelect = document.getElementById("tqType");
   typeSelect.value = qType;
@@ -985,7 +1188,11 @@ window.deleteTryoutQ = async (id) => {
 };
 
 function resetTryoutQuestionFormUI() {
+  const currentPkg = document.getElementById("tqPackageId").value;
   document.getElementById("formTryoutQuestion").reset();
+  if (currentPkg) {
+    document.getElementById("tqPackageId").value = currentPkg;
+  }
   document.getElementById("tqId").value = "";
   document.getElementById("tqExistingQuestionImg").value = "";
   document.getElementById("tqExistingOptImgs").value = "";
@@ -1016,6 +1223,12 @@ document.addEventListener("DOMContentLoaded", () => {
     .getElementById("searchStudentInput")
     .addEventListener("input", renderAdminStudents);
   document
+    .getElementById("filterStudentJenjang")
+    .addEventListener("change", renderAdminStudents);
+  document
+    .getElementById("filterStudentTier")
+    .addEventListener("change", renderAdminStudents);
+  document
     .getElementById("filterStudentStatus")
     .addEventListener("change", renderAdminStudents);
   document
@@ -1028,6 +1241,13 @@ document.addEventListener("DOMContentLoaded", () => {
   document
     .getElementById("searchQuizInput")
     .addEventListener("input", renderAdminQuizzes);
+
+  document
+    .getElementById("filterTryoutPackage")
+    .addEventListener("change", renderAdminTryouts);
+  document
+    .getElementById("searchTryoutQInput")
+    .addEventListener("input", renderAdminTryouts);
 
   const allTabs = [
     "tabSiswa",
@@ -1088,7 +1308,11 @@ document.addEventListener("DOMContentLoaded", () => {
       const existingId = document.getElementById("stuId").value || null;
       const desiredActive =
         document.getElementById("stuIsActive").value === "true";
+      const rawDaysInput = document.getElementById("stuDays").value.trim();
+      const parsedDays = rawDaysInput === "" ? 0 : parseInt(rawDaysInput, 10);
 
+      // Pada mode Edit: kirim 0 ke admin_upsert_student agar tidak menumpuk sisa hari lama,
+      // lalu jika admin mengisi angka > 0, atur ulang expired_at = NOW() + parsedDays via admin_set_student_expiry.
       const { data, error } = await supabaseClient.rpc("admin_upsert_student", {
         p_admin_user: adminUser,
         p_admin_token: adminToken,
@@ -1098,10 +1322,7 @@ document.addEventListener("DOMContentLoaded", () => {
         p_parent_pin: document.getElementById("stuParentPin").value,
         p_jenjang: document.getElementById("stuJenjang").value,
         p_tier: document.getElementById("stuTier").value,
-        p_tambah_hari: parseInt(
-          document.getElementById("stuDays").value || "0",
-          10,
-        ),
+        p_tambah_hari: existingId ? 0 : parsedDays,
       });
 
       if (error || (data && data.status === "error")) {
@@ -1109,6 +1330,15 @@ document.addEventListener("DOMContentLoaded", () => {
         btn.textContent = "Simpan Akun Siswa";
         alert("Gagal menyimpan siswa: " + (data?.message || error.message));
         return;
+      }
+
+      if (existingId && rawDaysInput !== "" && !Number.isNaN(parsedDays)) {
+        await supabaseClient.rpc("admin_set_student_expiry", {
+          p_username: adminUser,
+          p_token: adminToken,
+          p_student_id: existingId,
+          p_hari: parsedDays,
+        });
       }
 
       const targetStudentId = existingId || data?.student_id;
