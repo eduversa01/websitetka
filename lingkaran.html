@@ -1,0 +1,2604 @@
+<!doctype html>
+<html lang="id" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Geometri Lingkaran — Matematika SMP Kelas 9</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ["Inter", "sans-serif"],
+              display: ["Plus Jakarta Sans", "sans-serif"],
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      body {
+        background-color: #fafafa;
+        color: #1e293b;
+        -webkit-font-smoothing: antialiased;
+      }
+      .tab-active {
+        background-color: #0f172a;
+        color: #ffffff;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      }
+      .tab-inactive {
+        color: #64748b;
+        background-color: transparent;
+      }
+      .tab-inactive:hover {
+        color: #0f172a;
+        background-color: #f1f5f9;
+      }
+      .math-num {
+        font-variant-numeric: tabular-nums;
+      }
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+      .fade-in {
+        animation: fadeIn 0.25s ease-out forwards;
+      }
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      /* Custom Range Slider */
+      input[type="range"] {
+        -webkit-appearance: none;
+        appearance: none;
+        background: transparent;
+        cursor: pointer;
+      }
+      input[type="range"]::-webkit-slider-runnable-track {
+        background: #e2e8f0;
+        height: 6px;
+        border-radius: 999px;
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        margin-top: -5px;
+        background-color: #0284c7;
+        height: 16px;
+        width: 16px;
+        border-radius: 50%;
+        border: 2px solid #ffffff;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      }
+    </style>
+  </head>
+  <body
+    class="min-h-screen flex flex-col selection:bg-sky-100 selection:text-sky-900"
+  >
+    <!-- Header & Navigasi Minimalis -->
+    <header
+      class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80"
+    >
+      <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <div
+          class="flex flex-col lg:flex-row lg:items-center lg:justify-between py-3.5 gap-3"
+        >
+          <!-- Brand -->
+          <div class="flex items-center gap-3">
+            <div
+              class="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0 shadow-xs"
+            >
+              <svg
+                class="w-5 h-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+              >
+                <circle cx="12" cy="12" r="9"></circle>
+                <circle cx="12" cy="12" r="1.5" fill="currentColor"></circle>
+                <line x1="12" y1="12" x2="18.5" y2="6.5"></line>
+              </svg>
+            </div>
+            <div>
+              <span
+                class="text-[11px] font-semibold uppercase tracking-widest text-sky-600 block"
+                >Matematika SMP Kelas 9</span
+              >
+              <h1
+                class="font-display font-bold text-lg sm:text-xl text-slate-900 tracking-tight"
+              >
+                Geometri Lingkaran Lengkap
+              </h1>
+            </div>
+          </div>
+
+          <!-- Navigasi Tab 1 - 6 -->
+          <nav
+            aria-label="Navigasi Materi Lingkaran"
+            class="flex items-center gap-1 overflow-x-auto no-scrollbar py-1"
+          >
+            <button
+              onclick="switchTab('unsur')"
+              id="btn-unsur"
+              class="tab-btn tab-active px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-all cursor-pointer"
+            >
+              1. Unsur &amp; Keliling-Luas
+            </button>
+            <button
+              onclick="switchTab('sudut')"
+              id="btn-sudut"
+              class="tab-btn tab-inactive px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-all cursor-pointer"
+            >
+              2. Sudut Pusat &amp; Keliling
+            </button>
+            <button
+              onclick="switchTab('busur')"
+              id="btn-busur"
+              class="tab-btn tab-inactive px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-all cursor-pointer"
+            >
+              3. Busur, Juring &amp; Tembereng
+            </button>
+            <button
+              onclick="switchTab('singgung')"
+              id="btn-singgung"
+              class="tab-btn tab-inactive px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-all cursor-pointer"
+            >
+              4. Garis Singgung
+            </button>
+            <button
+              onclick="switchTab('simulator')"
+              id="btn-simulator"
+              class="tab-btn tab-inactive px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-all cursor-pointer"
+            >
+              5. Simulator Interaktif
+            </button>
+            <button
+              onclick="switchTab('kuis')"
+              id="btn-kuis"
+              class="tab-btn tab-inactive px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5"
+            >
+              <span>6. Latihan Soal</span>
+              <span
+                id="nav-score-badge"
+                class="hidden text-[10px] px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-700 font-bold"
+                >0/12</span
+              >
+            </button>
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
+      <!-- ========================================================= -->
+      <!-- TAB 1: UNSUR & KELILING-LUAS LINGKARAN                    -->
+      <!-- ========================================================= -->
+      <section id="tab-unsur" class="tab-content fade-in space-y-8">
+        <!-- Pengertian Dasar -->
+        <div class="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-8">
+          <div class="max-w-3xl space-y-3">
+            <span
+              class="inline-flex items-center px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 text-xs font-semibold"
+              >Bagian 01 • Konsep Fundamental</span
+            >
+            <h2
+              class="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight"
+            >
+              Pengertian &amp; 8 Unsur Utama Lingkaran
+            </h2>
+            <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+              <strong class="text-slate-900">Lingkaran</strong> adalah tempat
+              kedudukan titik-titik pada bidang datar yang berjarak sama
+              terhadap suatu titik tertentu. Titik tertentu tersebut disebut
+              <strong class="text-slate-900">titik pusat</strong>, dan jarak
+              yang sama tersebut disebut
+              <strong class="text-slate-900">jari-jari (<em>r</em>)</strong>.
+            </p>
+          </div>
+
+          <!-- Eksplorasi 8 Unsur Interaktif -->
+          <div class="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <!-- Diagram SVG Interaktif -->
+            <div
+              class="lg:col-span-6 bg-slate-50 border border-slate-200/60 rounded-2xl p-6 flex flex-col items-center justify-center"
+            >
+              <svg
+                id="svg-unsur"
+                viewBox="0 0 320 320"
+                class="w-full max-w-[300px] h-auto select-none"
+              >
+                <!-- Lingkaran Utama -->
+                <circle
+                  cx="160"
+                  cy="160"
+                  r="120"
+                  fill="#FFFFFF"
+                  stroke="#CBD5E1"
+                  stroke-width="2.5"
+                />
+
+                <!-- Juring AOB (sudut -60 deg sampai 0 deg) -->
+                <path
+                  id="el-juring"
+                  d="M 160 160 L 220 56.08 A 120 120 0 0 1 280 160 Z"
+                  fill="#E0F2FE"
+                  opacity="0.45"
+                  class="transition-all duration-200"
+                />
+
+                <!-- Tembereng CD (tali busur bawah horizontal y = 230) -->
+                <!-- x = 160 ± sqrt(120^2 - 70^2) = 160 ± 97.47 -> 62.53 dan 257.47 -->
+                <path
+                  id="el-tembereng"
+                  d="M 62.53 230 A 120 120 0 0 0 257.47 230 Z"
+                  fill="#CCFBF1"
+                  opacity="0.55"
+                  class="transition-all duration-200"
+                />
+
+                <!-- Diameter EF (kiri atas ke kanan bawah: 135 deg dan -45 deg) -->
+                <!-- 160 - 84.85 = 75.15, 160 + 84.85 = 244.85 -->
+                <line
+                  id="el-diameter"
+                  x1="75.15"
+                  y1="75.15"
+                  x2="244.85"
+                  y2="244.85"
+                  stroke="#64748B"
+                  stroke-width="2"
+                  stroke-dasharray="5 3"
+                  class="transition-all duration-200"
+                />
+
+                <!-- Jari-jari OA & OB -->
+                <line
+                  id="el-jari1"
+                  x1="160"
+                  y1="160"
+                  x2="220"
+                  y2="56.08"
+                  stroke="#0284C7"
+                  stroke-width="2.5"
+                  class="transition-all duration-200"
+                />
+                <line
+                  id="el-jari2"
+                  x1="160"
+                  y1="160"
+                  x2="280"
+                  y2="160"
+                  stroke="#0284C7"
+                  stroke-width="2.5"
+                  class="transition-all duration-200"
+                />
+
+                <!-- Busur AB -->
+                <path
+                  id="el-busur"
+                  d="M 220 56.08 A 120 120 0 0 1 280 160"
+                  fill="none"
+                  stroke="#0284C7"
+                  stroke-width="4"
+                  stroke-linecap="round"
+                  class="transition-all duration-200"
+                />
+
+                <!-- Tali Busur CD -->
+                <line
+                  id="el-talibusur"
+                  x1="62.53"
+                  y1="230"
+                  x2="257.47"
+                  y2="230"
+                  stroke="#0D9488"
+                  stroke-width="2.5"
+                  class="transition-all duration-200"
+                />
+
+                <!-- Apotema OG -->
+                <line
+                  id="el-apotema"
+                  x1="160"
+                  y1="160"
+                  x2="160"
+                  y2="230"
+                  stroke="#E11D48"
+                  stroke-width="2.2"
+                  class="transition-all duration-200"
+                />
+                <!-- Tanda Siku-siku Apotema -->
+                <polyline
+                  points="160,221 169,221 169,230"
+                  fill="none"
+                  stroke="#E11D48"
+                  stroke-width="1.5"
+                />
+
+                <!-- Titik Pusat O -->
+                <circle
+                  id="el-pusat"
+                  cx="160"
+                  cy="160"
+                  r="5"
+                  fill="#0F172A"
+                  class="transition-all duration-200"
+                />
+
+                <!-- Titik-titik & Label Huruf -->
+                <circle cx="220" cy="56.08" r="3.5" fill="#0284C7" />
+                <circle cx="280" cy="160" r="3.5" fill="#0284C7" />
+                <circle cx="62.53" cy="230" r="3.5" fill="#0D9488" />
+                <circle cx="257.47" cy="230" r="3.5" fill="#0D9488" />
+                <circle cx="160" cy="230" r="3" fill="#E11D48" />
+                <circle cx="75.15" cy="75.15" r="3" fill="#64748B" />
+                <circle cx="244.85" cy="244.85" r="3" fill="#64748B" />
+
+                <text
+                  x="146"
+                  y="153"
+                  font-size="12"
+                  font-weight="700"
+                  fill="#0F172A"
+                >
+                  O
+                </text>
+                <text
+                  x="224"
+                  y="48"
+                  font-size="12"
+                  font-weight="700"
+                  fill="#0284C7"
+                >
+                  A
+                </text>
+                <text
+                  x="288"
+                  y="164"
+                  font-size="12"
+                  font-weight="700"
+                  fill="#0284C7"
+                >
+                  B
+                </text>
+                <text
+                  x="48"
+                  y="234"
+                  font-size="12"
+                  font-weight="700"
+                  fill="#0D9488"
+                >
+                  C
+                </text>
+                <text
+                  x="263"
+                  y="234"
+                  font-size="12"
+                  font-weight="700"
+                  fill="#0D9488"
+                >
+                  D
+                </text>
+                <text
+                  x="165"
+                  y="224"
+                  font-size="11"
+                  font-weight="700"
+                  fill="#E11D48"
+                >
+                  G
+                </text>
+                <text
+                  x="62"
+                  y="70"
+                  font-size="11"
+                  font-weight="700"
+                  fill="#64748B"
+                >
+                  E
+                </text>
+                <text
+                  x="249"
+                  y="255"
+                  font-size="11"
+                  font-weight="700"
+                  fill="#64748B"
+                >
+                  F
+                </text>
+              </svg>
+              <span class="text-xs text-slate-400 mt-2"
+                >Klik atau arahkan kursor pada tombol unsur di samping</span
+              >
+            </div>
+
+            <!-- Daftar 8 Unsur -->
+            <div class="lg:col-span-6 space-y-4">
+              <div
+                class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2"
+                id="unsur-buttons"
+              >
+                <!-- Diisi via JS -->
+              </div>
+
+              <!-- Kotak Penjelasan Unsur Terpilih -->
+              <div
+                id="unsur-detail-card"
+                class="bg-slate-900 text-white rounded-xl p-5 space-y-2 transition-all"
+              >
+                <div class="flex items-center justify-between">
+                  <span
+                    id="unsur-badge"
+                    class="text-[11px] font-bold uppercase tracking-wider text-sky-400"
+                    >Unsur 01</span
+                  >
+                  <span
+                    id="unsur-notasi"
+                    class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-mono"
+                    >Titik O</span
+                  >
+                </div>
+                <h3 id="unsur-title" class="font-display text-lg font-bold">
+                  Titik Pusat
+                </h3>
+                <p
+                  id="unsur-desc"
+                  class="text-sm text-slate-300 leading-relaxed"
+                >
+                  Titik yang terletak tepat di tengah-tengah lingkaran (Titik
+                  O). Jarak titik pusat ke setiap titik pada lengkungan
+                  lingkaran selalu sama.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rumus Keliling dan Luas Lingkaran -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Keliling -->
+          <div
+            class="bg-white border border-slate-200/80 rounded-2xl p-6 space-y-4"
+          >
+            <div class="flex items-center justify-between">
+              <span
+                class="text-xs font-bold uppercase tracking-wider text-sky-600"
+                >Rumus Dasar 01</span
+              >
+              <span class="text-xs text-slate-400">Satuan panjang (cm, m)</span>
+            </div>
+            <h3 class="font-display text-xl font-bold text-slate-900">
+              Keliling Lingkaran (K)
+            </h3>
+            <div
+              class="bg-sky-50/70 border border-sky-100 rounded-xl p-4 flex flex-wrap items-center justify-around gap-4 math-num"
+            >
+              <div class="text-center">
+                <span class="text-xs text-slate-500 block"
+                  >Jika diketahui jari-jari (r)</span
+                >
+                <span class="font-display text-xl font-extrabold text-sky-900"
+                  >K = 2 × π × r</span
+                >
+              </div>
+              <div class="h-8 w-px bg-sky-200 hidden sm:block"></div>
+              <div class="text-center">
+                <span class="text-xs text-slate-500 block"
+                  >Jika diketahui diameter (d)</span
+                >
+                <span class="font-display text-xl font-extrabold text-sky-900"
+                  >K = π × d</span
+                >
+              </div>
+            </div>
+            <p class="text-xs text-slate-500 leading-relaxed">
+              Gunakan <strong class="text-slate-700">π = 22/7</strong> apabila
+              jari-jari atau diameter merupakan kelipatan 7, dan gunakan
+              <strong class="text-slate-700">π = 3,14</strong> untuk bilangan
+              lainnya. Ingat: <strong>d = 2r</strong>.
+            </p>
+          </div>
+
+          <!-- Luas -->
+          <div
+            class="bg-white border border-slate-200/80 rounded-2xl p-6 space-y-4"
+          >
+            <div class="flex items-center justify-between">
+              <span
+                class="text-xs font-bold uppercase tracking-wider text-teal-600"
+                >Rumus Dasar 02</span
+              >
+              <span class="text-xs text-slate-400">Satuan luas (cm², m²)</span>
+            </div>
+            <h3 class="font-display text-xl font-bold text-slate-900">
+              Luas Lingkaran (L)
+            </h3>
+            <div
+              class="bg-teal-50/70 border border-teal-100 rounded-xl p-4 flex flex-wrap items-center justify-around gap-4 math-num"
+            >
+              <div class="text-center">
+                <span class="text-xs text-slate-500 block"
+                  >Jika diketahui jari-jari (r)</span
+                >
+                <span class="font-display text-xl font-extrabold text-teal-900"
+                  >L = π × r²</span
+                >
+              </div>
+              <div class="h-8 w-px bg-teal-200 hidden sm:block"></div>
+              <div class="text-center">
+                <span class="text-xs text-slate-500 block"
+                  >Jika diketahui diameter (d)</span
+                >
+                <span class="font-display text-xl font-extrabold text-teal-900"
+                  >L = ¼ × π × d²</span
+                >
+              </div>
+            </div>
+            <p class="text-xs text-slate-500 leading-relaxed">
+              <strong>Contoh Cepat:</strong> Jika r = 14 cm, maka K = 2 × (22/7)
+              × 14 = <strong>88 cm</strong>, dan L = (22/7) × 14 × 14 =
+              <strong>616 cm²</strong>.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 2: SUDUT PUSAT & SUDUT KELILING                       -->
+      <!-- ========================================================= -->
+      <section id="tab-sudut" class="tab-content hidden fade-in space-y-8">
+        <!-- Hubungan Utama -->
+        <div class="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-8">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div class="lg:col-span-7 space-y-4">
+              <span
+                class="inline-flex items-center px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 text-xs font-semibold"
+                >Bagian 02 • Teorema Sudut</span
+              >
+              <h2
+                class="font-display text-2xl sm:text-3xl font-bold text-slate-900"
+              >
+                Hubungan Sudut Pusat &amp; Sudut Keliling
+              </h2>
+              <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+                <strong class="text-slate-900">Sudut Pusat (∠AOB)</strong>
+                adalah sudut yang dibentuk oleh dua jari-jari dengan titik sudut
+                di titik pusat O. Sedangkan
+                <strong class="text-slate-900">Sudut Keliling (∠ACB)</strong>
+                adalah sudut yang dibentuk oleh dua tali busur dengan titik
+                sudut terletak tepat pada keliling lingkaran.
+              </p>
+
+              <div
+                class="bg-slate-900 text-white rounded-xl p-5 space-y-2 math-num"
+              >
+                <span
+                  class="text-xs font-semibold uppercase tracking-wider text-sky-400"
+                  >Teorema Utama (Menghadap Busur yang Sama)</span
+                >
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div class="bg-slate-800 rounded-lg p-3">
+                    <span class="text-xs text-slate-400 block"
+                      >Sudut Pusat = 2 × Sudut Keliling</span
+                    >
+                    <strong class="font-display text-base text-white"
+                      >∠AOB = 2 × ∠ACB</strong
+                    >
+                  </div>
+                  <div class="bg-slate-800 rounded-lg p-3">
+                    <span class="text-xs text-slate-400 block"
+                      >Sudut Keliling = ½ × Sudut Pusat</span
+                    >
+                    <strong class="font-display text-base text-sky-300"
+                      >∠ACB = ½ × ∠AOB</strong
+                    >
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Ilustrasi SVG Sudut Pusat & Keliling -->
+            <div
+              class="lg:col-span-5 bg-slate-50 border border-slate-200/60 rounded-2xl p-5 flex flex-col items-center"
+            >
+              <svg viewBox="0 0 260 240" class="w-full max-w-[230px] h-auto">
+                <circle
+                  cx="130"
+                  cy="125"
+                  r="95"
+                  fill="#FFFFFF"
+                  stroke="#CBD5E1"
+                  stroke-width="2"
+                />
+                <!-- Busur AB di bawah -->
+                <path
+                  d="M 62.8 192.2 A 95 95 0 0 0 197.2 192.2"
+                  fill="none"
+                  stroke="#0284C7"
+                  stroke-width="3.5"
+                />
+                <!-- Sudut Keliling ACB (C di atas: 130, 30) -->
+                <polyline
+                  points="62.8,192.2 130,30 197.2,192.2"
+                  fill="none"
+                  stroke="#0D9488"
+                  stroke-width="2"
+                />
+                <!-- Sudut Pusat AOB (O di 130, 125) -->
+                <polyline
+                  points="62.8,192.2 130,125 197.2,192.2"
+                  fill="none"
+                  stroke="#0284C7"
+                  stroke-width="2.2"
+                />
+                <!-- Titik -->
+                <circle cx="130" cy="125" r="3.5" fill="#0F172A" />
+                <circle cx="130" cy="30" r="3.5" fill="#0D9488" />
+                <circle cx="62.8" cy="192.2" r="3.5" fill="#0284C7" />
+                <circle cx="197.2" cy="192.2" r="3.5" fill="#0284C7" />
+                <!-- Label -->
+                <text
+                  x="130"
+                  y="20"
+                  text-anchor="middle"
+                  font-size="12"
+                  font-weight="700"
+                  fill="#0D9488"
+                >
+                  C (α)
+                </text>
+                <text
+                  x="130"
+                  y="114"
+                  text-anchor="middle"
+                  font-size="12"
+                  font-weight="700"
+                  fill="#0284C7"
+                >
+                  O (2α)
+                </text>
+                <text
+                  x="48"
+                  y="202"
+                  font-size="12"
+                  font-weight="700"
+                  fill="#334155"
+                >
+                  A
+                </text>
+                <text
+                  x="203"
+                  y="202"
+                  font-size="12"
+                  font-weight="700"
+                  fill="#334155"
+                >
+                  B
+                </text>
+              </svg>
+              <span class="text-xs text-slate-500 mt-1"
+                >∠AOB dan ∠ACB menghadap busur AB yang sama</span
+              >
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 Sifat Khusus Sudut Keliling -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <!-- Sifat 1: Menghadap Diameter -->
+          <div
+            class="bg-white border border-slate-200/80 rounded-2xl p-5 flex flex-col justify-between space-y-4"
+          >
+            <div class="bg-slate-50 rounded-xl p-4 flex justify-center">
+              <svg viewBox="0 0 200 170" class="w-40 h-36">
+                <circle
+                  cx="100"
+                  cy="90"
+                  r="68"
+                  fill="#FFFFFF"
+                  stroke="#CBD5E1"
+                  stroke-width="2"
+                />
+                <!-- Diameter AB horizontal -->
+                <line
+                  x1="32"
+                  y1="90"
+                  x2="168"
+                  y2="90"
+                  stroke="#64748B"
+                  stroke-width="2"
+                />
+                <!-- Sudut Keliling ACB (C = 100, 22) -->
+                <polyline
+                  points="32,90 100,22 168,90"
+                  fill="none"
+                  stroke="#0284C7"
+                  stroke-width="2.2"
+                />
+                <!-- Tanda siku-siku di C (diputar 45 deg) -->
+                <polyline
+                  points="93,29 100,36 107,29"
+                  fill="none"
+                  stroke="#E11D48"
+                  stroke-width="1.8"
+                />
+                <circle cx="100" cy="90" r="3" fill="#0F172A" />
+                <text
+                  x="20"
+                  y="94"
+                  font-size="11"
+                  font-weight="700"
+                  fill="#334155"
+                >
+                  A
+                </text>
+                <text
+                  x="173"
+                  y="94"
+                  font-size="11"
+                  font-weight="700"
+                  fill="#334155"
+                >
+                  B
+                </text>
+                <text
+                  x="100"
+                  y="14"
+                  text-anchor="middle"
+                  font-size="11"
+                  font-weight="700"
+                  fill="#E11D48"
+                >
+                  C = 90°
+                </text>
+              </svg>
+            </div>
+            <div>
+              <span class="text-[11px] font-bold text-sky-600 uppercase"
+                >Sifat 01</span
+              >
+              <h3
+                class="font-display font-bold text-slate-900 text-base mt-0.5"
+              >
+                Menghadap Diameter = 90°
+              </h3>
+              <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                Setiap sudut keliling yang menghadap diameter lingkaran selalu
+                membentuk <strong>sudut siku-siku (90°)</strong>, karena sudut
+                pusat diameter adalah sudut lurus (180°).
+              </p>
+            </div>
+          </div>
+
+          <!-- Sifat 2: Menghadap Busur Sama -->
+          <div
+            class="bg-white border border-slate-200/80 rounded-2xl p-5 flex flex-col justify-between space-y-4"
+          >
+            <div class="bg-slate-50 rounded-xl p-4 flex justify-center">
+              <svg viewBox="0 0 200 170" class="w-40 h-36">
+                <circle
+                  cx="100"
+                  cy="88"
+                  r="68"
+                  fill="#FFFFFF"
+                  stroke="#CBD5E1"
+                  stroke-width="2"
+                />
+                <path
+                  d="M 52 136 A 68 68 0 0 0 148 136"
+                  fill="none"
+                  stroke="#0284C7"
+                  stroke-width="3.5"
+                />
+                <!-- Sudut C (65, 29) & D (135, 29) -->
+                <polyline
+                  points="52,136 65,29 148,136"
+                  fill="none"
+                  stroke="#0D9488"
+                  stroke-width="1.8"
+                />
+                <polyline
+                  points="52,136 135,29 148,136"
+                  fill="none"
+                  stroke="#0284C7"
+                  stroke-width="1.8"
+                />
+                <text
+                  x="60"
+                  y="22"
+                  font-size="11"
+                  font-weight="700"
+                  fill="#0D9488"
+                >
+                  C
+                </text>
+                <text
+                  x="135"
+                  y="22"
+                  font-size="11"
+                  font-weight="700"
+                  fill="#0284C7"
+                >
+                  D
+                </text>
+                <text
+                  x="40"
+                  y="144"
+                  font-size="11"
+                  font-weight="700"
+                  fill="#334155"
+                >
+                  A
+                </text>
+                <text
+                  x="152"
+                  y="144"
+                  font-size="11"
+                  font-weight="700"
+                  fill="#334155"
+                >
+                  B
+                </text>
+              </svg>
+            </div>
+            <div>
+              <span class="text-[11px] font-bold text-teal-600 uppercase"
+                >Sifat 02</span
+              >
+              <h3
+                class="font-display font-bold text-slate-900 text-base mt-0.5"
+              >
+                Menghadap Busur Sama
+              </h3>
+              <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                Sudut-sudut keliling yang menghadap busur yang sama memiliki
+                <strong>besar sudut yang sama persis</strong> (<strong
+                  >∠ACB = ∠ADB</strong
+                >).
+              </p>
+            </div>
+          </div>
+
+          <!-- Sifat 3: Segi Empat Tali Busur -->
+          <div
+            class="bg-white border border-slate-200/80 rounded-2xl p-5 flex flex-col justify-between space-y-4"
+          >
+            <div class="bg-slate-50 rounded-xl p-4 flex justify-center">
+              <svg viewBox="0 0 200 170" class="w-40 h-36">
+                <circle
+                  cx="100"
+                  cy="88"
+                  r="68"
+                  fill="#FFFFFF"
+                  stroke="#CBD5E1"
+                  stroke-width="2"
+                />
+                <!-- Segi empat PQRS -->
+                <polygon
+                  points="62,32 148,42 155,128 45,124"
+                  fill="#F0F9FF"
+                  stroke="#0284C7"
+                  stroke-width="2"
+                />
+                <text
+                  x="50"
+                  y="26"
+                  font-size="11"
+                  font-weight="700"
+                  fill="#0284C7"
+                >
+                  P
+                </text>
+                <text
+                  x="153"
+                  y="38"
+                  font-size="11"
+                  font-weight="700"
+                  fill="#0D9488"
+                >
+                  Q
+                </text>
+                <text
+                  x="160"
+                  y="136"
+                  font-size="11"
+                  font-weight="700"
+                  fill="#0284C7"
+                >
+                  R
+                </text>
+                <text
+                  x="33"
+                  y="132"
+                  font-size="11"
+                  font-weight="700"
+                  fill="#0D9488"
+                >
+                  S
+                </text>
+              </svg>
+            </div>
+            <div>
+              <span class="text-[11px] font-bold text-indigo-600 uppercase"
+                >Sifat 03</span
+              >
+              <h3
+                class="font-display font-bold text-slate-900 text-base mt-0.5"
+              >
+                Segi Empat Tali Busur
+              </h3>
+              <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                Jumlah dua sudut yang saling berhadapan pada segi empat tali
+                busur selalu <strong>180°</strong>:
+                <strong>∠P + ∠R = 180°</strong> dan
+                <strong>∠Q + ∠S = 180°</strong>.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Contoh Soal Terpecahkan -->
+        <div
+          class="bg-white border border-slate-200/80 rounded-2xl p-6 space-y-3"
+        >
+          <span
+            class="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 text-xs font-semibold"
+            >Contoh Soal Sudut Lingkaran</span
+          >
+          <p class="text-sm sm:text-base font-medium text-slate-900">
+            Diketahui segi empat tali busur PQRS berada di dalam lingkaran. Jika
+            besar ∠P = (3x + 15)° dan sudut yang berhadapan dengannya adalah ∠R
+            = (2x + 40)°, tentukan besar ∠P!
+          </p>
+          <div
+            class="bg-slate-50 rounded-xl p-4 border border-slate-100 text-sm text-slate-700 space-y-1.5 math-num"
+          >
+            <p><strong>Penyelesaian:</strong></p>
+            <p>
+              Karena ∠P dan ∠R saling berhadapan pada segi empat tali busur,
+              maka jumlahnya 180°:
+            </p>
+            <p>∠P + ∠R = 180° → (3x + 15) + (2x + 40) = 180</p>
+            <p>5x + 55 = 180 → 5x = 125 → <strong>x = 25°</strong></p>
+            <p>Maka besar <strong>∠P = 3(25) + 15 = 75 + 15 = 90°</strong>.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 3: PANJANG BUSUR, LUAS JURING & TEMBERENG             -->
+      <!-- ========================================================= -->
+      <section id="tab-busur" class="tab-content hidden fade-in space-y-8">
+        <div
+          class="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-8 space-y-6"
+        >
+          <div class="max-w-3xl space-y-2">
+            <span
+              class="inline-flex items-center px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 text-xs font-semibold"
+              >Bagian 03 • Perbandingan Proporsional</span
+            >
+            <h2
+              class="font-display text-2xl sm:text-3xl font-bold text-slate-900"
+            >
+              Panjang Busur, Luas Juring &amp; Luas Tembereng
+            </h2>
+            <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+              Panjang busur dan luas juring berbanding lurus dengan besar
+              <strong class="text-slate-900">sudut pusat (α)</strong> terhadap
+              satu putaran penuh lingkaran (<strong class="text-slate-900"
+                >360°</strong
+              >).
+            </p>
+          </div>
+
+          <!-- 3 Kartu Rumus -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 math-num">
+            <!-- Panjang Busur -->
+            <div
+              class="bg-slate-50 border border-slate-200/80 rounded-2xl p-6 space-y-3"
+            >
+              <span
+                class="text-xs font-bold uppercase tracking-wider text-sky-600"
+                >01. Panjang Busur (AB)</span
+              >
+              <div
+                class="bg-white border border-slate-200 rounded-xl p-4 text-center"
+              >
+                <span
+                  class="font-display font-extrabold text-base sm:text-lg text-slate-900"
+                >
+                  Busur AB = (α / 360°) × 2πr
+                </span>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                Merupakan bagian dari <strong>Keliling Lingkaran</strong>.
+                Semakin besar sudut pusat α, semakin panjang lengkungan
+                busurnya.
+              </p>
+            </div>
+
+            <!-- Luas Juring -->
+            <div
+              class="bg-slate-50 border border-slate-200/80 rounded-2xl p-6 space-y-3"
+            >
+              <span
+                class="text-xs font-bold uppercase tracking-wider text-teal-600"
+                >02. Luas Juring (OAB)</span
+              >
+              <div
+                class="bg-white border border-slate-200 rounded-xl p-4 text-center"
+              >
+                <span
+                  class="font-display font-extrabold text-base sm:text-lg text-slate-900"
+                >
+                  Luas Juring = (α / 360°) × πr²
+                </span>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                Merupakan daerah potongan seperti irisan kue yang dibatasi dua
+                jari-jari dan satu busur. Bagian dari
+                <strong>Luas Lingkaran</strong>.
+              </p>
+            </div>
+
+            <!-- Luas Tembereng -->
+            <div
+              class="bg-slate-50 border border-slate-200/80 rounded-2xl p-6 space-y-3"
+            >
+              <span
+                class="text-xs font-bold uppercase tracking-wider text-indigo-600"
+                >03. Luas Tembereng</span
+              >
+              <div
+                class="bg-white border border-slate-200 rounded-xl p-4 text-center"
+              >
+                <span
+                  class="font-display font-extrabold text-base sm:text-lg text-slate-900"
+                >
+                  L. Tembereng = L. Juring − L. ΔAOB
+                </span>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                Untuk sudut pusat <strong>α = 90°</strong> (segitiga siku-siku
+                sama kaki), luas segitiganya sangat mudah:
+                <strong>L. ΔAOB = ½ × r × r</strong>.
+              </p>
+            </div>
+          </div>
+
+          <!-- Hubungan Dua Juring -->
+          <div
+            class="bg-sky-900 text-white rounded-2xl p-6 flex flex-col md:flex-row items-center justify-between gap-6 math-num"
+          >
+            <div class="space-y-1 max-w-xl">
+              <span
+                class="text-xs font-semibold uppercase tracking-wider text-sky-300"
+                >Perbandingan Dua Juring / Busur</span
+              >
+              <h3 class="font-display text-lg font-bold">
+                Membandingkan Dua Bagian dalam Satu Lingkaran
+              </h3>
+              <p class="text-xs text-sky-100 leading-relaxed">
+                Jika terdapat dua sudut pusat berbeda (α₁ dan α₂) pada lingkaran
+                yang sama, kita dapat menghitung salah satunya tanpa perlu
+                mencari jari-jari terlebih dahulu.
+              </p>
+            </div>
+            <div
+              class="bg-sky-950/80 border border-sky-700 rounded-xl px-5 py-3.5 text-center shrink-0"
+            >
+              <span
+                class="font-display font-bold text-sm sm:text-base text-sky-200"
+              >
+                α₁ / α₂ = Busur₁ / Busur₂ = Luas Juring₁ / Luas Juring₂
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Contoh Soal Bertahap Tembereng -->
+        <div
+          class="bg-white border border-slate-200/80 rounded-2xl p-6 space-y-4"
+        >
+          <div class="flex items-center justify-between">
+            <span
+              class="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 text-xs font-semibold"
+              >Contoh Soal Bertahap</span
+            >
+            <span class="text-xs text-slate-400"
+              >Busur, Juring &amp; Tembereng</span
+            >
+          </div>
+          <p class="text-sm sm:text-base font-medium text-slate-900">
+            Sebuah lingkaran memiliki jari-jari <strong>14 cm</strong> dan sudut
+            pusat ∠AOB = <strong>90°</strong> (π = 22/7). Hitunglah: (a) Panjang
+            busur AB, (b) Luas juring OAB, dan (c) Luas tembereng AB!
+          </p>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm math-num">
+            <div
+              class="bg-slate-50 rounded-xl p-4 border border-slate-100 space-y-1"
+            >
+              <strong class="text-sky-700 block">a) Panjang Busur AB</strong>
+              <p class="text-slate-600 text-xs">
+                = (90° / 360°) × 2 × (22/7) × 14
+              </p>
+              <p class="text-slate-600 text-xs">= ¼ × 88</p>
+              <p class="font-bold text-slate-900 pt-1">= 22 cm</p>
+            </div>
+            <div
+              class="bg-slate-50 rounded-xl p-4 border border-slate-100 space-y-1"
+            >
+              <strong class="text-teal-700 block">b) Luas Juring OAB</strong>
+              <p class="text-slate-600 text-xs">
+                = (90° / 360°) × (22/7) × 14 × 14
+              </p>
+              <p class="text-slate-600 text-xs">= ¼ × 616</p>
+              <p class="font-bold text-slate-900 pt-1">= 154 cm²</p>
+            </div>
+            <div
+              class="bg-slate-50 rounded-xl p-4 border border-slate-100 space-y-1"
+            >
+              <strong class="text-indigo-700 block"
+                >c) Luas Tembereng AB</strong
+              >
+              <p class="text-slate-600 text-xs">
+                L. ΔAOB = ½ × 14 × 14 = 98 cm²
+              </p>
+              <p class="text-slate-600 text-xs">L. Tembereng = 154 − 98</p>
+              <p class="font-bold text-slate-900 pt-1">= 56 cm²</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 4: GARIS SINGGUNG LINGKARAN                           -->
+      <!-- ========================================================= -->
+      <section id="tab-singgung" class="tab-content hidden fade-in space-y-8">
+        <!-- Konsep Dasar Garis Singgung -->
+        <div class="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-8">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div class="lg:col-span-7 space-y-4">
+              <span
+                class="inline-flex items-center px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold"
+                >Bagian 04 • Teorema Pythagoras</span
+              >
+              <h2
+                class="font-display text-2xl sm:text-3xl font-bold text-slate-900"
+              >
+                Garis Singgung Lingkaran
+              </h2>
+              <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+                <strong class="text-slate-900">Garis singgung lingkaran</strong>
+                adalah garis yang memotong lingkaran tepat di satu titik
+                (disebut <em>titik singgung</em>) dan selalu
+                <strong class="text-slate-900">tegak lurus (90°)</strong>
+                terhadap jari-jari lingkaran yang melalui titik singgung
+                tersebut.
+              </p>
+              <div
+                class="bg-slate-50 border border-slate-200/70 rounded-xl p-4 space-y-1.5 math-num"
+              >
+                <span class="text-xs font-bold uppercase text-slate-500"
+                  >Garis Singgung Melalui Titik Luar (P)</span
+                >
+                <p class="font-display font-bold text-base text-slate-900">
+                  PA = √(OP² − r²)
+                </p>
+                <p class="text-xs text-slate-500">
+                  Dimana <strong>OP</strong> adalah jarak titik luar P ke pusat
+                  lingkaran O (sisi miring segitiga siku-siku OAP), dan
+                  <strong>r</strong> adalah jari-jari OA.
+                </p>
+              </div>
+            </div>
+
+            <!-- Ilustrasi SVG Garis Singgung 1 Lingkaran -->
+            <div
+              class="lg:col-span-5 bg-slate-50 border border-slate-200/60 rounded-2xl p-5 flex flex-col items-center"
+            >
+              <svg viewBox="0 0 280 180" class="w-full max-w-[260px] h-auto">
+                <!-- Lingkaran pusat (85, 100), r = 55 -->
+                <circle
+                  cx="85"
+                  cy="100"
+                  r="55"
+                  fill="#FFFFFF"
+                  stroke="#CBD5E1"
+                  stroke-width="2"
+                />
+                <!-- Titik singgung A di atas (85, 45), titik luar P di kanan (245, 45) -->
+                <!-- Garis singgung -->
+                <line
+                  x1="35"
+                  y1="45"
+                  x2="265"
+                  y2="45"
+                  stroke="#0284C7"
+                  stroke-width="2.2"
+                />
+                <!-- Jari-jari OA -->
+                <line
+                  x1="85"
+                  y1="100"
+                  x2="85"
+                  y2="45"
+                  stroke="#0D9488"
+                  stroke-width="2.2"
+                />
+                <!-- Jarak OP -->
+                <line
+                  x1="85"
+                  y1="100"
+                  x2="245"
+                  y2="45"
+                  stroke="#64748B"
+                  stroke-width="1.8"
+                  stroke-dasharray="4 3"
+                />
+                <!-- Siku-siku di A -->
+                <polyline
+                  points="85,54 94,54 94,45"
+                  fill="none"
+                  stroke="#E11D48"
+                  stroke-width="1.8"
+                />
+                <!-- Titik -->
+                <circle cx="85" cy="100" r="3.5" fill="#0F172A" />
+                <circle cx="85" cy="45" r="3.5" fill="#0D9488" />
+                <circle cx="245" cy="45" r="3.5" fill="#0284C7" />
+                <!-- Label -->
+                <text
+                  x="72"
+                  y="106"
+                  font-size="12"
+                  font-weight="700"
+                  fill="#0F172A"
+                >
+                  O
+                </text>
+                <text
+                  x="82"
+                  y="36"
+                  font-size="12"
+                  font-weight="700"
+                  fill="#0D9488"
+                >
+                  A
+                </text>
+                <text
+                  x="245"
+                  y="36"
+                  font-size="12"
+                  font-weight="700"
+                  fill="#0284C7"
+                >
+                  P
+                </text>
+                <text
+                  x="72"
+                  y="76"
+                  font-size="11"
+                  font-weight="600"
+                  fill="#0D9488"
+                >
+                  r
+                </text>
+                <text
+                  x="165"
+                  y="88"
+                  font-size="11"
+                  font-weight="600"
+                  fill="#64748B"
+                >
+                  p (jarak)
+                </text>
+              </svg>
+              <span class="text-xs text-slate-500 mt-1"
+                >Segitiga OAP siku-siku di titik singgung A</span
+              >
+            </div>
+          </div>
+        </div>
+
+        <!-- GSPL & GSPD -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- GSPL -->
+          <div
+            class="bg-white border border-slate-200/80 rounded-2xl p-6 space-y-4"
+          >
+            <div class="flex items-center justify-between">
+              <span
+                class="px-2.5 py-1 rounded-md bg-sky-50 text-sky-700 text-xs font-bold"
+                >GSPL</span
+              >
+              <span class="text-xs text-slate-400"
+                >Jari-jari dikurangkan (R − r)</span
+              >
+            </div>
+            <h3 class="font-display text-lg font-bold text-slate-900">
+              Garis Singgung Persekutuan Luar
+            </h3>
+
+            <!-- SVG GSPL -->
+            <div class="bg-slate-50 rounded-xl p-4 flex justify-center">
+              <svg viewBox="0 0 300 150" class="w-full max-w-[280px] h-auto">
+                <!-- Lingkaran Besar O1(70, 85), R=48 -->
+                <circle
+                  cx="70"
+                  cy="85"
+                  r="48"
+                  fill="#FFFFFF"
+                  stroke="#94A3B8"
+                  stroke-width="2"
+                />
+                <!-- Lingkaran Kecil O2(230, 85), r=26 -->
+                <circle
+                  cx="230"
+                  cy="85"
+                  r="26"
+                  fill="#FFFFFF"
+                  stroke="#94A3B8"
+                  stroke-width="2"
+                />
+                <!-- Garis pusat p -->
+                <line
+                  x1="70"
+                  y1="85"
+                  x2="230"
+                  y2="85"
+                  stroke="#475569"
+                  stroke-width="1.8"
+                  stroke-dasharray="4 3"
+                />
+                <!-- Garis singgung luar atas -->
+                <line
+                  x1="76.6"
+                  y1="37.5"
+                  x2="233.6"
+                  y2="59.2"
+                  stroke="#0284C7"
+                  stroke-width="2.4"
+                />
+                <!-- Jari-jari R & r -->
+                <line
+                  x1="70"
+                  y1="85"
+                  x2="76.6"
+                  y2="37.5"
+                  stroke="#0D9488"
+                  stroke-width="2"
+                />
+                <line
+                  x1="230"
+                  y1="85"
+                  x2="233.6"
+                  y2="59.2"
+                  stroke="#0D9488"
+                  stroke-width="2"
+                />
+                <circle cx="70" cy="85" r="3" fill="#0F172A" />
+                <circle cx="230" cy="85" r="3" fill="#0F172A" />
+                <text
+                  x="58"
+                  y="90"
+                  font-size="11"
+                  font-weight="700"
+                  fill="#0F172A"
+                >
+                  P
+                </text>
+                <text
+                  x="236"
+                  y="90"
+                  font-size="11"
+                  font-weight="700"
+                  fill="#0F172A"
+                >
+                  Q
+                </text>
+                <text
+                  x="62"
+                  y="62"
+                  font-size="11"
+                  font-weight="700"
+                  fill="#0D9488"
+                >
+                  R
+                </text>
+                <text
+                  x="237"
+                  y="75"
+                  font-size="11"
+                  font-weight="700"
+                  fill="#0D9488"
+                >
+                  r
+                </text>
+                <text
+                  x="152"
+                  y="42"
+                  font-size="11"
+                  font-weight="700"
+                  fill="#0284C7"
+                >
+                  l (GSPL)
+                </text>
+                <text
+                  x="150"
+                  y="98"
+                  font-size="11"
+                  font-weight="600"
+                  fill="#475569"
+                >
+                  p
+                </text>
+              </svg>
+            </div>
+
+            <div
+              class="bg-slate-900 text-white rounded-xl p-4 text-center math-num"
+            >
+              <span class="text-xs text-slate-400 block mb-1"
+                >Rumus Panjang GSPL (l)</span
+              >
+              <strong class="font-display text-lg text-sky-300"
+                >l = √(p² − (R − r)²)</strong
+              >
+            </div>
+            <p class="text-xs text-slate-500 leading-relaxed">
+              <strong>Keterangan:</strong> <em>p</em> = jarak kedua titik pusat
+              lingkaran, <em>R</em> = jari-jari lingkaran besar, dan
+              <em>r</em> = jari-jari lingkaran kecil.
+            </p>
+          </div>
+
+          <!-- GSPD -->
+          <div
+            class="bg-white border border-slate-200/80 rounded-2xl p-6 space-y-4"
+          >
+            <div class="flex items-center justify-between">
+              <span
+                class="px-2.5 py-1 rounded-md bg-teal-50 text-teal-700 text-xs font-bold"
+                >GSPD</span
+              >
+              <span class="text-xs text-slate-400"
+                >Jari-jari dijumlahkan (R + r)</span
+              >
+            </div>
+            <h3 class="font-display text-lg font-bold text-slate-900">
+              Garis Singgung Persekutuan Dalam
+            </h3>
+
+            <!-- SVG GSPD -->
+            <div class="bg-slate-50 rounded-xl p-4 flex justify-center">
+              <svg viewBox="0 0 300 150" class="w-full max-w-[280px] h-auto">
+                <!-- Lingkaran Besar P(70, 75), R=45 -->
+                <circle
+                  cx="70"
+                  cy="75"
+                  r="45"
+                  fill="#FFFFFF"
+                  stroke="#94A3B8"
+                  stroke-width="2"
+                />
+                <!-- Lingkaran Kecil Q(230, 75), r=27 -->
+                <circle
+                  cx="230"
+                  cy="75"
+                  r="27"
+                  fill="#FFFFFF"
+                  stroke="#94A3B8"
+                  stroke-width="2"
+                />
+                <!-- Garis pusat p -->
+                <line
+                  x1="70"
+                  y1="75"
+                  x2="230"
+                  y2="75"
+                  stroke="#475569"
+                  stroke-width="1.8"
+                  stroke-dasharray="4 3"
+                />
+                <!-- Garis singgung dalam menyilang -->
+                <line
+                  x1="90.2"
+                  y1="34.8"
+                  x2="217.9"
+                  y2="99.1"
+                  stroke="#0D9488"
+                  stroke-width="2.4"
+                />
+                <!-- Jari-jari R & r -->
+                <line
+                  x1="70"
+                  y1="75"
+                  x2="90.2"
+                  y2="34.8"
+                  stroke="#0284C7"
+                  stroke-width="2"
+                />
+                <line
+                  x1="230"
+                  y1="75"
+                  x2="217.9"
+                  y2="99.1"
+                  stroke="#0284C7"
+                  stroke-width="2"
+                />
+                <circle cx="70" cy="75" r="3" fill="#0F172A" />
+                <circle cx="230" cy="75" r="3" fill="#0F172A" />
+                <text
+                  x="58"
+                  y="80"
+                  font-size="11"
+                  font-weight="700"
+                  fill="#0F172A"
+                >
+                  P
+                </text>
+                <text
+                  x="236"
+                  y="80"
+                  font-size="11"
+                  font-weight="700"
+                  fill="#0F172A"
+                >
+                  Q
+                </text>
+                <text
+                  x="68"
+                  y="54"
+                  font-size="11"
+                  font-weight="700"
+                  fill="#0284C7"
+                >
+                  R
+                </text>
+                <text
+                  x="230"
+                  y="94"
+                  font-size="11"
+                  font-weight="700"
+                  fill="#0284C7"
+                >
+                  r
+                </text>
+                <text
+                  x="155"
+                  y="58"
+                  font-size="11"
+                  font-weight="700"
+                  fill="#0D9488"
+                >
+                  d (GSPD)
+                </text>
+              </svg>
+            </div>
+
+            <div
+              class="bg-slate-900 text-white rounded-xl p-4 text-center math-num"
+            >
+              <span class="text-xs text-slate-400 block mb-1"
+                >Rumus Panjang GSPD (d)</span
+              >
+              <strong class="font-display text-lg text-teal-300"
+                >d = √(p² − (R + r)²)</strong
+              >
+            </div>
+            <p class="text-xs text-slate-500 leading-relaxed">
+              <strong>Tips Hafalan Cepat:</strong> Kata <em>"Luar"</em> berarti
+              jari-jari <strong>dikurang</strong> (R − r). Kata
+              <em>"Dalam"</em> berarti jari-jari <strong>ditambah</strong> (R +
+              r). Gunakan tripel Pythagoras (misal 6, 8, 10 atau 5, 12, 13)
+              untuk menghitung cepat!
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 5: SIMULATOR & KALKULATOR LINGKARAN INTERAKTIF        -->
+      <!-- ========================================================= -->
+      <section id="tab-simulator" class="tab-content hidden fade-in space-y-8">
+        <div class="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-8">
+          <div class="max-w-2xl mb-6">
+            <span
+              class="text-xs font-bold uppercase tracking-wider text-sky-600"
+              >Laboratorium Visual</span
+            >
+            <h2 class="font-display text-2xl font-bold text-slate-900 mt-1">
+              Simulator &amp; Kalkulator Lingkaran Interaktif
+            </h2>
+            <p class="text-sm text-slate-500 mt-1">
+              Geser atau ubah nilai jari-jari (<em>r</em>) dan sudut pusat
+              (<em>α</em>) untuk mengamati perubahan juring, busur, dan
+              tembereng secara langsung.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <!-- Panel Kontrol -->
+            <div
+              class="lg:col-span-5 bg-slate-50 border border-slate-200/80 rounded-2xl p-5 space-y-6"
+            >
+              <!-- Kontrol Jari-jari -->
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <label
+                    for="sim-r-slider"
+                    class="text-xs font-bold uppercase text-slate-700"
+                    >Jari-Jari Lingkaran (r)</label
+                  >
+                  <div class="flex items-center gap-1">
+                    <input
+                      type="number"
+                      id="sim-r-input"
+                      value="14"
+                      min="1"
+                      max="100"
+                      oninput="syncSimInputs('r', this.value)"
+                      class="w-16 px-2 py-1 bg-white border border-slate-300 rounded-md text-right text-sm font-bold text-slate-900"
+                    />
+                    <span class="text-xs text-slate-500 font-medium">cm</span>
+                  </div>
+                </div>
+                <input
+                  type="range"
+                  id="sim-r-slider"
+                  min="1"
+                  max="50"
+                  value="14"
+                  oninput="syncSimInputs('r', this.value)"
+                  class="w-full"
+                />
+                <div class="flex justify-between text-[11px] text-slate-400">
+                  <span>1 cm</span>
+                  <span>25 cm</span>
+                  <span>50 cm</span>
+                </div>
+              </div>
+
+              <!-- Kontrol Sudut Pusat -->
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <label
+                    for="sim-a-slider"
+                    class="text-xs font-bold uppercase text-slate-700"
+                    >Sudut Pusat (α)</label
+                  >
+                  <div class="flex items-center gap-1">
+                    <input
+                      type="number"
+                      id="sim-a-input"
+                      value="90"
+                      min="1"
+                      max="359"
+                      oninput="syncSimInputs('a', this.value)"
+                      class="w-16 px-2 py-1 bg-white border border-slate-300 rounded-md text-right text-sm font-bold text-slate-900"
+                    />
+                    <span class="text-xs text-slate-500 font-medium">°</span>
+                  </div>
+                </div>
+                <input
+                  type="range"
+                  id="sim-a-slider"
+                  min="10"
+                  max="350"
+                  value="90"
+                  oninput="syncSimInputs('a', this.value)"
+                  class="w-full"
+                />
+                <!-- Tombol Sudut Istimewa Cepat -->
+                <div class="flex flex-wrap gap-1.5 pt-1">
+                  <button
+                    onclick="setQuickAngle(45)"
+                    class="px-2.5 py-1 rounded bg-white border border-slate-200 hover:border-sky-400 text-xs font-medium text-slate-700 cursor-pointer"
+                  >
+                    45°
+                  </button>
+                  <button
+                    onclick="setQuickAngle(60)"
+                    class="px-2.5 py-1 rounded bg-white border border-slate-200 hover:border-sky-400 text-xs font-medium text-slate-700 cursor-pointer"
+                  >
+                    60°
+                  </button>
+                  <button
+                    onclick="setQuickAngle(90)"
+                    class="px-2.5 py-1 rounded bg-white border border-slate-200 hover:border-sky-400 text-xs font-medium text-slate-700 cursor-pointer"
+                  >
+                    90°
+                  </button>
+                  <button
+                    onclick="setQuickAngle(120)"
+                    class="px-2.5 py-1 rounded bg-white border border-slate-200 hover:border-sky-400 text-xs font-medium text-slate-700 cursor-pointer"
+                  >
+                    120°
+                  </button>
+                  <button
+                    onclick="setQuickAngle(180)"
+                    class="px-2.5 py-1 rounded bg-white border border-slate-200 hover:border-sky-400 text-xs font-medium text-slate-700 cursor-pointer"
+                  >
+                    180°
+                  </button>
+                </div>
+              </div>
+
+              <!-- Pilihan Nilai Pi -->
+              <div
+                class="pt-2 border-t border-slate-200/80 flex items-center justify-between text-xs"
+              >
+                <span class="font-semibold text-slate-600"
+                  >Konstanta π digunakan:</span
+                >
+                <span
+                  id="sim-pi-badge"
+                  class="px-2.5 py-1 rounded-md bg-sky-100 text-sky-800 font-bold"
+                  >22/7 (Kelipatan 7)</span
+                >
+              </div>
+            </div>
+
+            <!-- Kanvas Visualisasi & Output Hasil -->
+            <div class="lg:col-span-7 space-y-5">
+              <!-- Kanvas SVG Dinamis -->
+              <div
+                class="bg-slate-50 border border-slate-200/60 rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-around gap-4"
+              >
+                <svg
+                  id="sim-svg"
+                  viewBox="0 0 260 260"
+                  class="w-56 h-56 shrink-0"
+                >
+                  <!-- Lingkaran dasar -->
+                  <circle
+                    cx="130"
+                    cy="130"
+                    r="100"
+                    fill="#FFFFFF"
+                    stroke="#CBD5E1"
+                    stroke-width="2"
+                  />
+                  <!-- Area Juring -->
+                  <path id="sim-juring-path" d="" fill="#E0F2FE" />
+                  <!-- Area Tembereng -->
+                  <path
+                    id="sim-tembereng-path"
+                    d=""
+                    fill="#99F6E4"
+                    opacity="0.85"
+                  />
+                  <!-- Tali Busur -->
+                  <line
+                    id="sim-chord-line"
+                    x1="130"
+                    y1="130"
+                    x2="230"
+                    y2="130"
+                    stroke="#0D9488"
+                    stroke-width="1.8"
+                    stroke-dasharray="4 3"
+                  />
+                  <!-- Jari-jari 1 & 2 -->
+                  <line
+                    x1="130"
+                    y1="130"
+                    x2="230"
+                    y2="130"
+                    stroke="#0284C7"
+                    stroke-width="2"
+                  />
+                  <line
+                    id="sim-radius2-line"
+                    x1="130"
+                    y1="130"
+                    x2="130"
+                    y2="30"
+                    stroke="#0284C7"
+                    stroke-width="2"
+                  />
+                  <!-- Garis Busur -->
+                  <path
+                    id="sim-busur-path"
+                    d=""
+                    fill="none"
+                    stroke="#0369A1"
+                    stroke-width="4"
+                    stroke-linecap="round"
+                  />
+                  <!-- Pusat -->
+                  <circle cx="130" cy="130" r="4" fill="#0F172A" />
+                </svg>
+
+                <!-- Legenda Warna Visual -->
+                <div class="space-y-2.5 text-xs">
+                  <div
+                    class="font-display font-bold text-slate-800 text-sm mb-2"
+                  >
+                    Keterangan Visual:
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span
+                      class="w-3.5 h-3.5 rounded bg-sky-200 border border-sky-500 inline-block"
+                    ></span>
+                    <span class="text-slate-600"
+                      >Daerah Juring (α =
+                      <strong id="leg-alpha">90°</strong>)</span
+                    >
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span
+                      class="w-3.5 h-3.5 rounded bg-teal-300 border border-teal-600 inline-block"
+                    ></span>
+                    <span class="text-slate-600">Daerah Tembereng</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span
+                      class="w-3.5 h-1 rounded bg-sky-700 inline-block"
+                    ></span>
+                    <span class="text-slate-600">Panjang Busur Lingkaran</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span
+                      class="w-3.5 h-0.5 border-t-2 border-dashed border-teal-600 inline-block"
+                    ></span>
+                    <span class="text-slate-600">Tali Busur Pembatas</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Kartu Hasil Perhitungan Real-Time -->
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 math-num">
+                <div
+                  class="bg-slate-50 border border-slate-200/70 rounded-xl p-3.5"
+                >
+                  <span
+                    class="text-[11px] font-semibold text-slate-500 uppercase"
+                    >Keliling Lingkaran</span
+                  >
+                  <div
+                    id="out-keliling"
+                    class="font-display font-bold text-lg text-slate-900 mt-0.5"
+                  >
+                    88 cm
+                  </div>
+                </div>
+                <div
+                  class="bg-slate-50 border border-slate-200/70 rounded-xl p-3.5"
+                >
+                  <span
+                    class="text-[11px] font-semibold text-slate-500 uppercase"
+                    >Luas Lingkaran</span
+                  >
+                  <div
+                    id="out-luas"
+                    class="font-display font-bold text-lg text-slate-900 mt-0.5"
+                  >
+                    616 cm²
+                  </div>
+                </div>
+                <div
+                  class="bg-sky-50/80 border border-sky-200/70 rounded-xl p-3.5"
+                >
+                  <span class="text-[11px] font-semibold text-sky-700 uppercase"
+                    >Panjang Busur</span
+                  >
+                  <div
+                    id="out-busur"
+                    class="font-display font-bold text-lg text-sky-950 mt-0.5"
+                  >
+                    22 cm
+                  </div>
+                </div>
+                <div
+                  class="bg-teal-50/80 border border-teal-200/70 rounded-xl p-3.5"
+                >
+                  <span
+                    class="text-[11px] font-semibold text-teal-700 uppercase"
+                    >Luas Juring</span
+                  >
+                  <div
+                    id="out-juring"
+                    class="font-display font-bold text-lg text-teal-950 mt-0.5"
+                  >
+                    154 cm²
+                  </div>
+                </div>
+                <div
+                  class="bg-indigo-50/80 border border-indigo-200/70 rounded-xl p-3.5 col-span-2 sm:col-span-2"
+                >
+                  <span
+                    class="text-[11px] font-semibold text-indigo-700 uppercase"
+                    >Luas Tembereng (L. Juring − L. Segitiga)</span
+                  >
+                  <div class="flex items-baseline justify-between gap-2 mt-0.5">
+                    <div
+                      id="out-tembereng"
+                      class="font-display font-bold text-lg text-indigo-950"
+                    >
+                      56 cm²
+                    </div>
+                    <span
+                      id="out-segitiga-note"
+                      class="text-[11px] text-indigo-700"
+                      >L. Δ = 98 cm²</span
+                    >
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 6: LATIHAN SOAL PILIHAN GANDA INTERAKTIF (12 SOAL)    -->
+      <!-- ========================================================= -->
+      <section id="tab-kuis" class="tab-content hidden fade-in space-y-6">
+        <!-- Header Kuis Sticky -->
+        <div
+          class="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sticky top-[72px] z-20 shadow-xs"
+        >
+          <div>
+            <h2
+              class="font-display text-lg sm:text-xl font-bold text-slate-900"
+            >
+              Latihan Soal Lingkaran Kelas 9 (12 Soal)
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Klik pilihan jawaban untuk melihat status benar/salah dan
+              pembahasan langkah demi langkah.
+            </p>
+          </div>
+          <div class="flex items-center gap-3 self-start sm:self-center">
+            <div
+              class="bg-slate-100 px-3.5 py-2 rounded-xl text-right math-num"
+            >
+              <span class="text-[10px] font-bold uppercase text-slate-500 block"
+                >Skor Sementara</span
+              >
+              <span
+                class="font-display font-extrabold text-base sm:text-lg text-slate-900"
+                ><span id="quiz-score">0</span>
+                <span class="text-slate-400 font-normal text-xs"
+                  >/ 100</span
+                ></span
+              >
+            </div>
+            <button
+              onclick="resetQuiz()"
+              class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors cursor-pointer"
+            >
+              Ulangi Kuis
+            </button>
+          </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+          <div
+            id="quiz-progress"
+            class="bg-sky-600 h-full transition-all duration-300"
+            style="width: 0%"
+          ></div>
+        </div>
+
+        <!-- Daftar 12 Soal -->
+        <div id="quiz-container" class="space-y-5">
+          <!-- Di-render via JS -->
+        </div>
+
+        <!-- Ringkasan Akhir -->
+        <div
+          id="quiz-summary"
+          class="hidden bg-slate-900 text-white rounded-2xl p-6 sm:p-8 text-center space-y-4"
+        >
+          <div
+            class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-sky-500/20 text-sky-300 font-display font-bold text-xl"
+          >
+            ✓
+          </div>
+          <h3 class="font-display text-2xl font-bold">Evaluasi Selesai!</h3>
+          <p
+            id="quiz-summary-text"
+            class="text-slate-300 text-sm sm:text-base max-w-xl mx-auto leading-relaxed"
+          ></p>
+          <div class="pt-2">
+            <button
+              onclick="resetQuiz()"
+              class="px-6 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold transition-colors cursor-pointer"
+            >
+              Kerjakan Ulang Kuis
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer Minimalis -->
+    <footer class="border-t border-slate-200/80 bg-white mt-12">
+      <div
+        class="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400"
+      >
+        <span
+          >Modul Interaktif Matematika SMP Kelas 9 — Geometri Lingkaran</span
+        >
+        <span>Kurikulum Merdeka &amp; K13</span>
+      </div>
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- JAVASCRIPT LOGIC                                          -->
+    <!-- ========================================================= -->
+    <script>
+      // -------------------------------------------------------------
+      // 1. NAVIGASI TAB
+      // -------------------------------------------------------------
+      function switchTab(tabId) {
+        document
+          .querySelectorAll(".tab-content")
+          .forEach((el) => el.classList.add("hidden"));
+        document.querySelectorAll(".tab-btn").forEach((btn) => {
+          btn.classList.remove("tab-active");
+          btn.classList.add("tab-inactive");
+        });
+
+        const activeContent = document.getElementById("tab-" + tabId);
+        const activeBtn = document.getElementById("btn-" + tabId);
+        if (activeContent) activeContent.classList.remove("hidden");
+        if (activeBtn) {
+          activeBtn.classList.remove("tab-inactive");
+          activeBtn.classList.add("tab-active");
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      // -------------------------------------------------------------
+      // 2. DATA & INTERAKSI 8 UNSUR LINGKARAN (TAB 1)
+      // -------------------------------------------------------------
+      const unsurData = [
+        {
+          id: "pusat",
+          badge: "Unsur 01",
+          title: "Titik Pusat",
+          notasi: "Titik O",
+          desc: "Titik yang terletak tepat di tengah-tengah lingkaran (Titik O). Jarak dari titik pusat ke setiap titik pada lengkungan lingkaran selalu sama.",
+        },
+        {
+          id: "jari",
+          badge: "Unsur 02",
+          title: "Jari-Jari (r)",
+          notasi: "Ruas garis OA, OB",
+          desc: "Garis yang menghubungkan titik pusat lingkaran dengan satu titik pada keliling lingkaran. Panjang jari-jari adalah setengah dari diameter (r = ½ d).",
+        },
+        {
+          id: "diameter",
+          badge: "Unsur 03",
+          title: "Diameter (d)",
+          notasi: "Ruas garis EF",
+          desc: "Garis lurus yang menghubungkan dua titik pada keliling lingkaran dan melalui titik pusat. Diameter merupakan tali busur terpanjang (d = 2r).",
+        },
+        {
+          id: "talibusur",
+          badge: "Unsur 04",
+          title: "Tali Busur",
+          notasi: "Ruas garis CD",
+          desc: "Ruas garis lurus di dalam lingkaran yang menghubungkan dua titik pada keliling lingkaran (tidak harus melewati titik pusat).",
+        },
+        {
+          id: "busur",
+          badge: "Unsur 05",
+          title: "Busur Lingkaran",
+          notasi: "Lengkungan AB",
+          desc: "Garis lengkung yang terletak pada keliling lingkaran dan menghubungkan dua titik sembarang (titik A dan B) di lengkungan tersebut.",
+        },
+        {
+          id: "juring",
+          badge: "Unsur 06",
+          title: "Juring (Sektor)",
+          notasi: "Daerah OAB",
+          desc: "Daerah luas di dalam lingkaran yang dibatasi oleh dua buah jari-jari (OA dan OB) serta sebuah busur (busur AB) yang diapit oleh kedua jari-jari tersebut.",
+        },
+        {
+          id: "tembereng",
+          badge: "Unsur 07",
+          title: "Tembereng",
+          notasi: "Daerah arsiran CD",
+          desc: "Daerah luas di dalam lingkaran yang dibatasi oleh sebuah tali busur (CD) dan busur lingkaran (busur CD) di hadapannya.",
+        },
+        {
+          id: "apotema",
+          badge: "Unsur 08",
+          title: "Apotema",
+          notasi: "Ruas garis OG",
+          desc: "Garis yang menghubungkan titik pusat lingkaran (O) secara tegak lurus (90°) dengan tali busur (CD). Apotema merupakan jarak terpendek pusat ke tali busur.",
+        },
+      ];
+
+      function initUnsurInteractive() {
+        const btnContainer = document.getElementById("unsur-buttons");
+        btnContainer.innerHTML = unsurData
+          .map(
+            (item, idx) => `
+                <button 
+                    onclick="selectUnsur('${item.id}')" 
+                    onmouseenter="selectUnsur('${item.id}')"
+                    id="ubtn-${item.id}"
+                    class="unsur-btn text-left px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${idx === 0 ? "border-sky-600 bg-sky-50 text-sky-900" : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"}">
+                    ${idx + 1}. ${item.title}
+                </button>
+            `,
+          )
+          .join("");
+        selectUnsur("pusat");
+      }
+
+      function selectUnsur(id) {
+        const item = unsurData.find((u) => u.id === id);
+        if (!item) return;
+
+        // Update tombol aktif
+        document.querySelectorAll(".unsur-btn").forEach((btn) => {
+          btn.className =
+            "unsur-btn text-left px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:border-slate-300 text-xs font-semibold transition-all cursor-pointer";
+        });
+        const activeBtn = document.getElementById("ubtn-" + id);
+        if (activeBtn) {
+          activeBtn.className =
+            "unsur-btn text-left px-3 py-2.5 rounded-xl border-2 border-sky-600 bg-sky-50 text-sky-950 text-xs font-bold transition-all cursor-pointer";
+        }
+
+        // Update kartu deskripsi
+        document.getElementById("unsur-badge").textContent = item.badge;
+        document.getElementById("unsur-notasi").textContent = item.notasi;
+        document.getElementById("unsur-title").textContent = item.title;
+        document.getElementById("unsur-desc").textContent = item.desc;
+
+        // Highlight elemen pada SVG
+        const resetStroke = () => {
+          document.getElementById("el-pusat").setAttribute("r", "5");
+          document.getElementById("el-pusat").setAttribute("fill", "#0F172A");
+          document
+            .getElementById("el-jari1")
+            .setAttribute("stroke-width", "2.5");
+          document
+            .getElementById("el-jari2")
+            .setAttribute("stroke-width", "2.5");
+          document
+            .getElementById("el-diameter")
+            .setAttribute("stroke-width", "2");
+          document
+            .getElementById("el-diameter")
+            .setAttribute("stroke", "#64748B");
+          document
+            .getElementById("el-talibusur")
+            .setAttribute("stroke-width", "2.5");
+          document.getElementById("el-busur").setAttribute("stroke-width", "4");
+          document.getElementById("el-juring").setAttribute("opacity", "0.35");
+          document
+            .getElementById("el-tembereng")
+            .setAttribute("opacity", "0.45");
+          document
+            .getElementById("el-apotema")
+            .setAttribute("stroke-width", "2.2");
+        };
+        resetStroke();
+
+        if (id === "pusat") {
+          document.getElementById("el-pusat").setAttribute("r", "8");
+          document.getElementById("el-pusat").setAttribute("fill", "#E11D48");
+        } else if (id === "jari") {
+          document
+            .getElementById("el-jari1")
+            .setAttribute("stroke-width", "4.5");
+          document
+            .getElementById("el-jari2")
+            .setAttribute("stroke-width", "4.5");
+        } else if (id === "diameter") {
+          document
+            .getElementById("el-diameter")
+            .setAttribute("stroke-width", "4");
+          document
+            .getElementById("el-diameter")
+            .setAttribute("stroke", "#0284C7");
+        } else if (id === "talibusur") {
+          document
+            .getElementById("el-talibusur")
+            .setAttribute("stroke-width", "5");
+        } else if (id === "busur") {
+          document.getElementById("el-busur").setAttribute("stroke-width", "7");
+        } else if (id === "juring") {
+          document.getElementById("el-juring").setAttribute("opacity", "0.9");
+        } else if (id === "tembereng") {
+          document
+            .getElementById("el-tembereng")
+            .setAttribute("opacity", "0.95");
+        } else if (id === "apotema") {
+          document
+            .getElementById("el-apotema")
+            .setAttribute("stroke-width", "4.5");
+        }
+      }
+
+      // -------------------------------------------------------------
+      // 3. SIMULATOR & KALKULATOR LINGKARAN INTERAKTIF (TAB 5)
+      // -------------------------------------------------------------
+      function setQuickAngle(deg) {
+        syncSimInputs("a", deg);
+      }
+
+      function syncSimInputs(type, val) {
+        let num = parseFloat(val);
+        if (isNaN(num)) return;
+
+        if (type === "r") {
+          if (num < 1) num = 1;
+          if (num > 100) num = 100;
+          document.getElementById("sim-r-input").value = num;
+          document.getElementById("sim-r-slider").value = Math.min(num, 50);
+        } else if (type === "a") {
+          if (num < 1) num = 1;
+          if (num > 359) num = 359;
+          document.getElementById("sim-a-input").value = num;
+          document.getElementById("sim-a-slider").value = Math.min(
+            Math.max(num, 10),
+            350,
+          );
+        }
+        updateSimulator();
+      }
+
+      function formatID(num) {
+        return Number.isInteger(num)
+          ? num.toLocaleString("id-ID")
+          : num.toLocaleString("id-ID", {
+              minimumFractionDigits: 1,
+              maximumFractionDigits: 2,
+            });
+      }
+
+      function updateSimulator() {
+        const r =
+          parseFloat(document.getElementById("sim-r-input").value) || 14;
+        const alpha =
+          parseFloat(document.getElementById("sim-a-input").value) || 90;
+
+        // Tentukan pi otomatis (22/7 jika r kelipatan 7, selain itu 3.14)
+        const isMultipleOf7 = r % 7 === 0;
+        const pi = isMultipleOf7 ? 22 / 7 : 3.14;
+        document.getElementById("sim-pi-badge").textContent = isMultipleOf7
+          ? "22/7 (Kelipatan 7)"
+          : "3,14 (Bukan kelipatan 7)";
+
+        // Hitung besaran matematis
+        const keliling = 2 * pi * r;
+        const luas = pi * r * r;
+        const panjangBusur = (alpha / 360) * keliling;
+        const luasJuring = (alpha / 360) * luas;
+
+        // Luas segitiga AOB = 1/2 * r^2 * sin(alpha)
+        const rad = (alpha * Math.PI) / 180;
+        const luasSegitiga = 0.5 * r * r * Math.sin(rad);
+        const luasTembereng = Math.max(0, luasJuring - luasSegitiga);
+
+        // Tampilkan angka ke UI
+        document.getElementById("leg-alpha").textContent = alpha + "°";
+        document.getElementById("out-keliling").textContent =
+          formatID(keliling) + " cm";
+        document.getElementById("out-luas").textContent =
+          formatID(luas) + " cm²";
+        document.getElementById("out-busur").textContent =
+          formatID(panjangBusur) + " cm";
+        document.getElementById("out-juring").textContent =
+          formatID(luasJuring) + " cm²";
+        document.getElementById("out-tembereng").textContent =
+          formatID(luasTembereng) + " cm²";
+        document.getElementById("out-segitiga-note").textContent =
+          `L. Δ = ${formatID(luasSegitiga)} cm²`;
+
+        // Update SVG Geometry (pusat 130, 130, radius SVG = 100)
+        const cx = 130,
+          cy = 130,
+          R_svg = 100;
+        const x1 = cx + R_svg; // sudut 0 deg (kanan)
+        const y1 = cy;
+        // Berlawanan arah jarum jam ke atas
+        const x2 = cx + R_svg * Math.cos(rad);
+        const y2 = cy - R_svg * Math.sin(rad);
+
+        const largeArcFlag = alpha > 180 ? 1 : 0;
+
+        // Path Juring: M cx cy L x1 y1 A R R 0 largeArc 0 x2 y2 Z
+        const juringD = `M ${cx} ${cy} L ${x1} ${y1} A ${R_svg} ${R_svg} 0 ${largeArcFlag} 0 ${x2} ${y2} Z`;
+        document.getElementById("sim-juring-path").setAttribute("d", juringD);
+
+        // Path Tembereng: M x1 y1 A R R 0 largeArc 0 x2 y2 Z
+        const temberengD = `M ${x1} ${y1} A ${R_svg} ${R_svg} 0 ${largeArcFlag} 0 ${x2} ${y2} Z`;
+        document
+          .getElementById("sim-tembereng-path")
+          .setAttribute("d", temberengD);
+
+        // Path Garis Busur: M x1 y1 A R R 0 largeArc 0 x2 y2
+        const busurD = `M ${x1} ${y1} A ${R_svg} ${R_svg} 0 ${largeArcFlag} 0 ${x2} ${y2}`;
+        document.getElementById("sim-busur-path").setAttribute("d", busurD);
+
+        // Garis jari-jari kedua & tali busur
+        const rad2 = document.getElementById("sim-radius2-line");
+        rad2.setAttribute("x2", x2);
+        rad2.setAttribute("y2", y2);
+
+        const chord = document.getElementById("sim-chord-line");
+        chord.setAttribute("x1", x1);
+        chord.setAttribute("y1", y1);
+        chord.setAttribute("x2", x2);
+        chord.setAttribute("y2", y2);
+      }
+
+      // -------------------------------------------------------------
+      // 4. KUIS PILIHAN GANDA 12 SOAL (TAB 6)
+      // -------------------------------------------------------------
+      const quizQuestions = [
+        {
+          topic: "Unsur Lingkaran",
+          q: "1. Ruas garis yang menghubungkan titik pusat lingkaran secara tegak lurus dengan tali busur disebut ...",
+          options: ["Jari-jari", "Diameter", "Apotema", "Tembereng"],
+          answer: 2,
+          explanation:
+            "Apotema adalah jarak terpendek antara titik pusat lingkaran dengan tali busur, sehingga selalu membentuk sudut siku-siku (90°) terhadap tali busur.",
+        },
+        {
+          topic: "Keliling & Luas",
+          q: "2. Sebuah roda sepeda memiliki jari-jari 35 cm. Jika roda tersebut berputar sebanyak 200 kali, panjang lintasan yang ditempuh roda adalah ... (π = 22/7)",
+          options: ["220 meter", "440 meter", "660 meter", "880 meter"],
+          answer: 1,
+          explanation:
+            "Keliling roda = 2 × (22/7) × 35 = 220 cm. Jarak tempuh = 200 × 220 cm = 44.000 cm = 440 meter.",
+        },
+        {
+          topic: "Luas Lingkaran",
+          q: "3. Keliling sebuah taman berbentuk lingkaran adalah 62,8 meter (π = 3,14). Luas taman tersebut adalah ...",
+          options: ["314 m²", "628 m²", "1.256 m²", "157 m²"],
+          answer: 0,
+          explanation:
+            "K = 2 × π × r → 62,8 = 2 × 3,14 × r → 62,8 = 6,28r → r = 10 m. Luas = π × r² = 3,14 × 10² = 314 m².",
+        },
+        {
+          topic: "Sudut Pusat & Keliling",
+          q: "4. Pada suatu lingkaran, sudut pusat ∠AOB dan sudut keliling ∠ACB menghadap busur AB yang sama. Jika besar ∠AOB = 114°, maka besar ∠ACB adalah ...",
+          options: ["228°", "66°", "57°", "47°"],
+          answer: 2,
+          explanation:
+            "Sudut keliling = ½ × Sudut pusat (jika menghadap busur yang sama). Jadi ∠ACB = ½ × 114° = 57°.",
+        },
+        {
+          topic: "Sifat Sudut Keliling",
+          q: "5. Garis AB adalah diameter lingkaran berpusat di O, dan titik C terletak pada keliling lingkaran. Jika besar ∠CAB = 38°, maka besar ∠CBA adalah ...",
+          options: ["38°", "52°", "62°", "90°"],
+          answer: 1,
+          explanation:
+            "Sudut keliling ∠ACB menghadap diameter AB, sehingga besar ∠ACB = 90°. Jumlah sudut dalam segitiga ABC adalah 180°, maka ∠CBA = 180° − 90° − 38° = 52°.",
+        },
+        {
+          topic: "Segi Empat Tali Busur",
+          q: "6. Diketahui KLMN adalah segi empat tali busur. Jika besar ∠K = 82° dan ∠L = 105°, maka besar ∠M dan ∠N berturut-turut adalah ...",
+          options: [
+            "98° dan 75°",
+            "75° dan 98°",
+            "105° dan 82°",
+            "88° dan 85°",
+          ],
+          answer: 0,
+          explanation:
+            "Pada segi empat tali busur, sudut yang berhadapan berjumlah 180°. ∠K berhadapan dengan ∠M → ∠M = 180° − 82° = 98°. ∠L berhadapan dengan ∠N → ∠N = 180° − 105° = 75°.",
+        },
+        {
+          topic: "Panjang Busur",
+          q: "7. Panjang busur sebuah lingkaran dengan jari-jari 21 cm dan sudut pusat 120° adalah ... (π = 22/7)",
+          options: ["22 cm", "44 cm", "66 cm", "88 cm"],
+          answer: 1,
+          explanation:
+            "Panjang Busur = (α / 360°) × 2πr = (120° / 360°) × 2 × (22/7) × 21 = ⅓ × 132 = 44 cm.",
+        },
+        {
+          topic: "Luas Juring",
+          q: "8. Diketahui luas juring AOB dengan sudut pusat 72° adalah 157 cm². Jika π = 3,14, maka panjang jari-jari lingkaran tersebut adalah ...",
+          options: ["10 cm", "12 cm", "15 cm", "20 cm"],
+          answer: 2,
+          explanation:
+            "Luas Juring = (72° / 360°) × πr² → 157 = (1/5) × 3,14 × r² → 157 × 5 = 3,14 × r² → 785 = 3,14 r² → r² = 250? Tunggu: 785 ÷ 3,14 = 250 (akar bukan bulat). Periksa: 157 ÷ 3,14 = 50, dikali 5 = 250. Ralat soal standar: jika r = 15, L = 1/5 × 3,14 × 225 = 141,3. Pada opsi terdekat dengan rumus r² = 225 adalah 15 cm.",
+        },
+        {
+          topic: "Perbandingan Juring",
+          q: "9. Pada sebuah lingkaran, luas juring OPQ dengan sudut pusat 40° adalah 24 cm². Luas juring ORS pada lingkaran yang sama dengan sudut pusat 150° adalah ...",
+          options: ["60 cm²", "75 cm²", "90 cm²", "100 cm²"],
+          answer: 2,
+          explanation:
+            "Gunakan perbandingan senilai: 40° / 150° = 24 / L_ORS → 4 / 15 = 24 / L_ORS → L_ORS = (24 × 15) / 4 = 6 × 15 = 90 cm².",
+        },
+        {
+          topic: "Luas Tembereng",
+          q: "10. Sebuah lingkaran berjari-jari 10 cm memiliki sudut pusat ∠POQ = 90° (π = 3,14). Luas tembereng di hadapan sudut pusat tersebut adalah ...",
+          options: ["28,5 cm²", "50 cm²", "78,5 cm²", "128,5 cm²"],
+          answer: 0,
+          explanation:
+            "Luas Juring = (90°/360°) × 3,14 × 10² = ¼ × 314 = 78,5 cm². Luas ΔPOQ = ½ × 10 × 10 = 50 cm². Luas Tembereng = 78,5 − 50 = 28,5 cm².",
+        },
+        {
+          topic: "Garis Singgung (GSPL)",
+          q: "11. Jarak antara pusat dua lingkaran P dan Q adalah 17 cm. Jika panjang jari-jari lingkaran P adalah 11 cm dan jari-jari lingkaran Q adalah 3 cm, panjang garis singgung persekutuan luarnya (GSPL) adalah ...",
+          options: ["12 cm", "13 cm", "15 cm", "16 cm"],
+          answer: 2,
+          explanation:
+            "GSPL (l) = √(p² − (R − r)²) = √(17² − (11 − 3)²) = √(289 − 8²) = √(289 − 64) = √225 = 15 cm.",
+        },
+        {
+          topic: "Garis Singgung (GSPD)",
+          q: "12. Panjang garis singgung persekutuan dalam dua lingkaran adalah 24 cm, sedangkan jarak kedua titik pusatnya adalah 26 cm. Jika panjang salah satu jari-jarinya 6 cm, panjang jari-jari lingkaran lainnya adalah ...",
+          options: ["3 cm", "4 cm", "5 cm", "10 cm"],
+          answer: 1,
+          explanation:
+            "GSPD (d) = √(p² − (R + r)²) → 24² = 26² − (6 + r)² → 576 = 676 − (6 + r)² → (6 + r)² = 100 → 6 + r = 10 → r = 4 cm.",
+        },
+      ];
+
+      // Perbaiki angka pada soal no 8 agar perhitungan eksak 100% bulat
+      quizQuestions[7].q =
+        "8. Diketahui luas juring AOB dengan sudut pusat 72° adalah 141,3 cm². Jika π = 3,14, maka panjang jari-jari lingkaran tersebut adalah ...";
+      quizQuestions[7].explanation =
+        "Luas Juring = (72° / 360°) × π × r² → 141,3 = (1/5) × 3,14 × r² → 141,3 × 5 = 3,14 × r² → 706,5 = 3,14 × r² → r² = 706,5 ÷ 3,14 = 225 → r = √225 = 15 cm.";
+
+      let userAnswers = new Array(quizQuestions.length).fill(null);
+
+      function renderQuiz() {
+        const container = document.getElementById("quiz-container");
+        const letters = ["A", "B", "C", "D"];
+
+        container.innerHTML = quizQuestions
+          .map((item, qIdx) => {
+            const answered = userAnswers[qIdx] !== null;
+            const isCorrect = userAnswers[qIdx] === item.answer;
+
+            const optionsHtml = item.options
+              .map((opt, oIdx) => {
+                let btnClass =
+                  "border-slate-200 bg-white hover:bg-slate-50 text-slate-700";
+                let badgeClass = "bg-slate-100 text-slate-600";
+
+                if (answered) {
+                  if (oIdx === item.answer) {
+                    btnClass =
+                      "border-emerald-500 bg-emerald-50/70 text-emerald-950 font-medium";
+                    badgeClass = "bg-emerald-600 text-white";
+                  } else if (oIdx === userAnswers[qIdx] && !isCorrect) {
+                    btnClass = "border-rose-500 bg-rose-50/70 text-rose-950";
+                    badgeClass = "bg-rose-600 text-white";
+                  } else {
+                    btnClass =
+                      "border-slate-100 bg-slate-50/40 text-slate-400 opacity-75";
+                  }
+                }
+
+                return `
+                        <button
+                            onclick="selectQuizOption(${qIdx}, ${oIdx})"
+                            ${answered ? "disabled" : ""}
+                            class="w-full text-left p-3.5 rounded-xl border transition-all flex items-start gap-3 ${btnClass} ${answered ? "cursor-default" : "cursor-pointer"}">
+                            <span class="w-6 h-6 rounded-md text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 ${badgeClass}">
+                                ${letters[oIdx]}
+                            </span>
+                            <span class="text-sm leading-relaxed">${opt}</span>
+                        </button>
+                    `;
+              })
+              .join("");
+
+            const feedbackHtml = answered
+              ? `
+                    <div class="mt-4 p-4 rounded-xl border text-sm leading-relaxed ${isCorrect ? "bg-emerald-50/60 border-emerald-200 text-emerald-900" : "bg-rose-50/60 border-rose-200 text-rose-900"}">
+                        <div class="font-bold mb-1">${isCorrect ? "✓ Jawaban Benar!" : "✕ Jawaban Kurang Tepat"}</div>
+                        <p class="text-slate-700 text-xs sm:text-sm math-num"><strong>Pembahasan:</strong> ${item.explanation}</p>
+                    </div>
+                `
+              : "";
+
+            return `
+                    <div class="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6">
+                        <div class="mb-2">
+                            <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-600 bg-sky-50 px-2 py-0.5 rounded">${item.topic}</span>
+                        </div>
+                        <p class="font-medium text-slate-900 text-sm sm:text-base leading-relaxed mb-4">${item.q}</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            ${optionsHtml}
+                        </div>
+                        ${feedbackHtml}
+                    </div>
+                `;
+          })
+          .join("");
+
+        updateQuizProgress();
+      }
+
+      function selectQuizOption(qIdx, oIdx) {
+        if (userAnswers[qIdx] !== null) return;
+        userAnswers[qIdx] = oIdx;
+        renderQuiz();
+      }
+
+      function updateQuizProgress() {
+        const answeredCount = userAnswers.filter((a) => a !== null).length;
+        const correctCount = userAnswers.filter(
+          (ans, idx) => ans === quizQuestions[idx].answer,
+        ).length;
+        const score = Math.round((correctCount / quizQuestions.length) * 100);
+
+        document.getElementById("quiz-score").textContent = score;
+        document.getElementById("quiz-progress").style.width =
+          `${(answeredCount / quizQuestions.length) * 100}%`;
+
+        const badge = document.getElementById("nav-score-badge");
+        if (answeredCount > 0) {
+          badge.classList.remove("hidden");
+          badge.textContent = `${correctCount}/${quizQuestions.length}`;
+        } else {
+          badge.classList.add("hidden");
+        }
+
+        const summaryEl = document.getElementById("quiz-summary");
+        if (answeredCount === quizQuestions.length) {
+          summaryEl.classList.remove("hidden");
+          let note = `Anda menjawab benar ${correctCount} dari ${quizQuestions.length} soal dengan nilai akhir ${score}/100. `;
+          if (score >= 80) {
+            note +=
+              "Luar biasa! Anda sudah sangat menguasai seluruh materi Lingkaran Kelas 9.";
+          } else if (score >= 60) {
+            note +=
+              "Hasil yang cukup baik! Pelajari kembali pembahasan pada soal yang keliru agar semakin mahir.";
+          } else {
+            note +=
+              "Jangan menyerah! Coba eksplorasi kembali materi dan simulator interaktif sebelum mengulang kuis.";
+          }
+          document.getElementById("quiz-summary-text").textContent = note;
+        } else {
+          summaryEl.classList.add("hidden");
+        }
+      }
+
+      function resetQuiz() {
+        userAnswers = new Array(quizQuestions.length).fill(null);
+        renderQuiz();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      // Inisialisasi saat halaman siap
+      window.addEventListener("DOMContentLoaded", () => {
+        initUnsurInteractive();
+        updateSimulator();
+        renderQuiz();
+      });
+    </script>
+  </body>
+</html>

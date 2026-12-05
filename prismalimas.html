@@ -1,0 +1,2431 @@
+<!doctype html>
+<html lang="id" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Geometri Ruang: Prisma & Limas</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ["Inter", "sans-serif"],
+              display: ["Plus Jakarta Sans", "sans-serif"],
+            },
+            colors: {
+              canvas: "#FAFAFA",
+              surface: "#FFFFFF",
+              ink: "#1E293B",
+              muted: "#64748B",
+              accent: "#2563EB",
+              accentSoft: "#EFF6FF",
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      /* Custom scrollbar & subtle utility styles */
+      body {
+        background-color: #fafafa;
+        color: #1e293b;
+        -webkit-font-smoothing: antialiased;
+      }
+      .tab-active {
+        background-color: #1e293b;
+        color: #ffffff;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      }
+      .tab-inactive {
+        color: #64748b;
+        background-color: transparent;
+      }
+      .tab-inactive:hover {
+        color: #1e293b;
+        background-color: #f1f5f9;
+      }
+      .math-box {
+        font-variant-numeric: tabular-nums;
+      }
+      /* Hide scrollbar for horizontal nav on mobile */
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+      .fade-in {
+        animation: fadeIn 0.25s ease-out forwards;
+      }
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+    </style>
+  </head>
+  <body
+    class="min-h-screen flex flex-col selection:bg-blue-100 selection:text-blue-900"
+  >
+    <!-- Header & Navigasi Minimalis -->
+    <header
+      class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80"
+    >
+      <div class="max-w-5xl mx-auto px-4 sm:px-6">
+        <div
+          class="flex flex-col md:flex-row md:items-center md:justify-between py-4 gap-3"
+        >
+          <!-- Brand / Judul -->
+          <div class="flex items-center gap-3">
+            <div
+              class="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0"
+            >
+              <svg
+                class="w-5 h-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <polygon
+                  points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"
+                ></polygon>
+                <line x1="12" y1="22" x2="12" y2="15.5"></line>
+                <polyline points="22 8.5 12 15.5 2 8.5"></polyline>
+              </svg>
+            </div>
+            <div>
+              <span
+                class="text-[11px] font-semibold uppercase tracking-widest text-blue-600 block"
+                >Bangun Ruang Sisi Datar</span
+              >
+              <h1
+                class="font-display font-bold text-lg sm:text-xl text-slate-900 tracking-tight"
+              >
+                Geometri Ruang: Prisma &amp; Limas
+              </h1>
+            </div>
+          </div>
+
+          <!-- Navigasi Tab -->
+          <nav
+            aria-label="Navigasi Materi"
+            class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1"
+          >
+            <button
+              onclick="switchTab('prisma')"
+              id="btn-prisma"
+              class="tab-btn tab-active px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-all cursor-pointer"
+            >
+              1. Materi Prisma
+            </button>
+            <button
+              onclick="switchTab('limas')"
+              id="btn-limas"
+              class="tab-btn tab-inactive px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-all cursor-pointer"
+            >
+              2. Materi Limas
+            </button>
+            <button
+              onclick="switchTab('kalkulator')"
+              id="btn-kalkulator"
+              class="tab-btn tab-inactive px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-all cursor-pointer"
+            >
+              3. Kalkulator &amp; Visualisasi
+            </button>
+            <button
+              onclick="switchTab('kuis')"
+              id="btn-kuis"
+              class="tab-btn tab-inactive px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5"
+            >
+              <span>4. Kuis Interaktif</span>
+              <span
+                id="nav-score-badge"
+                class="hidden text-[11px] px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 font-semibold"
+                >0/10</span
+              >
+            </button>
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
+      <!-- ========================================================= -->
+      <!-- TAB 1: MATERI PRISMA                                      -->
+      <!-- ========================================================= -->
+      <section id="tab-prisma" class="tab-content fade-in space-y-10">
+        <!-- Hero Intro Prisma -->
+        <div
+          class="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-8 shadow-xs"
+        >
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div class="lg:col-span-7 space-y-4">
+              <div
+                class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold"
+              >
+                <span>Bagian 01</span>
+                <span>•</span>
+                <span>Konsep Dasar</span>
+              </div>
+              <h2
+                class="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight"
+              >
+                Apa itu Prisma?
+              </h2>
+              <p class="text-slate-600 leading-relaxed text-sm sm:text-base">
+                <strong class="text-slate-900">Prisma</strong> adalah bangun
+                ruang tiga dimensi yang dibatasi oleh dua bidang sejajar yang
+                <strong class="text-slate-900">kongruen</strong> (bentuk dan
+                ukurannya sama persis) sebagai
+                <span
+                  class="underline decoration-blue-400 decoration-2 underline-offset-2"
+                  >alas</span
+                >
+                dan
+                <span
+                  class="underline decoration-blue-400 decoration-2 underline-offset-2"
+                  >tutup</span
+                >, serta bidang-bidang tegak berbentuk persegi panjang (atau
+                jajar genjang pada prisma miring).
+              </p>
+              <div class="pt-2 space-y-2">
+                <h3
+                  class="text-xs font-bold uppercase tracking-wider text-slate-400"
+                >
+                  Ciri-Ciri Utama Prisma Tegak:
+                </h3>
+                <ul
+                  class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm text-slate-700"
+                >
+                  <li class="flex items-start gap-2">
+                    <span class="text-blue-600 font-bold mt-0.5">✓</span>
+                    <span
+                      >Memiliki bidang alas dan tutup yang kongruen serta
+                      sejajar.</span
+                    >
+                  </li>
+                  <li class="flex items-start gap-2">
+                    <span class="text-blue-600 font-bold mt-0.5">✓</span>
+                    <span>Setiap sisi tegak berbentuk persegi panjang.</span>
+                  </li>
+                  <li class="flex items-start gap-2">
+                    <span class="text-blue-600 font-bold mt-0.5">✓</span>
+                    <span
+                      >Rusuk-rusuk tegaknya sejajar dan sama panjang (tinggi
+                      prisma).</span
+                    >
+                  </li>
+                  <li class="flex items-start gap-2">
+                    <span class="text-blue-600 font-bold mt-0.5">✓</span>
+                    <span
+                      >Penamaan prisma berdasarkan bentuk segi-<em>n</em> pada
+                      alasnya.</span
+                    >
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Ilustrasi SVG Prisma Utama -->
+            <div
+              class="lg:col-span-5 flex flex-col items-center justify-center bg-slate-50 rounded-xl p-6 border border-slate-100"
+            >
+              <svg
+                viewBox="0 0 260 220"
+                class="w-full max-w-[240px] h-auto"
+                aria-label="Ilustrasi Prisma Segitiga"
+              >
+                <!-- Tutup Atas -->
+                <polygon
+                  points="130,25 65,65 195,65"
+                  fill="#DBEAFE"
+                  stroke="#2563EB"
+                  stroke-width="2"
+                  stroke-linejoin="round"
+                />
+                <!-- Alas Bawah -->
+                <polygon
+                  points="130,145 65,185 195,185"
+                  fill="#EFF6FF"
+                  stroke="#2563EB"
+                  stroke-width="2"
+                  stroke-linejoin="round"
+                />
+                <!-- Garis Belakang Putus-putus -->
+                <line
+                  x1="130"
+                  y1="25"
+                  x2="130"
+                  y2="145"
+                  stroke="#93C5FD"
+                  stroke-width="1.8"
+                  stroke-dasharray="4 4"
+                />
+                <!-- Sisi Tegak Depan -->
+                <line
+                  x1="65"
+                  y1="65"
+                  x2="65"
+                  y2="185"
+                  stroke="#1E293B"
+                  stroke-width="2"
+                />
+                <line
+                  x1="195"
+                  y1="65"
+                  x2="195"
+                  y2="185"
+                  stroke="#1E293B"
+                  stroke-width="2"
+                />
+                <line
+                  x1="65"
+                  y1="65"
+                  x2="195"
+                  y2="65"
+                  stroke="#1E293B"
+                  stroke-width="2"
+                />
+                <line
+                  x1="65"
+                  y1="185"
+                  x2="195"
+                  y2="185"
+                  stroke="#1E293B"
+                  stroke-width="2"
+                />
+                <!-- Anotasi Label -->
+                <text
+                  x="130"
+                  y="16"
+                  text-anchor="middle"
+                  font-size="11"
+                  font-weight="600"
+                  fill="#2563EB"
+                >
+                  Tutup (Kongruen)
+                </text>
+                <text
+                  x="130"
+                  y="206"
+                  text-anchor="middle"
+                  font-size="11"
+                  font-weight="600"
+                  fill="#2563EB"
+                >
+                  Alas (Segi-n)
+                </text>
+                <text
+                  x="212"
+                  y="128"
+                  font-size="11"
+                  font-weight="600"
+                  fill="#475569"
+                >
+                  Tinggi (t)
+                </text>
+                <line
+                  x1="204"
+                  y1="65"
+                  x2="204"
+                  y2="185"
+                  stroke="#64748B"
+                  stroke-width="1.2"
+                />
+              </svg>
+              <span class="text-xs text-slate-500 mt-2 text-center"
+                >Anatomi Prisma Segitiga Tegak</span
+              >
+            </div>
+          </div>
+        </div>
+
+        <!-- Jenis-Jenis Prisma -->
+        <div class="space-y-4">
+          <div>
+            <h3 class="font-display text-xl font-bold text-slate-900">
+              Jenis-Jenis Prisma
+            </h3>
+            <p class="text-sm text-slate-500">
+              Nama prisma ditentukan oleh bentuk poligon (segi-<em>n</em>) pada
+              bidang alas dan tutupnya.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Card 1: Prisma Segitiga -->
+            <div
+              class="bg-white border border-slate-200/80 rounded-xl p-5 flex flex-col justify-between hover:border-blue-300 transition-colors"
+            >
+              <div
+                class="h-32 flex items-center justify-center bg-slate-50 rounded-lg mb-4"
+              >
+                <svg viewBox="0 0 140 120" class="w-28 h-28">
+                  <polygon
+                    points="70,15 30,38 110,38"
+                    fill="#EFF6FF"
+                    stroke="#2563EB"
+                    stroke-width="1.8"
+                  />
+                  <line
+                    x1="70"
+                    y1="15"
+                    x2="70"
+                    y2="82"
+                    stroke="#93C5FD"
+                    stroke-width="1.5"
+                    stroke-dasharray="3 3"
+                  />
+                  <line
+                    x1="30"
+                    y1="82"
+                    x2="70"
+                    y2="82"
+                    stroke="#93C5FD"
+                    stroke-width="1.5"
+                    stroke-dasharray="3 3"
+                  />
+                  <line
+                    x1="110"
+                    y1="82"
+                    x2="70"
+                    y2="82"
+                    stroke="#93C5FD"
+                    stroke-width="1.5"
+                    stroke-dasharray="3 3"
+                  />
+                  <line
+                    x1="30"
+                    y1="38"
+                    x2="30"
+                    y2="105"
+                    stroke="#1E293B"
+                    stroke-width="1.8"
+                  />
+                  <line
+                    x1="110"
+                    y1="38"
+                    x2="110"
+                    y2="105"
+                    stroke="#1E293B"
+                    stroke-width="1.8"
+                  />
+                  <line
+                    x1="30"
+                    y1="105"
+                    x2="110"
+                    y2="105"
+                    stroke="#1E293B"
+                    stroke-width="1.8"
+                  />
+                  <line
+                    x1="30"
+                    y1="38"
+                    x2="110"
+                    y2="38"
+                    stroke="#1E293B"
+                    stroke-width="1.8"
+                  />
+                </svg>
+              </div>
+              <div>
+                <span class="text-[11px] font-bold text-blue-600 uppercase"
+                  >n = 3</span
+                >
+                <h4 class="font-display font-bold text-slate-900">
+                  Prisma Segitiga
+                </h4>
+                <p class="text-xs text-slate-500 mt-1">
+                  Alas &amp; tutup berbentuk segitiga. Memiliki 5 sisi, 9 rusuk,
+                  dan 6 titik sudut.
+                </p>
+              </div>
+            </div>
+
+            <!-- Card 2: Prisma Segi Empat -->
+            <div
+              class="bg-white border border-slate-200/80 rounded-xl p-5 flex flex-col justify-between hover:border-blue-300 transition-colors"
+            >
+              <div
+                class="h-32 flex items-center justify-center bg-slate-50 rounded-lg mb-4"
+              >
+                <svg viewBox="0 0 140 120" class="w-28 h-28">
+                  <!-- Tutup -->
+                  <polygon
+                    points="48,18 112,18 92,38 28,38"
+                    fill="#EFF6FF"
+                    stroke="#2563EB"
+                    stroke-width="1.8"
+                  />
+                  <!-- Garis Belakang -->
+                  <line
+                    x1="48"
+                    y1="18"
+                    x2="48"
+                    y2="82"
+                    stroke="#93C5FD"
+                    stroke-width="1.5"
+                    stroke-dasharray="3 3"
+                  />
+                  <line
+                    x1="48"
+                    y1="82"
+                    x2="112"
+                    y2="82"
+                    stroke="#93C5FD"
+                    stroke-width="1.5"
+                    stroke-dasharray="3 3"
+                  />
+                  <line
+                    x1="48"
+                    y1="82"
+                    x2="28"
+                    y2="102"
+                    stroke="#93C5FD"
+                    stroke-width="1.5"
+                    stroke-dasharray="3 3"
+                  />
+                  <!-- Garis Depan -->
+                  <rect
+                    x="28"
+                    y="38"
+                    width="64"
+                    height="64"
+                    fill="none"
+                    stroke="#1E293B"
+                    stroke-width="1.8"
+                  />
+                  <line
+                    x1="112"
+                    y1="18"
+                    x2="112"
+                    y2="82"
+                    stroke="#1E293B"
+                    stroke-width="1.8"
+                  />
+                  <line
+                    x1="92"
+                    y1="102"
+                    x2="112"
+                    y2="82"
+                    stroke="#1E293B"
+                    stroke-width="1.8"
+                  />
+                </svg>
+              </div>
+              <div>
+                <span class="text-[11px] font-bold text-blue-600 uppercase"
+                  >n = 4</span
+                >
+                <h4 class="font-display font-bold text-slate-900">
+                  Prisma Segi Empat
+                </h4>
+                <p class="text-xs text-slate-500 mt-1">
+                  Kubus dan balok termasuk prisma segi empat. Memiliki 6 sisi,
+                  12 rusuk, 8 titik sudut.
+                </p>
+              </div>
+            </div>
+
+            <!-- Card 3: Prisma Segi Lima -->
+            <div
+              class="bg-white border border-slate-200/80 rounded-xl p-5 flex flex-col justify-between hover:border-blue-300 transition-colors"
+            >
+              <div
+                class="h-32 flex items-center justify-center bg-slate-50 rounded-lg mb-4"
+              >
+                <svg viewBox="0 0 140 120" class="w-28 h-28">
+                  <!-- Tutup Segi Lima -->
+                  <polygon
+                    points="70,12 108,26 95,44 45,44 32,26"
+                    fill="#EFF6FF"
+                    stroke="#2563EB"
+                    stroke-width="1.8"
+                  />
+                  <!-- Belakang Putus -->
+                  <line
+                    x1="70"
+                    y1="12"
+                    x2="70"
+                    y2="74"
+                    stroke="#93C5FD"
+                    stroke-width="1.5"
+                    stroke-dasharray="3 3"
+                  />
+                  <line
+                    x1="32"
+                    y1="88"
+                    x2="70"
+                    y2="74"
+                    stroke="#93C5FD"
+                    stroke-width="1.5"
+                    stroke-dasharray="3 3"
+                  />
+                  <line
+                    x1="108"
+                    y1="88"
+                    x2="70"
+                    y2="74"
+                    stroke="#93C5FD"
+                    stroke-width="1.5"
+                    stroke-dasharray="3 3"
+                  />
+                  <!-- Rusuk Tegak Depan -->
+                  <line
+                    x1="32"
+                    y1="26"
+                    x2="32"
+                    y2="88"
+                    stroke="#1E293B"
+                    stroke-width="1.8"
+                  />
+                  <line
+                    x1="45"
+                    y1="44"
+                    x2="45"
+                    y2="106"
+                    stroke="#1E293B"
+                    stroke-width="1.8"
+                  />
+                  <line
+                    x1="95"
+                    y1="44"
+                    x2="95"
+                    y2="106"
+                    stroke="#1E293B"
+                    stroke-width="1.8"
+                  />
+                  <line
+                    x1="108"
+                    y1="26"
+                    x2="108"
+                    y2="88"
+                    stroke="#1E293B"
+                    stroke-width="1.8"
+                  />
+                  <!-- Alas Depan -->
+                  <polyline
+                    points="32,88 45,106 95,106 108,88"
+                    fill="none"
+                    stroke="#1E293B"
+                    stroke-width="1.8"
+                  />
+                </svg>
+              </div>
+              <div>
+                <span class="text-[11px] font-bold text-blue-600 uppercase"
+                  >n = 5</span
+                >
+                <h4 class="font-display font-bold text-slate-900">
+                  Prisma Segi Lima
+                </h4>
+                <p class="text-xs text-slate-500 mt-1">
+                  Alas berbentuk pentagon. Memiliki 7 sisi, 15 rusuk, dan 10
+                  titik sudut.
+                </p>
+              </div>
+            </div>
+
+            <!-- Card 4: Prisma Segi-n -->
+            <div
+              class="bg-white border border-slate-200/80 rounded-xl p-5 flex flex-col justify-between hover:border-blue-300 transition-colors"
+            >
+              <div
+                class="h-32 flex items-center justify-center bg-slate-50 rounded-lg mb-4"
+              >
+                <svg viewBox="0 0 140 120" class="w-28 h-28">
+                  <!-- Tutup Segi Enam -->
+                  <polygon
+                    points="50,14 90,14 110,28 90,42 50,42 30,28"
+                    fill="#EFF6FF"
+                    stroke="#2563EB"
+                    stroke-width="1.8"
+                  />
+                  <!-- Belakang Putus -->
+                  <line
+                    x1="50"
+                    y1="14"
+                    x2="50"
+                    y2="76"
+                    stroke="#93C5FD"
+                    stroke-width="1.4"
+                    stroke-dasharray="3 3"
+                  />
+                  <line
+                    x1="90"
+                    y1="14"
+                    x2="90"
+                    y2="76"
+                    stroke="#93C5FD"
+                    stroke-width="1.4"
+                    stroke-dasharray="3 3"
+                  />
+                  <polyline
+                    points="30,90 50,76 90,76 110,90"
+                    fill="none"
+                    stroke="#93C5FD"
+                    stroke-width="1.4"
+                    stroke-dasharray="3 3"
+                  />
+                  <!-- Depan -->
+                  <line
+                    x1="30"
+                    y1="28"
+                    x2="30"
+                    y2="90"
+                    stroke="#1E293B"
+                    stroke-width="1.8"
+                  />
+                  <line
+                    x1="50"
+                    y1="42"
+                    x2="50"
+                    y2="104"
+                    stroke="#1E293B"
+                    stroke-width="1.8"
+                  />
+                  <line
+                    x1="90"
+                    y1="42"
+                    x2="90"
+                    y2="104"
+                    stroke="#1E293B"
+                    stroke-width="1.8"
+                  />
+                  <line
+                    x1="110"
+                    y1="28"
+                    x2="110"
+                    y2="90"
+                    stroke="#1E293B"
+                    stroke-width="1.8"
+                  />
+                  <polyline
+                    points="30,90 50,104 90,104 110,90"
+                    fill="none"
+                    stroke="#1E293B"
+                    stroke-width="1.8"
+                  />
+                </svg>
+              </div>
+              <div>
+                <span class="text-[11px] font-bold text-blue-600 uppercase"
+                  >n = Banyak Segi</span
+                >
+                <h4 class="font-display font-bold text-slate-900">
+                  Prisma Segi-<em>n</em>
+                </h4>
+                <p class="text-xs text-slate-500 mt-1">
+                  Berlaku umum untuk segi-6 (heksagonal), segi-8, dan seterusnya
+                  mengikuti pola rumus <em>n</em>.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabel Unsur-Unsur Prisma -->
+        <div
+          class="bg-white border border-slate-200/80 rounded-2xl overflow-hidden"
+        >
+          <div class="p-6 border-b border-slate-100">
+            <h3 class="font-display text-lg font-bold text-slate-900">
+              Tabel Unsur-Unsur Prisma Segi-<em>n</em>
+            </h3>
+            <p class="text-sm text-slate-500 mt-1">
+              Gunakan rumus umum berikut dengan mengganti
+              <strong class="text-slate-800">n</strong> sebagai jumlah sisi pada
+              bidang alas.
+            </p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr
+                  class="bg-slate-50/80 text-slate-600 border-b border-slate-200"
+                >
+                  <th class="py-3.5 px-5 font-semibold">Unsur Prisma</th>
+                  <th class="py-3.5 px-5 font-semibold">
+                    Rumus Umum (Segi-<em>n</em>)
+                  </th>
+                  <th class="py-3.5 px-5 font-semibold text-center">
+                    Segitiga (n=3)
+                  </th>
+                  <th class="py-3.5 px-5 font-semibold text-center">
+                    Segi Empat (n=4)
+                  </th>
+                  <th class="py-3.5 px-5 font-semibold text-center">
+                    Segi Lima (n=5)
+                  </th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 math-box">
+                <tr class="hover:bg-slate-50/50">
+                  <td class="py-3.5 px-5 font-medium text-slate-900">
+                    Jumlah Sisi (Bidang)
+                  </td>
+                  <td class="py-3.5 px-5">
+                    <span
+                      class="px-2.5 py-1 rounded bg-blue-50 text-blue-700 font-semibold"
+                      >n + 2</span
+                    >
+                  </td>
+                  <td class="py-3.5 px-5 text-center text-slate-600">5</td>
+                  <td class="py-3.5 px-5 text-center text-slate-600">6</td>
+                  <td class="py-3.5 px-5 text-center text-slate-600">7</td>
+                </tr>
+                <tr class="hover:bg-slate-50/50">
+                  <td class="py-3.5 px-5 font-medium text-slate-900">
+                    Jumlah Rusuk
+                  </td>
+                  <td class="py-3.5 px-5">
+                    <span
+                      class="px-2.5 py-1 rounded bg-blue-50 text-blue-700 font-semibold"
+                      >3n</span
+                    >
+                  </td>
+                  <td class="py-3.5 px-5 text-center text-slate-600">9</td>
+                  <td class="py-3.5 px-5 text-center text-slate-600">12</td>
+                  <td class="py-3.5 px-5 text-center text-slate-600">15</td>
+                </tr>
+                <tr class="hover:bg-slate-50/50">
+                  <td class="py-3.5 px-5 font-medium text-slate-900">
+                    Jumlah Titik Sudut
+                  </td>
+                  <td class="py-3.5 px-5">
+                    <span
+                      class="px-2.5 py-1 rounded bg-blue-50 text-blue-700 font-semibold"
+                      >2n</span
+                    >
+                  </td>
+                  <td class="py-3.5 px-5 text-center text-slate-600">6</td>
+                  <td class="py-3.5 px-5 text-center text-slate-600">8</td>
+                  <td class="py-3.5 px-5 text-center text-slate-600">10</td>
+                </tr>
+                <tr class="hover:bg-slate-50/50">
+                  <td class="py-3.5 px-5 font-medium text-slate-900">
+                    Diagonal Bidang (Sisi)
+                  </td>
+                  <td class="py-3.5 px-5">
+                    <span
+                      class="px-2.5 py-1 rounded bg-blue-50 text-blue-700 font-semibold"
+                      >n(n - 1)</span
+                    >
+                  </td>
+                  <td class="py-3.5 px-5 text-center text-slate-600">6</td>
+                  <td class="py-3.5 px-5 text-center text-slate-600">12</td>
+                  <td class="py-3.5 px-5 text-center text-slate-600">20</td>
+                </tr>
+                <tr class="hover:bg-slate-50/50">
+                  <td class="py-3.5 px-5 font-medium text-slate-900">
+                    Diagonal Ruang
+                  </td>
+                  <td class="py-3.5 px-5">
+                    <span
+                      class="px-2.5 py-1 rounded bg-blue-50 text-blue-700 font-semibold"
+                      >n(n - 3)</span
+                    >
+                  </td>
+                  <td class="py-3.5 px-5 text-center text-slate-600">0</td>
+                  <td class="py-3.5 px-5 text-center text-slate-600">4</td>
+                  <td class="py-3.5 px-5 text-center text-slate-600">10</td>
+                </tr>
+                <tr class="hover:bg-slate-50/50">
+                  <td class="py-3.5 px-5 font-medium text-slate-900">
+                    Bidang Diagonal
+                  </td>
+                  <td class="py-3.5 px-5">
+                    <span
+                      class="px-2.5 py-1 rounded bg-slate-100 text-slate-700 font-semibold"
+                      >½ n(n - 3)</span
+                    >
+                    <span class="text-xs text-slate-400">(untuk n genap)</span>
+                  </td>
+                  <td class="py-3.5 px-5 text-center text-slate-600">0</td>
+                  <td class="py-3.5 px-5 text-center text-slate-600">6</td>
+                  <td class="py-3.5 px-5 text-center text-slate-600">5</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Rumus Lengkap & Contoh Soal Prisma -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Rumus Prisma -->
+          <div class="lg:col-span-5 space-y-4">
+            <div class="bg-slate-900 text-white rounded-2xl p-6 space-y-5">
+              <div>
+                <span
+                  class="text-xs font-semibold uppercase tracking-wider text-blue-400"
+                  >Formula Utama</span
+                >
+                <h3 class="font-display text-xl font-bold mt-1">
+                  Rumus Prisma
+                </h3>
+              </div>
+
+              <div
+                class="bg-slate-800/80 border border-slate-700 rounded-xl p-4 space-y-1.5"
+              >
+                <div class="text-xs text-slate-400 font-medium">
+                  Luas Permukaan Prisma (L)
+                </div>
+                <div
+                  class="font-display text-base sm:text-lg font-bold text-white"
+                >
+                  L = (2 × Luas Alas) + (Keliling Alas × t)
+                </div>
+                <p class="text-xs text-slate-400 leading-relaxed pt-1">
+                  Merupakan gabungan luas alas, luas tutup, dan seluruh luas
+                  sisi tegak (selimut prisma).
+                </p>
+              </div>
+
+              <div
+                class="bg-slate-800/80 border border-slate-700 rounded-xl p-4 space-y-1.5"
+              >
+                <div class="text-xs text-slate-400 font-medium">
+                  Volume Prisma (V)
+                </div>
+                <div
+                  class="font-display text-base sm:text-lg font-bold text-blue-300"
+                >
+                  V = Luas Alas × Tinggi Prisma (t)
+                </div>
+                <p class="text-xs text-slate-400 leading-relaxed pt-1">
+                  Pastikan satuan luas alas (misal cm²) dan tinggi (cm) sudah
+                  seragam sebelum dikalikan.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Contoh Soal Prisma -->
+          <div
+            class="lg:col-span-7 bg-white border border-slate-200/80 rounded-2xl p-6 space-y-4"
+          >
+            <div class="flex items-center justify-between">
+              <span
+                class="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 text-xs font-semibold"
+                >Contoh Soal &amp; Pembahasan</span
+              >
+              <span class="text-xs text-slate-400"
+                >Prisma Segitiga Siku-Siku</span
+              >
+            </div>
+            <p
+              class="text-sm sm:text-base text-slate-800 font-medium leading-relaxed"
+            >
+              Sebuah prisma tegak memiliki alas berbentuk segitiga siku-siku
+              dengan panjang sisi penyikunya <strong>6 cm</strong> dan
+              <strong>8 cm</strong>. Jika tinggi prisma tersebut adalah
+              <strong>15 cm</strong>, hitunglah
+              <strong>Luas Permukaan</strong> dan
+              <strong>Volume</strong> prisma!
+            </p>
+            <div
+              class="bg-slate-50 rounded-xl p-4 border border-slate-100 space-y-3 text-sm text-slate-700 math-box"
+            >
+              <div>
+                <strong class="text-slate-900"
+                  >Langkah 1: Cari sisi miring alas (hipotenusa)</strong
+                >
+                <p class="text-slate-600 mt-0.5">
+                  c = √(6² + 8²) = √(36 + 64) = √100 = <strong>10 cm</strong>
+                </p>
+              </div>
+              <div>
+                <strong class="text-slate-900"
+                  >Langkah 2: Hitung Luas Alas &amp; Keliling Alas</strong
+                >
+                <p class="text-slate-600 mt-0.5">
+                  Luas Alas = ½ × 6 × 8 = <strong>24 cm²</strong>
+                </p>
+                <p class="text-slate-600">
+                  Keliling Alas = 6 + 8 + 10 = <strong>24 cm</strong>
+                </p>
+              </div>
+              <div>
+                <strong class="text-slate-900"
+                  >Langkah 3: Hitung Luas Permukaan &amp; Volume</strong
+                >
+                <p class="text-slate-600 mt-0.5">
+                  Luas Permukaan = (2 × 24) + (24 × 15) = 48 + 360 =
+                  <strong class="text-blue-700">408 cm²</strong>
+                </p>
+                <p class="text-slate-600">
+                  Volume = Luas Alas × t = 24 × 15 =
+                  <strong class="text-blue-700">360 cm³</strong>
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 2: MATERI LIMAS                                       -->
+      <!-- ========================================================= -->
+      <section id="tab-limas" class="tab-content hidden fade-in space-y-10">
+        <!-- Hero Intro Limas -->
+        <div
+          class="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-8 shadow-xs"
+        >
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div class="lg:col-span-7 space-y-4">
+              <div
+                class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold"
+              >
+                <span>Bagian 02</span>
+                <span>•</span>
+                <span>Konsep Dasar</span>
+              </div>
+              <h2
+                class="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight"
+              >
+                Apa itu Limas?
+              </h2>
+              <p class="text-slate-600 leading-relaxed text-sm sm:text-base">
+                <strong class="text-slate-900">Limas</strong> adalah bangun
+                ruang tiga dimensi yang dibatasi oleh
+                <strong class="text-slate-900">satu bidang alas</strong>
+                berbentuk segi-<em>n</em> (segitiga, segi empat, segi lima,
+                dll.) dan bidang-bidang sisi tegak berbentuk
+                <span
+                  class="underline decoration-indigo-400 decoration-2 underline-offset-2"
+                  >segitiga</span
+                >
+                yang berpotongan pada satu titik persekutuan yang disebut
+                <strong class="text-slate-900">titik puncak</strong>.
+              </p>
+              <div class="pt-2 space-y-2">
+                <h3
+                  class="text-xs font-bold uppercase tracking-wider text-slate-400"
+                >
+                  Ciri-Ciri Utama Limas:
+                </h3>
+                <ul
+                  class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm text-slate-700"
+                >
+                  <li class="flex items-start gap-2">
+                    <span class="text-indigo-600 font-bold mt-0.5">✓</span>
+                    <span
+                      >Hanya memiliki satu bidang alas (tidak memiliki bidang
+                      tutup).</span
+                    >
+                  </li>
+                  <li class="flex items-start gap-2">
+                    <span class="text-indigo-600 font-bold mt-0.5">✓</span>
+                    <span
+                      >Semua sisi tegaknya berbentuk segitiga dan bertemu di
+                      titik puncak.</span
+                    >
+                  </li>
+                  <li class="flex items-start gap-2">
+                    <span class="text-indigo-600 font-bold mt-0.5">✓</span>
+                    <span
+                      >Tinggi limas adalah jarak tegak lurus dari titik puncak
+                      ke bidang alas.</span
+                    >
+                  </li>
+                  <li class="flex items-start gap-2">
+                    <span class="text-indigo-600 font-bold mt-0.5">✓</span>
+                    <span
+                      >Tidak memiliki diagonal ruang sama sekali (berjumlah
+                      0).</span
+                    >
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Ilustrasi SVG Limas Utama -->
+            <div
+              class="lg:col-span-5 flex flex-col items-center justify-center bg-slate-50 rounded-xl p-6 border border-slate-100"
+            >
+              <svg
+                viewBox="0 0 260 220"
+                class="w-full max-w-[240px] h-auto"
+                aria-label="Ilustrasi Limas Segi Empat"
+              >
+                <!-- Alas Segi Empat -->
+                <polygon
+                  points="85,140 205,140 175,185 55,185"
+                  fill="#EEF2FF"
+                  stroke="#4F46E5"
+                  stroke-width="2"
+                  stroke-linejoin="round"
+                />
+                <!-- Diagonal Alas & Tinggi -->
+                <line
+                  x1="85"
+                  y1="140"
+                  x2="175"
+                  y2="185"
+                  stroke="#A5B4FC"
+                  stroke-width="1.2"
+                  stroke-dasharray="3 3"
+                />
+                <line
+                  x1="205"
+                  y1="140"
+                  x2="55"
+                  y2="185"
+                  stroke="#A5B4FC"
+                  stroke-width="1.2"
+                  stroke-dasharray="3 3"
+                />
+                <!-- Tinggi Limas -->
+                <line
+                  x1="130"
+                  y1="30"
+                  x2="130"
+                  y2="162"
+                  stroke="#EF4444"
+                  stroke-width="1.8"
+                  stroke-dasharray="4 3"
+                />
+                <circle cx="130" cy="162" r="2.5" fill="#EF4444" />
+                <!-- Rusuk Tegak -->
+                <line
+                  x1="130"
+                  y1="30"
+                  x2="85"
+                  y2="140"
+                  stroke="#94A3B8"
+                  stroke-width="1.6"
+                  stroke-dasharray="4 4"
+                />
+                <line
+                  x1="130"
+                  y1="30"
+                  x2="55"
+                  y2="185"
+                  stroke="#1E293B"
+                  stroke-width="2"
+                />
+                <line
+                  x1="130"
+                  y1="30"
+                  x2="175"
+                  y2="185"
+                  stroke="#1E293B"
+                  stroke-width="2"
+                />
+                <line
+                  x1="130"
+                  y1="30"
+                  x2="205"
+                  y2="140"
+                  stroke="#1E293B"
+                  stroke-width="2"
+                />
+                <line
+                  x1="55"
+                  y1="185"
+                  x2="175"
+                  y2="185"
+                  stroke="#1E293B"
+                  stroke-width="2"
+                />
+                <line
+                  x1="175"
+                  y1="185"
+                  x2="205"
+                  y2="140"
+                  stroke="#1E293B"
+                  stroke-width="2"
+                />
+                <!-- Titik Puncak -->
+                <circle cx="130" cy="30" r="3.5" fill="#4F46E5" />
+                <!-- Label -->
+                <text
+                  x="130"
+                  y="18"
+                  text-anchor="middle"
+                  font-size="11"
+                  font-weight="600"
+                  fill="#4F46E5"
+                >
+                  Titik Puncak (T)
+                </text>
+                <text
+                  x="148"
+                  y="102"
+                  font-size="11"
+                  font-weight="600"
+                  fill="#EF4444"
+                >
+                  Tinggi (t)
+                </text>
+                <text
+                  x="120"
+                  y="206"
+                  text-anchor="middle"
+                  font-size="11"
+                  font-weight="600"
+                  fill="#475569"
+                >
+                  Bidang Alas
+                </text>
+              </svg>
+              <span class="text-xs text-slate-500 mt-2 text-center"
+                >Anatomi Limas Segi Empat Beraturan</span
+              >
+            </div>
+          </div>
+        </div>
+
+        <!-- Jenis-Jenis Limas -->
+        <div class="space-y-4">
+          <div>
+            <h3 class="font-display text-xl font-bold text-slate-900">
+              Jenis-Jenis Limas
+            </h3>
+            <p class="text-sm text-slate-500">
+              Seperti prisma, nama limas juga bergantung pada bentuk bidang alas
+              segi-<em>n</em>.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Limas Segitiga -->
+            <div
+              class="bg-white border border-slate-200/80 rounded-xl p-5 flex flex-col justify-between hover:border-indigo-300 transition-colors"
+            >
+              <div
+                class="h-32 flex items-center justify-center bg-slate-50 rounded-lg mb-4"
+              >
+                <svg viewBox="0 0 140 120" class="w-28 h-28">
+                  <polygon
+                    points="70,74 30,98 110,98"
+                    fill="#EEF2FF"
+                    stroke="#4F46E5"
+                    stroke-width="1.6"
+                  />
+                  <line
+                    x1="70"
+                    y1="16"
+                    x2="70"
+                    y2="74"
+                    stroke="#94A3B8"
+                    stroke-width="1.5"
+                    stroke-dasharray="3 3"
+                  />
+                  <line
+                    x1="70"
+                    y1="16"
+                    x2="30"
+                    y2="98"
+                    stroke="#1E293B"
+                    stroke-width="1.8"
+                  />
+                  <line
+                    x1="70"
+                    y1="16"
+                    x2="110"
+                    y2="98"
+                    stroke="#1E293B"
+                    stroke-width="1.8"
+                  />
+                  <line
+                    x1="30"
+                    y1="98"
+                    x2="110"
+                    y2="98"
+                    stroke="#1E293B"
+                    stroke-width="1.8"
+                  />
+                  <circle cx="70" cy="16" r="2.8" fill="#4F46E5" />
+                </svg>
+              </div>
+              <div>
+                <span class="text-[11px] font-bold text-indigo-600 uppercase"
+                  >n = 3</span
+                >
+                <h4 class="font-display font-bold text-slate-900">
+                  Limas Segitiga
+                </h4>
+                <p class="text-xs text-slate-500 mt-1">
+                  Disebut juga bidang empat (tetrahedron). Memiliki 4 sisi, 6
+                  rusuk, dan 4 titik sudut.
+                </p>
+              </div>
+            </div>
+
+            <!-- Limas Segi Empat -->
+            <div
+              class="bg-white border border-slate-200/80 rounded-xl p-5 flex flex-col justify-between hover:border-indigo-300 transition-colors"
+            >
+              <div
+                class="h-32 flex items-center justify-center bg-slate-50 rounded-lg mb-4"
+              >
+                <svg viewBox="0 0 140 120" class="w-28 h-28">
+                  <polygon
+                    points="48,76 112,76 92,100 28,100"
+                    fill="#EEF2FF"
+                    stroke="#4F46E5"
+                    stroke-width="1.6"
+                  />
+                  <line
+                    x1="70"
+                    y1="16"
+                    x2="48"
+                    y2="76"
+                    stroke="#94A3B8"
+                    stroke-width="1.5"
+                    stroke-dasharray="3 3"
+                  />
+                  <line
+                    x1="70"
+                    y1="16"
+                    x2="28"
+                    y2="100"
+                    stroke="#1E293B"
+                    stroke-width="1.8"
+                  />
+                  <line
+                    x1="70"
+                    y1="16"
+                    x2="92"
+                    y2="100"
+                    stroke="#1E293B"
+                    stroke-width="1.8"
+                  />
+                  <line
+                    x1="70"
+                    y1="16"
+                    x2="112"
+                    y2="76"
+                    stroke="#1E293B"
+                    stroke-width="1.8"
+                  />
+                  <polyline
+                    points="28,100 92,100 112,76"
+                    fill="none"
+                    stroke="#1E293B"
+                    stroke-width="1.8"
+                  />
+                  <circle cx="70" cy="16" r="2.8" fill="#4F46E5" />
+                </svg>
+              </div>
+              <div>
+                <span class="text-[11px] font-bold text-indigo-600 uppercase"
+                  >n = 4</span
+                >
+                <h4 class="font-display font-bold text-slate-900">
+                  Limas Segi Empat
+                </h4>
+                <p class="text-xs text-slate-500 mt-1">
+                  Bentuk seperti piramida Mesir. Memiliki 5 sisi, 8 rusuk, dan 5
+                  titik sudut.
+                </p>
+              </div>
+            </div>
+
+            <!-- Limas Segi Lima -->
+            <div
+              class="bg-white border border-slate-200/80 rounded-xl p-5 flex flex-col justify-between hover:border-indigo-300 transition-colors"
+            >
+              <div
+                class="h-32 flex items-center justify-center bg-slate-50 rounded-lg mb-4"
+              >
+                <svg viewBox="0 0 140 120" class="w-28 h-28">
+                  <polygon
+                    points="70,68 108,82 95,102 45,102 32,82"
+                    fill="#EEF2FF"
+                    stroke="#4F46E5"
+                    stroke-width="1.6"
+                  />
+                  <line
+                    x1="70"
+                    y1="16"
+                    x2="70"
+                    y2="68"
+                    stroke="#94A3B8"
+                    stroke-width="1.5"
+                    stroke-dasharray="3 3"
+                  />
+                  <line
+                    x1="70"
+                    y1="16"
+                    x2="32"
+                    y2="82"
+                    stroke="#1E293B"
+                    stroke-width="1.8"
+                  />
+                  <line
+                    x1="70"
+                    y1="16"
+                    x2="45"
+                    y2="102"
+                    stroke="#1E293B"
+                    stroke-width="1.8"
+                  />
+                  <line
+                    x1="70"
+                    y1="16"
+                    x2="95"
+                    y2="102"
+                    stroke="#1E293B"
+                    stroke-width="1.8"
+                  />
+                  <line
+                    x1="70"
+                    y1="16"
+                    x2="108"
+                    y2="82"
+                    stroke="#1E293B"
+                    stroke-width="1.8"
+                  />
+                  <polyline
+                    points="32,82 45,102 95,102 108,82"
+                    fill="none"
+                    stroke="#1E293B"
+                    stroke-width="1.8"
+                  />
+                  <circle cx="70" cy="16" r="2.8" fill="#4F46E5" />
+                </svg>
+              </div>
+              <div>
+                <span class="text-[11px] font-bold text-indigo-600 uppercase"
+                  >n = 5</span
+                >
+                <h4 class="font-display font-bold text-slate-900">
+                  Limas Segi Lima
+                </h4>
+                <p class="text-xs text-slate-500 mt-1">
+                  Alas berbentuk pentagon dengan 5 sisi tegak segitiga. Total 6
+                  sisi, 10 rusuk, 6 titik sudut.
+                </p>
+              </div>
+            </div>
+
+            <!-- Limas Segi-n -->
+            <div
+              class="bg-white border border-slate-200/80 rounded-xl p-5 flex flex-col justify-between hover:border-indigo-300 transition-colors"
+            >
+              <div
+                class="h-32 flex items-center justify-center bg-slate-50 rounded-lg mb-4"
+              >
+                <svg viewBox="0 0 140 120" class="w-28 h-28">
+                  <polygon
+                    points="50,70 90,70 110,85 90,102 50,102 30,85"
+                    fill="#EEF2FF"
+                    stroke="#4F46E5"
+                    stroke-width="1.6"
+                  />
+                  <line
+                    x1="70"
+                    y1="16"
+                    x2="50"
+                    y2="70"
+                    stroke="#94A3B8"
+                    stroke-width="1.4"
+                    stroke-dasharray="3 3"
+                  />
+                  <line
+                    x1="70"
+                    y1="16"
+                    x2="90"
+                    y2="70"
+                    stroke="#94A3B8"
+                    stroke-width="1.4"
+                    stroke-dasharray="3 3"
+                  />
+                  <line
+                    x1="70"
+                    y1="16"
+                    x2="30"
+                    y2="85"
+                    stroke="#1E293B"
+                    stroke-width="1.8"
+                  />
+                  <line
+                    x1="70"
+                    y1="16"
+                    x2="50"
+                    y2="102"
+                    stroke="#1E293B"
+                    stroke-width="1.8"
+                  />
+                  <line
+                    x1="70"
+                    y1="16"
+                    x2="90"
+                    y2="102"
+                    stroke="#1E293B"
+                    stroke-width="1.8"
+                  />
+                  <line
+                    x1="70"
+                    y1="16"
+                    x2="110"
+                    y2="85"
+                    stroke="#1E293B"
+                    stroke-width="1.8"
+                  />
+                  <polyline
+                    points="30,85 50,102 90,102 110,85"
+                    fill="none"
+                    stroke="#1E293B"
+                    stroke-width="1.8"
+                  />
+                  <circle cx="70" cy="16" r="2.8" fill="#4F46E5" />
+                </svg>
+              </div>
+              <div>
+                <span class="text-[11px] font-bold text-indigo-600 uppercase"
+                  >n = Banyak Segi</span
+                >
+                <h4 class="font-display font-bold text-slate-900">
+                  Limas Segi-<em>n</em>
+                </h4>
+                <p class="text-xs text-slate-500 mt-1">
+                  Berlaku untuk segi-6 dan seterusnya. Jika <em>n</em> tak
+                  terhingga, bentuknya mendekati kerucut.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabel Unsur-Unsur Limas -->
+        <div
+          class="bg-white border border-slate-200/80 rounded-2xl overflow-hidden"
+        >
+          <div class="p-6 border-b border-slate-100">
+            <h3 class="font-display text-lg font-bold text-slate-900">
+              Tabel Unsur-Unsur Limas Segi-<em>n</em>
+            </h3>
+            <p class="text-sm text-slate-500 mt-1">
+              Perhatikan perbedaan signifikan pada jumlah rusuk, titik sudut,
+              dan ketiadaan diagonal ruang pada limas.
+            </p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr
+                  class="bg-slate-50/80 text-slate-600 border-b border-slate-200"
+                >
+                  <th class="py-3.5 px-5 font-semibold">Unsur Limas</th>
+                  <th class="py-3.5 px-5 font-semibold">
+                    Rumus Umum (Segi-<em>n</em>)
+                  </th>
+                  <th class="py-3.5 px-5 font-semibold text-center">
+                    Segitiga (n=3)
+                  </th>
+                  <th class="py-3.5 px-5 font-semibold text-center">
+                    Segi Empat (n=4)
+                  </th>
+                  <th class="py-3.5 px-5 font-semibold text-center">
+                    Segi Lima (n=5)
+                  </th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 math-box">
+                <tr class="hover:bg-slate-50/50">
+                  <td class="py-3.5 px-5 font-medium text-slate-900">
+                    Jumlah Sisi (Bidang)
+                  </td>
+                  <td class="py-3.5 px-5">
+                    <span
+                      class="px-2.5 py-1 rounded bg-indigo-50 text-indigo-700 font-semibold"
+                      >n + 1</span
+                    >
+                  </td>
+                  <td class="py-3.5 px-5 text-center text-slate-600">4</td>
+                  <td class="py-3.5 px-5 text-center text-slate-600">5</td>
+                  <td class="py-3.5 px-5 text-center text-slate-600">6</td>
+                </tr>
+                <tr class="hover:bg-slate-50/50">
+                  <td class="py-3.5 px-5 font-medium text-slate-900">
+                    Jumlah Rusuk
+                  </td>
+                  <td class="py-3.5 px-5">
+                    <span
+                      class="px-2.5 py-1 rounded bg-indigo-50 text-indigo-700 font-semibold"
+                      >2n</span
+                    >
+                  </td>
+                  <td class="py-3.5 px-5 text-center text-slate-600">6</td>
+                  <td class="py-3.5 px-5 text-center text-slate-600">8</td>
+                  <td class="py-3.5 px-5 text-center text-slate-600">10</td>
+                </tr>
+                <tr class="hover:bg-slate-50/50">
+                  <td class="py-3.5 px-5 font-medium text-slate-900">
+                    Jumlah Titik Sudut
+                  </td>
+                  <td class="py-3.5 px-5">
+                    <span
+                      class="px-2.5 py-1 rounded bg-indigo-50 text-indigo-700 font-semibold"
+                      >n + 1</span
+                    >
+                  </td>
+                  <td class="py-3.5 px-5 text-center text-slate-600">4</td>
+                  <td class="py-3.5 px-5 text-center text-slate-600">5</td>
+                  <td class="py-3.5 px-5 text-center text-slate-600">6</td>
+                </tr>
+                <tr class="hover:bg-slate-50/50">
+                  <td class="py-3.5 px-5 font-medium text-slate-900">
+                    Diagonal Bidang (Alas)
+                  </td>
+                  <td class="py-3.5 px-5">
+                    <span
+                      class="px-2.5 py-1 rounded bg-indigo-50 text-indigo-700 font-semibold"
+                      >½ n(n - 3)</span
+                    >
+                  </td>
+                  <td class="py-3.5 px-5 text-center text-slate-600">0</td>
+                  <td class="py-3.5 px-5 text-center text-slate-600">2</td>
+                  <td class="py-3.5 px-5 text-center text-slate-600">5</td>
+                </tr>
+                <tr class="hover:bg-slate-50/50">
+                  <td class="py-3.5 px-5 font-medium text-slate-900">
+                    Diagonal Ruang
+                  </td>
+                  <td class="py-3.5 px-5">
+                    <span
+                      class="px-2.5 py-1 rounded bg-slate-100 text-slate-700 font-semibold"
+                      >0</span
+                    >
+                    <span class="text-xs text-slate-400">(Selalu nol)</span>
+                  </td>
+                  <td class="py-3.5 px-5 text-center text-slate-600">0</td>
+                  <td class="py-3.5 px-5 text-center text-slate-600">0</td>
+                  <td class="py-3.5 px-5 text-center text-slate-600">0</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Rumus Lengkap & Contoh Soal Limas -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Rumus Limas -->
+          <div class="lg:col-span-5 space-y-4">
+            <div class="bg-slate-900 text-white rounded-2xl p-6 space-y-4">
+              <div>
+                <span
+                  class="text-xs font-semibold uppercase tracking-wider text-indigo-400"
+                  >Formula Utama</span
+                >
+                <h3 class="font-display text-xl font-bold mt-1">Rumus Limas</h3>
+              </div>
+
+              <div
+                class="bg-slate-800/80 border border-slate-700 rounded-xl p-4 space-y-1.5"
+              >
+                <div class="text-xs text-slate-400 font-medium">
+                  Luas Permukaan Limas (L)
+                </div>
+                <div
+                  class="font-display text-base sm:text-lg font-bold text-white"
+                >
+                  L = Luas Alas + Jumlah Luas Sisi Tegak
+                </div>
+                <p class="text-xs text-slate-400 leading-relaxed pt-1">
+                  Sisi tegak berupa segitiga. Jika alas persegi beraturan,
+                  terdapat 4 segitiga kongruen:
+                  <span class="text-slate-200"
+                    >L = s² + 4 × (½ × s × t_segitiga)</span
+                  >.
+                </p>
+              </div>
+
+              <div
+                class="bg-slate-800/80 border border-slate-700 rounded-xl p-4 space-y-1.5"
+              >
+                <div class="text-xs text-slate-400 font-medium">
+                  Volume Limas (V)
+                </div>
+                <div
+                  class="font-display text-base sm:text-lg font-bold text-indigo-300"
+                >
+                  V = ⅓ × Luas Alas × Tinggi Limas (t)
+                </div>
+                <p class="text-xs text-slate-400 leading-relaxed pt-1">
+                  Volume limas selalu sepertiga dari volume prisma dengan luas
+                  alas dan tinggi yang sama.
+                </p>
+              </div>
+
+              <div
+                class="bg-amber-950/50 border border-amber-800/60 rounded-xl p-3.5 text-xs text-amber-200 leading-relaxed"
+              >
+                <strong class="text-amber-300 block mb-0.5"
+                  >💡 Tips Teorema Pythagoras:</strong
+                >
+                Pada limas segi empat beraturan dengan sisi alas <em>s</em> dan
+                tinggi limas <em>t</em>, tinggi segitiga sisi tegak dicari
+                dengan: <br />
+                <code class="text-white font-semibold"
+                  >t_segitiga = √(t² + (½s)²)</code
+                >
+              </div>
+            </div>
+          </div>
+
+          <!-- Contoh Soal Limas -->
+          <div
+            class="lg:col-span-7 bg-white border border-slate-200/80 rounded-2xl p-6 space-y-4"
+          >
+            <div class="flex items-center justify-between">
+              <span
+                class="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 text-xs font-semibold"
+                >Contoh Soal &amp; Pembahasan</span
+              >
+              <span class="text-xs text-slate-400"
+                >Limas Segi Empat Beraturan</span
+              >
+            </div>
+            <p
+              class="text-sm sm:text-base text-slate-800 font-medium leading-relaxed"
+            >
+              Alas sebuah limas beraturan berbentuk persegi dengan panjang sisi
+              <strong>12 cm</strong>. Jika tinggi limas tersebut adalah
+              <strong>8 cm</strong>, tentukan
+              <strong>Luas Permukaan</strong> dan <strong>Volume</strong> limas
+              tersebut!
+            </p>
+            <div
+              class="bg-slate-50 rounded-xl p-4 border border-slate-100 space-y-3 text-sm text-slate-700 math-box"
+            >
+              <div>
+                <strong class="text-slate-900"
+                  >Langkah 1: Hitung Luas Alas &amp; Volume</strong
+                >
+                <p class="text-slate-600 mt-0.5">
+                  Luas Alas = 12 × 12 = <strong>144 cm²</strong>
+                </p>
+                <p class="text-slate-600">
+                  Volume = ⅓ × Luas Alas × t = ⅓ × 144 × 8 =
+                  <strong class="text-indigo-700">384 cm³</strong>
+                </p>
+              </div>
+              <div>
+                <strong class="text-slate-900"
+                  >Langkah 2: Cari tinggi sisi tegak (segitiga) dengan
+                  Pythagoras</strong
+                >
+                <p class="text-slate-600 mt-0.5">
+                  Setengah sisi alas = ½ × 12 = 6 cm
+                </p>
+                <p class="text-slate-600">
+                  t_segitiga = √(8² + 6²) = √(64 + 36) = √100 =
+                  <strong>10 cm</strong>
+                </p>
+              </div>
+              <div>
+                <strong class="text-slate-900"
+                  >Langkah 3: Hitung Luas Permukaan Total</strong
+                >
+                <p class="text-slate-600 mt-0.5">
+                  Luas 1 segitiga tegak = ½ × 12 × 10 = 60 cm²
+                </p>
+                <p class="text-slate-600">
+                  Luas Permukaan = Luas Alas + (4 × Luas segitiga) = 144 + (4 ×
+                  60) = 144 + 240 =
+                  <strong class="text-indigo-700">384 cm²</strong>
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 3: KALKULATOR & VISUALISASI INTERAKTIF                -->
+      <!-- ========================================================= -->
+      <section id="tab-kalkulator" class="tab-content hidden fade-in space-y-8">
+        <div class="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-8">
+          <div class="max-w-2xl mb-6">
+            <span
+              class="text-xs font-semibold uppercase tracking-wider text-blue-600"
+              >Eksperimen Dimensi</span
+            >
+            <h2 class="font-display text-2xl font-bold text-slate-900 mt-1">
+              Kalkulator &amp; Visualisasi Bangun Ruang
+            </h2>
+            <p class="text-sm text-slate-500 mt-1">
+              Pilih jenis bangun ruang dan ubah ukuran dimensinya untuk melihat
+              perhitungan langkah demi langkah secara otomatis.
+            </p>
+          </div>
+
+          <!-- Pilihan Jenis Bangun -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-8">
+            <button
+              onclick="setCalcShape('prisma-segitiga')"
+              id="shape-prisma-segitiga"
+              class="calc-shape-btn border-2 border-slate-900 bg-slate-900 text-white rounded-xl p-4 text-left transition-all cursor-pointer"
+            >
+              <div class="text-xs opacity-75">Bangun 01</div>
+              <div class="font-display font-bold text-sm sm:text-base mt-0.5">
+                Prisma Segitiga Siku-Siku
+              </div>
+            </button>
+            <button
+              onclick="setCalcShape('prisma-segiempat')"
+              id="shape-prisma-segiempat"
+              class="calc-shape-btn border border-slate-200 bg-white text-slate-700 hover:border-slate-300 rounded-xl p-4 text-left transition-all cursor-pointer"
+            >
+              <div class="text-xs text-slate-400">Bangun 02</div>
+              <div class="font-display font-bold text-sm sm:text-base mt-0.5">
+                Prisma Segi Empat (Balok)
+              </div>
+            </button>
+            <button
+              onclick="setCalcShape('limas-segiempat')"
+              id="shape-limas-segiempat"
+              class="calc-shape-btn border border-slate-200 bg-white text-slate-700 hover:border-slate-300 rounded-xl p-4 text-left transition-all cursor-pointer"
+            >
+              <div class="text-xs text-slate-400">Bangun 03</div>
+              <div class="font-display font-bold text-sm sm:text-base mt-0.5">
+                Limas Persegi Beraturan
+              </div>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <!-- Panel Input -->
+            <div
+              class="lg:col-span-5 bg-slate-50 border border-slate-200/70 rounded-xl p-5 space-y-4"
+            >
+              <h3
+                class="font-display font-bold text-slate-900 text-sm uppercase tracking-wider"
+              >
+                Parameter Ukuran (cm)
+              </h3>
+
+              <div id="calc-inputs" class="space-y-4">
+                <!-- Dinamis diisi via JS -->
+              </div>
+
+              <div
+                id="calc-error"
+                class="hidden text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg p-2.5"
+              >
+                Masukkan angka positif lebih besar dari 0.
+              </div>
+            </div>
+
+            <!-- Panel Visualisasi & Hasil -->
+            <div class="lg:col-span-7 space-y-5">
+              <!-- Visualisasi SVG Dinamis -->
+              <div
+                class="bg-slate-50 border border-slate-100 rounded-xl p-5 flex flex-col items-center justify-center min-h-[210px]"
+                id="calc-svg-container"
+              >
+                <!-- SVG dinamis -->
+              </div>
+
+              <!-- Hasil Perhitungan -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 math-box">
+                <div
+                  class="bg-blue-50/70 border border-blue-100 rounded-xl p-4"
+                >
+                  <span class="text-xs font-semibold text-blue-700 uppercase"
+                    >Luas Permukaan (L)</span
+                  >
+                  <div
+                    id="res-luas"
+                    class="font-display text-2xl font-extrabold text-slate-900 mt-1"
+                  >
+                    0 cm²
+                  </div>
+                  <div
+                    id="res-luas-detail"
+                    class="text-xs text-slate-600 mt-1.5 leading-relaxed"
+                  ></div>
+                </div>
+                <div
+                  class="bg-indigo-50/70 border border-indigo-100 rounded-xl p-4"
+                >
+                  <span class="text-xs font-semibold text-indigo-700 uppercase"
+                    >Volume Bangun (V)</span
+                  >
+                  <div
+                    id="res-volume"
+                    class="font-display text-2xl font-extrabold text-slate-900 mt-1"
+                  >
+                    0 cm³
+                  </div>
+                  <div
+                    id="res-volume-detail"
+                    class="text-xs text-slate-600 mt-1.5 leading-relaxed"
+                  ></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 4: KUIS INTERAKTIF PILIHAN GANDA                      -->
+      <!-- ========================================================= -->
+      <section id="tab-kuis" class="tab-content hidden fade-in space-y-6">
+        <!-- Header Kuis & Skor -->
+        <div
+          class="bg-white border border-slate-200/80 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sticky top-[76px] z-20 shadow-xs"
+        >
+          <div>
+            <h2 class="font-display text-xl font-bold text-slate-900">
+              Kuis Evaluasi: Prisma &amp; Limas
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Pilih salah satu jawaban (A, B, C, atau D) untuk melihat kebenaran
+              dan pembahasannya secara langsung.
+            </p>
+          </div>
+          <div class="flex items-center gap-3 self-start sm:self-center">
+            <div class="bg-slate-100 px-4 py-2 rounded-xl text-right">
+              <span
+                class="text-[11px] font-semibold uppercase text-slate-500 block"
+                >Skor Anda</span
+              >
+              <span
+                class="font-display font-extrabold text-lg text-slate-900 math-box"
+                ><span id="quiz-score">0</span>
+                <span class="text-slate-400 font-normal text-sm"
+                  >/ 100</span
+                ></span
+              >
+            </div>
+            <button
+              onclick="resetQuiz()"
+              class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-medium transition-colors cursor-pointer"
+            >
+              Ulangi Kuis
+            </button>
+          </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+          <div
+            id="quiz-progress"
+            class="bg-blue-600 h-full transition-all duration-300"
+            style="width: 0%"
+          ></div>
+        </div>
+
+        <!-- Container Daftar Soal -->
+        <div id="quiz-container" class="space-y-5">
+          <!-- 10 Soal di-render via JavaScript -->
+        </div>
+
+        <!-- Ringkasan Akhir Kuis (Muncul jika semua soal dijawab) -->
+        <div
+          id="quiz-summary"
+          class="hidden bg-slate-900 text-white rounded-2xl p-6 sm:p-8 text-center space-y-4"
+        >
+          <div
+            class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-blue-500/20 text-blue-300 font-display font-bold text-xl"
+          >
+            ★
+          </div>
+          <h3 class="font-display text-2xl font-bold">Kuis Selesai!</h3>
+          <p
+            id="quiz-summary-text"
+            class="text-slate-300 text-sm sm:text-base max-w-lg mx-auto"
+          ></p>
+          <div class="pt-2">
+            <button
+              onclick="resetQuiz()"
+              class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold transition-colors cursor-pointer"
+            >
+              Kerjakan Ulang Dari Awal
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer Minimalis -->
+    <footer class="border-t border-slate-200/80 bg-white mt-12">
+      <div
+        class="max-w-5xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400"
+      >
+        <span>Modul Pembelajaran Matematika — Bangun Ruang Sisi Datar</span>
+        <span>Prisma &amp; Limas • Desain Minimalis Interaktif</span>
+      </div>
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- JAVASCRIPT LOGIC                                          -->
+    <!-- ========================================================= -->
+    <script>
+      // -------------------------------------------------------------
+      // 1. NAVIGASI TAB
+      // -------------------------------------------------------------
+      function switchTab(tabId) {
+        // Sembunyikan semua konten tab
+        document.querySelectorAll(".tab-content").forEach((el) => {
+          el.classList.add("hidden");
+        });
+        // Reset semua style tombol tab
+        document.querySelectorAll(".tab-btn").forEach((btn) => {
+          btn.classList.remove("tab-active");
+          btn.classList.add("tab-inactive");
+        });
+
+        // Aktifkan tab terpilih
+        const activeContent = document.getElementById("tab-" + tabId);
+        const activeBtn = document.getElementById("btn-" + tabId);
+        if (activeContent) activeContent.classList.remove("hidden");
+        if (activeBtn) {
+          activeBtn.classList.remove("tab-inactive");
+          activeBtn.classList.add("tab-active");
+        }
+
+        // Scroll ringan ke atas jika perlu
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      // -------------------------------------------------------------
+      // 2. KALKULATOR & VISUALISASI INTERAKTIF
+      // -------------------------------------------------------------
+      let currentShape = "prisma-segitiga";
+
+      function setCalcShape(shape) {
+        currentShape = shape;
+
+        // Update styling tombol pilihan bangun
+        document.querySelectorAll(".calc-shape-btn").forEach((btn) => {
+          btn.className =
+            "calc-shape-btn border border-slate-200 bg-white text-slate-700 hover:border-slate-300 rounded-xl p-4 text-left transition-all cursor-pointer";
+          btn.querySelector("div:first-child").className =
+            "text-xs text-slate-400";
+        });
+
+        const activeBtn = document.getElementById("shape-" + shape);
+        activeBtn.className =
+          "calc-shape-btn border-2 border-slate-900 bg-slate-900 text-white rounded-xl p-4 text-left transition-all cursor-pointer";
+        activeBtn.querySelector("div:first-child").className =
+          "text-xs opacity-75";
+
+        renderCalcInputs();
+        calculateShape();
+      }
+
+      function renderCalcInputs() {
+        const container = document.getElementById("calc-inputs");
+        if (currentShape === "prisma-segitiga") {
+          container.innerHTML = `
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Alas Segitiga Siku-Siku (a)</label>
+                        <input type="number" id="inp-a" value="6" min="1" step="any" oninput="calculateShape()" class="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium focus:outline-none focus:border-blue-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tinggi Segitiga Alas (b)</label>
+                        <input type="number" id="inp-b" value="8" min="1" step="any" oninput="calculateShape()" class="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium focus:outline-none focus:border-blue-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tinggi Prisma (t)</label>
+                        <input type="number" id="inp-t" value="15" min="1" step="any" oninput="calculateShape()" class="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium focus:outline-none focus:border-blue-600">
+                    </div>
+                `;
+        } else if (currentShape === "prisma-segiempat") {
+          container.innerHTML = `
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Panjang Alas (p)</label>
+                        <input type="number" id="inp-p" value="10" min="1" step="any" oninput="calculateShape()" class="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium focus:outline-none focus:border-blue-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Lebar Alas (l)</label>
+                        <input type="number" id="inp-l" value="6" min="1" step="any" oninput="calculateShape()" class="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium focus:outline-none focus:border-blue-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tinggi Prisma (t)</label>
+                        <input type="number" id="inp-t" value="12" min="1" step="any" oninput="calculateShape()" class="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium focus:outline-none focus:border-blue-600">
+                    </div>
+                `;
+        } else if (currentShape === "limas-segiempat") {
+          container.innerHTML = `
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Panjang Sisi Alas Persegi (s)</label>
+                        <input type="number" id="inp-s" value="12" min="1" step="any" oninput="calculateShape()" class="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium focus:outline-none focus:border-blue-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tinggi Limas (t)</label>
+                        <input type="number" id="inp-t" value="8" min="1" step="any" oninput="calculateShape()" class="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium focus:outline-none focus:border-blue-600">
+                    </div>
+                `;
+        }
+      }
+
+      function formatNum(num) {
+        return Number.isInteger(num)
+          ? num.toLocaleString("id-ID")
+          : num.toLocaleString("id-ID", { maximumFractionDigits: 2 });
+      }
+
+      function calculateShape() {
+        const errEl = document.getElementById("calc-error");
+        const svgContainer = document.getElementById("calc-svg-container");
+        const resLuas = document.getElementById("res-luas");
+        const resLuasDetail = document.getElementById("res-luas-detail");
+        const resVol = document.getElementById("res-volume");
+        const resVolDetail = document.getElementById("res-volume-detail");
+
+        errEl.classList.add("hidden");
+
+        if (currentShape === "prisma-segitiga") {
+          const a = parseFloat(document.getElementById("inp-a").value);
+          const b = parseFloat(document.getElementById("inp-b").value);
+          const t = parseFloat(document.getElementById("inp-t").value);
+
+          if (!(a > 0 && b > 0 && t > 0)) {
+            errEl.classList.remove("hidden");
+            return;
+          }
+
+          const c = Math.sqrt(a * a + b * b);
+          const luasAlas = 0.5 * a * b;
+          const kelilingAlas = a + b + c;
+          const luasPermukaan = 2 * luasAlas + kelilingAlas * t;
+          const volume = luasAlas * t;
+
+          resLuas.textContent = formatNum(luasPermukaan) + " cm²";
+          resLuasDetail.innerHTML = `Sisi miring c = ${formatNum(c)} cm<br>L = (2 × ${formatNum(luasAlas)}) + (${formatNum(kelilingAlas)} × ${formatNum(t)})`;
+          resVol.textContent = formatNum(volume) + " cm³";
+          resVolDetail.innerHTML = `Luas Alas = ${formatNum(luasAlas)} cm²<br>V = ${formatNum(luasAlas)} × ${formatNum(t)}`;
+
+          svgContainer.innerHTML = `
+                    <svg viewBox="0 0 280 175" class="w-full max-w-[260px] h-auto">
+                        <polygon points="140,20 75,52 205,52" fill="#DBEAFE" stroke="#2563EB" stroke-width="2"/>
+                        <line x1="140" y1="20" x2="140" y2="115" stroke="#93C5FD" stroke-width="1.5" stroke-dasharray="4 4"/>
+                        <line x1="75" y1="145" x2="140" y2="115" stroke="#93C5FD" stroke-width="1.5" stroke-dasharray="4 4"/>
+                        <line x1="205" y1="145" x2="140" y2="115" stroke="#93C5FD" stroke-width="1.5" stroke-dasharray="4 4"/>
+                        <line x1="75" y1="52" x2="75" y2="145" stroke="#1E293B" stroke-width="2"/>
+                        <line x1="205" y1="52" x2="205" y2="145" stroke="#1E293B" stroke-width="2"/>
+                        <line x1="75" y1="145" x2="205" y2="145" stroke="#1E293B" stroke-width="2"/>
+                        <text x="98" y="34" font-size="11" font-weight="600" fill="#2563EB">a = ${formatNum(a)}</text>
+                        <text x="165" y="34" font-size="11" font-weight="600" fill="#2563EB">b = ${formatNum(b)}</text>
+                        <text x="140" y="162" text-anchor="middle" font-size="11" font-weight="600" fill="#475569">c = ${formatNum(c)} cm</text>
+                        <text x="215" y="102" font-size="11" font-weight="600" fill="#1E293B">t = ${formatNum(t)}</text>
+                    </svg>
+                `;
+        } else if (currentShape === "prisma-segiempat") {
+          const p = parseFloat(document.getElementById("inp-p").value);
+          const l = parseFloat(document.getElementById("inp-l").value);
+          const t = parseFloat(document.getElementById("inp-t").value);
+
+          if (!(p > 0 && l > 0 && t > 0)) {
+            errEl.classList.remove("hidden");
+            return;
+          }
+
+          const luasAlas = p * l;
+          const kelilingAlas = 2 * (p + l);
+          const luasPermukaan = 2 * luasAlas + kelilingAlas * t;
+          const volume = luasAlas * t;
+
+          resLuas.textContent = formatNum(luasPermukaan) + " cm²";
+          resLuasDetail.innerHTML = `L = (2 × ${formatNum(luasAlas)}) + (${formatNum(kelilingAlas)} × ${formatNum(t)})`;
+          resVol.textContent = formatNum(volume) + " cm³";
+          resVolDetail.innerHTML = `V = ${formatNum(p)} × ${formatNum(l)} × ${formatNum(t)}`;
+
+          svgContainer.innerHTML = `
+                    <svg viewBox="0 0 280 175" class="w-full max-w-[260px] h-auto">
+                        <polygon points="95,22 215,22 185,48 65,48" fill="#DBEAFE" stroke="#2563EB" stroke-width="2"/>
+                        <line x1="95" y1="22" x2="95" y2="118" stroke="#93C5FD" stroke-width="1.5" stroke-dasharray="4 4"/>
+                        <line x1="95" y1="118" x2="215" y2="118" stroke="#93C5FD" stroke-width="1.5" stroke-dasharray="4 4"/>
+                        <line x1="95" y1="118" x2="65" y2="144" stroke="#93C5FD" stroke-width="1.5" stroke-dasharray="4 4"/>
+                        <rect x="65" y="48" width="120" height="96" fill="none" stroke="#1E293B" stroke-width="2"/>
+                        <line x1="215" y1="22" x2="215" y2="118" stroke="#1E293B" stroke-width="2"/>
+                        <line x1="185" y1="144" x2="215" y2="118" stroke="#1E293B" stroke-width="2"/>
+                        <text x="125" y="162" text-anchor="middle" font-size="11" font-weight="600" fill="#1E293B">p = ${formatNum(p)} cm</text>
+                        <text x="210" y="140" font-size="11" font-weight="600" fill="#2563EB">l = ${formatNum(l)}</text>
+                        <text x="223" y="75" font-size="11" font-weight="600" fill="#1E293B">t = ${formatNum(t)}</text>
+                    </svg>
+                `;
+        } else if (currentShape === "limas-segiempat") {
+          const s = parseFloat(document.getElementById("inp-s").value);
+          const t = parseFloat(document.getElementById("inp-t").value);
+
+          if (!(s > 0 && t > 0)) {
+            errEl.classList.remove("hidden");
+            return;
+          }
+
+          const setengahS = s / 2;
+          const tSegitiga = Math.sqrt(t * t + setengahS * setengahS);
+          const luasAlas = s * s;
+          const luasSisiTegak = 4 * (0.5 * s * tSegitiga);
+          const luasPermukaan = luasAlas + luasSisiTegak;
+          const volume = (1 / 3) * luasAlas * t;
+
+          resLuas.textContent = formatNum(luasPermukaan) + " cm²";
+          resLuasDetail.innerHTML = `t_segitiga = √(${formatNum(t)}² + ${formatNum(setengahS)}²) = ${formatNum(tSegitiga)} cm<br>L = ${formatNum(luasAlas)} + ${formatNum(luasSisiTegak)}`;
+          resVol.textContent = formatNum(volume) + " cm³";
+          resVolDetail.innerHTML = `V = ⅓ × ${formatNum(luasAlas)} × ${formatNum(t)}`;
+
+          svgContainer.innerHTML = `
+                    <svg viewBox="0 0 280 175" class="w-full max-w-[260px] h-auto">
+                        <polygon points="95,112 215,112 185,148 65,148" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+                        <line x1="140" y1="22" x2="140" y2="130" stroke="#EF4444" stroke-width="1.8" stroke-dasharray="4 3"/>
+                        <line x1="140" y1="130" x2="200" y2="130" stroke="#94A3B8" stroke-width="1.4" stroke-dasharray="3 3"/>
+                        <line x1="140" y1="22" x2="200" y2="130" stroke="#2563EB" stroke-width="1.6" stroke-dasharray="3 2"/>
+                        <line x1="140" y1="22" x2="95" y2="112" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="4 4"/>
+                        <line x1="140" y1="22" x2="65" y2="148" stroke="#1E293B" stroke-width="2"/>
+                        <line x1="140" y1="22" x2="185" y2="148" stroke="#1E293B" stroke-width="2"/>
+                        <line x1="140" y1="22" x2="215" y2="112" stroke="#1E293B" stroke-width="2"/>
+                        <polyline points="65,148 185,148 215,112" fill="none" stroke="#1E293B" stroke-width="2"/>
+                        <circle cx="140" cy="22" r="3" fill="#4F46E5"/>
+                        <text x="125" y="165" text-anchor="middle" font-size="11" font-weight="600" fill="#1E293B">s = ${formatNum(s)} cm</text>
+                        <text x="116" y="88" text-anchor="end" font-size="11" font-weight="600" fill="#EF4444">t = ${formatNum(t)}</text>
+                        <text x="182" y="75" font-size="11" font-weight="600" fill="#2563EB">t_s = ${formatNum(tSegitiga)}</text>
+                    </svg>
+                `;
+        }
+      }
+
+      // -------------------------------------------------------------
+      // 3. DATA & LOGIKA KUIS INTERAKTIF (10 SOAL PILIHAN GANDA)
+      // -------------------------------------------------------------
+      const quizQuestions = [
+        {
+          q: "1. Manakah pernyataan berikut yang paling tepat membedakan antara prisma dan limas?",
+          options: [
+            "Prisma memiliki satu titik puncak, sedangkan limas memiliki dua bidang sejajar.",
+            "Prisma memiliki bidang alas dan tutup yang kongruen, sedangkan limas hanya memiliki satu alas dan satu titik puncak.",
+            "Sisi tegak prisma berbentuk segitiga, sedangkan sisi tegak limas berbentuk persegi panjang.",
+            "Prisma tidak memiliki diagonal ruang, sedangkan limas selalu memiliki diagonal ruang.",
+          ],
+          answer: 1,
+          explanation:
+            "Ciri utama prisma adalah memiliki dua bidang sejajar yang kongruen (alas & tutup) dengan sisi tegak persegi panjang. Sebaliknya, limas hanya memiliki satu bidang alas dengan sisi tegak segitiga yang bertemu di satu titik puncak.",
+        },
+        {
+          q: "2. Banyaknya rusuk dan titik sudut pada sebuah prisma segi enam (n = 6) berturut-turut adalah ...",
+          options: [
+            "12 rusuk dan 8 titik sudut",
+            "18 rusuk dan 12 titik sudut",
+            "18 rusuk dan 8 titik sudut",
+            "12 rusuk dan 12 titik sudut",
+          ],
+          answer: 1,
+          explanation:
+            "Untuk prisma segi-n dengan n = 6: Jumlah rusuk = 3n = 3 × 6 = 18 rusuk. Jumlah titik sudut = 2n = 2 × 6 = 12 titik sudut.",
+        },
+        {
+          q: "3. Sebuah limas memiliki alas berbentuk segi lima (n = 5). Banyaknya sisi (bidang) dan rusuk pada limas tersebut adalah ...",
+          options: [
+            "6 sisi dan 10 rusuk",
+            "7 sisi dan 15 rusuk",
+            "6 sisi dan 15 rusuk",
+            "5 sisi dan 10 rusuk",
+          ],
+          answer: 0,
+          explanation:
+            "Pada limas segi-n (n = 5): Jumlah sisi = n + 1 = 5 + 1 = 6 sisi (1 alas + 5 sisi tegak segitiga). Jumlah rusuk = 2n = 2 × 5 = 10 rusuk.",
+        },
+        {
+          q: "4. Berapakah jumlah diagonal ruang pada bangun ruang limas segi empat?",
+          options: ["0", "2", "4", "8"],
+          answer: 0,
+          explanation:
+            "Semua bangun ruang limas (segitiga, segi empat, hingga segi-n) memiliki jumlah diagonal ruang sama dengan 0 karena setiap garis penghubung titik sudut akan terletak pada sisi tegak atau bidang alas.",
+        },
+        {
+          q: "5. Sebuah prisma tegak memiliki alas berbentuk segitiga siku-siku dengan panjang sisi 3 cm, 4 cm, dan 5 cm. Jika tinggi prisma adalah 10 cm, berapakah luas permukaannya?",
+          options: ["60 cm²", "120 cm²", "132 cm²", "150 cm²"],
+          answer: 2,
+          explanation:
+            "Luas Alas = ½ × 3 × 4 = 6 cm². Keliling Alas = 3 + 4 + 5 = 12 cm. Luas Permukaan = (2 × Luas Alas) + (Keliling Alas × t) = (2 × 6) + (12 × 10) = 12 + 120 = 132 cm².",
+        },
+        {
+          q: "6. Volume sebuah prisma segitiga adalah 480 cm³. Jika luas alas segitiga tersebut adalah 32 cm², maka tinggi prisma adalah ...",
+          options: ["12 cm", "15 cm", "16 cm", "18 cm"],
+          answer: 1,
+          explanation:
+            "Volume Prisma = Luas Alas × Tinggi → 480 = 32 × t → t = 480 ÷ 32 = 15 cm.",
+        },
+        {
+          q: "7. Sebuah limas segi empat beraturan memiliki alas berbentuk persegi dengan panjang sisi 10 cm dan tinggi limas 12 cm. Berapakah luas permukaan limas tersebut?",
+          options: ["260 cm²", "340 cm²", "360 cm²", "400 cm²"],
+          answer: 2,
+          explanation:
+            "Tinggi sisi tegak (segitiga) dicari dengan Pythagoras: t_segitiga = √(12² + 5²) = √(144 + 25) = √169 = 13 cm. Luas Alas = 10 × 10 = 100 cm². Luas 4 segitiga = 4 × (½ × 10 × 13) = 260 cm². Total Luas Permukaan = 100 + 260 = 360 cm².",
+        },
+        {
+          q: "8. Diketahui sebuah limas dengan alas berbentuk persegi panjang berukuran 9 cm × 6 cm. Jika tinggi limas tersebut 10 cm, maka volumenya adalah ...",
+          options: ["180 cm³", "270 cm³", "360 cm³", "540 cm³"],
+          answer: 0,
+          explanation:
+            "Luas Alas = 9 × 6 = 54 cm². Volume Limas = ⅓ × Luas Alas × Tinggi = ⅓ × 54 × 10 = 18 × 10 = 180 cm³.",
+        },
+        {
+          q: "9. Sebuah tenda pramuka berbentuk prisma segitiga sama kaki dengan lebar alas 2 meter, tinggi tenda 1,5 meter, dan panjang tenda 4 meter. Berapa volume udara di dalam tenda tersebut?",
+          options: ["4 m³", "6 m³", "8 m³", "12 m³"],
+          answer: 1,
+          explanation:
+            "Tenda berbentuk prisma dengan alas segitiga (a = 2 m, t_segitiga = 1,5 m) dan tinggi prisma (panjang tenda) = 4 m. Luas Alas = ½ × 2 × 1,5 = 1,5 m². Volume = 1,5 × 4 = 6 m³.",
+        },
+        {
+          q: "10. Perbandingan volume sebuah prisma dan limas yang memiliki luas alas serta tinggi yang sama persis adalah ...",
+          options: ["1 : 2", "2 : 1", "3 : 1", "1 : 3"],
+          answer: 2,
+          explanation:
+            "Volume Prisma = Luas Alas × t, sedangkan Volume Limas = ⅓ × Luas Alas × t. Maka perbandingan Volume Prisma : Volume Limas adalah 1 : ⅓ atau 3 : 1.",
+        },
+      ];
+
+      let userAnswers = new Array(quizQuestions.length).fill(null);
+
+      function renderQuiz() {
+        const container = document.getElementById("quiz-container");
+        const optionLetters = ["A", "B", "C", "D"];
+
+        container.innerHTML = quizQuestions
+          .map((item, qIndex) => {
+            const answered = userAnswers[qIndex] !== null;
+            const isCorrect = userAnswers[qIndex] === item.answer;
+
+            const optionsHtml = item.options
+              .map((optText, oIndex) => {
+                let btnStyle =
+                  "border-slate-200 bg-white hover:bg-slate-50 text-slate-700";
+                let badgeStyle = "bg-slate-100 text-slate-600";
+
+                if (answered) {
+                  if (oIndex === item.answer) {
+                    // Jawaban yang benar selalu ditandai hijau setelah dijawab
+                    btnStyle =
+                      "border-emerald-500 bg-emerald-50/70 text-emerald-950 font-medium";
+                    badgeStyle = "bg-emerald-600 text-white";
+                  } else if (oIndex === userAnswers[qIndex] && !isCorrect) {
+                    // Pilihan user yang salah ditandai merah
+                    btnStyle = "border-rose-500 bg-rose-50/70 text-rose-950";
+                    badgeStyle = "bg-rose-600 text-white";
+                  } else {
+                    btnStyle =
+                      "border-slate-100 bg-slate-50/50 text-slate-400 opacity-75";
+                  }
+                }
+
+                return `
+                        <button 
+                            onclick="selectAnswer(${qIndex}, ${oIndex})"
+                            ${answered ? "disabled" : ""}
+                            class="w-full text-left p-3.5 rounded-xl border transition-all flex items-start gap-3 ${btnStyle} ${answered ? "cursor-default" : "cursor-pointer"}">
+                            <span class="w-6 h-6 rounded-md text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 ${badgeStyle}">
+                                ${optionLetters[oIndex]}
+                            </span>
+                            <span class="text-sm leading-relaxed">${optText}</span>
+                        </button>
+                    `;
+              })
+              .join("");
+
+            const feedbackHtml = answered
+              ? `
+                    <div class="mt-4 p-4 rounded-xl border text-sm leading-relaxed ${isCorrect ? "bg-emerald-50/60 border-emerald-200 text-emerald-900" : "bg-rose-50/60 border-rose-200 text-rose-900"}">
+                        <div class="font-bold mb-1 flex items-center gap-1.5">
+                            <span>${isCorrect ? "✓ Jawaban Benar!" : "✕ Jawaban Kurang Tepat"}</span>
+                        </div>
+                        <p class="text-slate-700 text-xs sm:text-sm"><strong>Pembahasan:</strong> ${item.explanation}</p>
+                    </div>
+                `
+              : "";
+
+            return `
+                    <div class="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-2xs">
+                        <p class="font-medium text-slate-900 text-sm sm:text-base leading-relaxed mb-4">${item.q}</p>
+                        <div class="space-y-2.5">
+                            ${optionsHtml}
+                        </div>
+                        ${feedbackHtml}
+                    </div>
+                `;
+          })
+          .join("");
+
+        updateQuizStatus();
+      }
+
+      function selectAnswer(qIndex, oIndex) {
+        if (userAnswers[qIndex] !== null) return;
+        userAnswers[qIndex] = oIndex;
+        renderQuiz();
+      }
+
+      function updateQuizStatus() {
+        const answeredCount = userAnswers.filter((a) => a !== null).length;
+        const correctCount = userAnswers.filter(
+          (ans, idx) => ans === quizQuestions[idx].answer,
+        ).length;
+        const score = correctCount * 10;
+
+        document.getElementById("quiz-score").textContent = score;
+        document.getElementById("quiz-progress").style.width =
+          `${(answeredCount / quizQuestions.length) * 100}%`;
+
+        // Update badge di header
+        const badge = document.getElementById("nav-score-badge");
+        if (answeredCount > 0) {
+          badge.classList.remove("hidden");
+          badge.textContent = `${correctCount}/${quizQuestions.length}`;
+        } else {
+          badge.classList.add("hidden");
+        }
+
+        // Tampilkan ringkasan akhir jika semua soal sudah terjawab
+        const summaryBox = document.getElementById("quiz-summary");
+        if (answeredCount === quizQuestions.length) {
+          summaryBox.classList.remove("hidden");
+          let msg = `Anda berhasil menjawab benar ${correctCount} dari ${quizQuestions.length} soal dengan skor akhir ${score}/100. `;
+          if (score >= 80) {
+            msg +=
+              "Pemahaman Anda mengenai konsep dan perhitungan Prisma serta Limas sudah sangat baik!";
+          } else if (score >= 60) {
+            msg +=
+              "Cukup baik! Tinjau kembali pembahasan pada soal yang masih keliru untuk memperdalam pemahaman.";
+          } else {
+            msg +=
+              "Terus berlatih! Pelajari kembali tabel unsur dan rumus pada tab Materi Prisma & Limas.";
+          }
+          document.getElementById("quiz-summary-text").textContent = msg;
+        } else {
+          summaryBox.classList.add("hidden");
+        }
+      }
+
+      function resetQuiz() {
+        userAnswers = new Array(quizQuestions.length).fill(null);
+        renderQuiz();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      // Inisialisasi awal saat halaman dimuat
+      window.addEventListener("DOMContentLoaded", () => {
+        renderCalcInputs();
+        calculateShape();
+        renderQuiz();
+      });
+    </script>
+  </body>
+</html>

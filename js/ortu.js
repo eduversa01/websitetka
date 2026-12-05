@@ -3,7 +3,9 @@ const supabaseClient = supabase.createClient(
   SUPABASE_CONFIG.ANON_KEY,
 );
 
-const username = localStorage.getItem("eduversa_username");
+const username =
+  localStorage.getItem("eduversa_parent_username") ||
+  localStorage.getItem("eduversa_username");
 const parentToken = localStorage.getItem("eduversa_parent_token");
 let subjectMasteryChart = null;
 
@@ -75,6 +77,7 @@ async function loadParentDashboard() {
   });
 
   if (error || !data || !data.valid) {
+    localStorage.removeItem("eduversa_parent_username");
     localStorage.removeItem("eduversa_parent_token");
     window.location.href = "index.html";
     return;
@@ -138,8 +141,12 @@ async function loadParentDashboard() {
   } else {
     tryList.innerHTML = data.tryouts
       .map((t) => {
-        if (Array.isArray(t.weak_topics))
-          t.weak_topics.forEach((w) => allWeak.add(w));
+        if (Array.isArray(t.weak_topics)) {
+          t.weak_topics.forEach((w) => {
+            const label = typeof w === "string" ? w : w?.topik;
+            if (label) allWeak.add(label);
+          });
+        }
         return `
                 <div class="tryout-item" style="border:1px solid #E2E8F0;border-radius:8px;padding:12px;">
                     <div>
@@ -186,6 +193,7 @@ async function loadParentDashboard() {
 document.addEventListener("DOMContentLoaded", () => {
   loadParentDashboard();
   document.getElementById("btnParentLogout").addEventListener("click", () => {
+    localStorage.removeItem("eduversa_parent_username");
     localStorage.removeItem("eduversa_parent_token");
     window.location.href = "index.html";
   });
