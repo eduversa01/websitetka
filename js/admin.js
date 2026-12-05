@@ -106,7 +106,56 @@ function getStudentPresenceInfo(u) {
   };
 }
 
-// 1. MANAJEMEN SISWA (DENGAN STATUS AKTIF/NONAKTIF & KEHADIRAN ONLINE)
+// Helper Menghitung Sisa Masa Aktif Paket Siswa
+function getStudentExpiryInfo(u) {
+  if (!u.expired_at) {
+    return {
+      daysLeft: null,
+      isExpired: false,
+      isExpiringSoon: false,
+      text: "-",
+      badgeHtml: "",
+    };
+  }
+
+  const expTime = new Date(u.expired_at).getTime();
+  const diffDays = Math.ceil((expTime - Date.now()) / 86400000);
+  const expText = new Date(u.expired_at).toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+
+  if (diffDays <= 0) {
+    return {
+      daysLeft: diffDays,
+      isExpired: true,
+      isExpiringSoon: false,
+      text: expText,
+      badgeHtml: `<span style="background:#FEE2E2;color:#991B1B;font-size:0.64rem;font-weight:700;padding:1px 6px;border-radius:4px;margin-left:4px;">EXPIRED</span>`,
+    };
+  }
+
+  if (diffDays <= 7) {
+    return {
+      daysLeft: diffDays,
+      isExpired: false,
+      isExpiringSoon: true,
+      text: expText,
+      badgeHtml: `<span style="background:#FEF3C7;color:#92400E;font-size:0.64rem;font-weight:700;padding:1px 6px;border-radius:4px;margin-left:4px;">SISA ${diffDays} HARI</span>`,
+    };
+  }
+
+  return {
+    daysLeft: diffDays,
+    isExpired: false,
+    isExpiringSoon: false,
+    text: expText,
+    badgeHtml: `<span style="color:#059669;font-size:0.68rem;font-weight:600;margin-left:4px;">(${diffDays} hari lagi)</span>`,
+  };
+}
+
+// 1. MANAJEMEN SISWA (STATUS AKTIF, ONLINE, EXPIRING SOON & PERPANJANG 1-KLIK)
 function renderAdminStudents() {
   const list = document.getElementById("listStudentsAdmin");
   const users = adminData.users || [];
@@ -119,23 +168,27 @@ function renderAdminStudents() {
 
   let onlineCount = 0;
   let activeCount = 0;
-  let inactiveCount = 0;
+  let expiringCount = 0;
+  let nonaktifOrExpCount = 0;
 
   const enriched = users.map((u) => {
     const isActive = u.is_active !== false;
     const presence = getStudentPresenceInfo(u);
+    const expiry = getStudentExpiryInfo(u);
 
     if (presence.isOnline && isActive) onlineCount++;
-    if (isActive) activeCount++;
-    else inactiveCount++;
+    if (isActive && !expiry.isExpired) activeCount++;
+    if (isActive && expiry.isExpiringSoon) expiringCount++;
+    if (!isActive || expiry.isExpired) nonaktifOrExpCount++;
 
-    return { ...u, isActive, presence };
+    return { ...u, isActive, presence, expiry };
   });
 
   document.getElementById("statTotalSiswa").textContent = users.length;
   document.getElementById("statOnlineSiswa").textContent = onlineCount;
   document.getElementById("statAktifSiswa").textContent = activeCount;
-  document.getElementById("statNonaktifSiswa").textContent = inactiveCount;
+  document.getElementById("statExpiringSiswa").textContent = expiringCount;
+  document.getElementById("statNonaktifSiswa").textContent = nonaktifOrExpCount;
 
   const filtered = enriched.filter((u) => {
     const matchText =
@@ -144,29 +197,32 @@ function renderAdminStudents() {
 
     if (!matchText) return false;
     if (statusFilter === "ONLINE") return u.presence.isOnline && u.isActive;
-    if (statusFilter === "ACTIVE") return u.isActive;
+    if (statusFilter === "ACTIVE") return u.isActive && !u.expiry.isExpired;
+    if (statusFilter === "EXPIRING")
+      return u.isActive && u.expiry.isExpiringSoon;
+    if (statusFilter === "EXPIRED") return u.expiry.isExpired;
     if (statusFilter === "INACTIVE") return !u.isActive;
     return true;
   });
 
   if (filtered.length === 0) {
     list.innerHTML =
-      '<p style="text-align:center;color:#64748B;font-size:0.84rem;padding:12px;">Tidak ada data siswa yang sesuai.</p>';
+      '<p style="text-align:center;color:#64748B;font-size:0.84rem;padding:12px;">Tidak ada data siswa yang sesuai filter.</p>';
     return;
   }
 
   list.innerHTML = filtered
     .map((u) => {
-      const expDate = u.expired_at
-        ? new Date(u.expired_at).toLocaleDateString("id-ID", {
-            day: "numeric",
-            month: "short",
-            year: "numeric",
-          })
-        : "-";
-
-      const cardBg = u.isActive ? "#FFFFFF" : "#FEF2F2";
-      const borderColor = u.isActive ? "#E2E8F0" : "#FECACA";
+      const cardBg = !u.isActive
+        ? "#FEF2F2"
+        : u.expiry.isExpiringSoon
+          ? "#FFFBEB"
+          : "#FFFFFF";
+      const borderColor = !u.isActive
+        ? "#FECACA"
+        : u.expiry.isExpiringSoon
+          ? "#FDE68A"
+          : "#E2E8F0";
       const activeBadge = u.isActive
         ? `<span style="background:#DCFCE7;color:#166534;font-size:0.65rem;font-weight:700;padding:2px 6px;border-radius:4px;">AKTIF</span>`
         : `<span style="background:#FEE2E2;color:#991B1B;font-size:0.65rem;font-weight:700;padding:2px 6px;border-radius:4px;">NONAKTIF</span>`;
@@ -174,7 +230,7 @@ function renderAdminStudents() {
       const toggleStyle = u.isActive
         ? "border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;"
         : "border:1px solid #A7F3D0;background:#ECFDF5;color:#059669;";
-      const toggleLabel = u.isActive ? "Nonaktifkan Akun" : "Aktifkan Akun";
+      const toggleLabel = u.isActive ? "Nonaktifkan" : "Aktifkan";
 
       return `
         <div class="tryout-item" style="flex-direction:column;align-items:stretch;gap:8px;border:1px solid ${borderColor};background:${cardBg};border-radius:8px;padding:12px;">
@@ -186,31 +242,67 @@ function renderAdminStudents() {
                 <span class="badge badge-${u.tier}">${u.jenjang} • ${u.tier.toUpperCase()}</span>
               </div>
               <div style="font-size:0.74rem;color:#475569;margin-top:3px;">User: <strong>${u.username}</strong> | PIN Ortu: <strong>${u.parent_pin || "-"}</strong></div>
-              <div style="font-size:0.71rem;color:#64748B;margin-top:2px;">Paket aktif s.d.: ${expDate}</div>
+              <div style="font-size:0.71rem;color:#64748B;margin-top:2px;">
+                Paket s.d.: <strong>${u.expiry.text}</strong>${u.expiry.badgeHtml}
+              </div>
               <div style="display:inline-flex;align-items:center;gap:5px;margin-top:5px;font-size:0.72rem;font-weight:600;color:${u.presence.textColor};">
                 <span style="width:7px;height:7px;border-radius:50%;background:${u.presence.dotColor};display:inline-block;"></span>
                 ${u.presence.label}
               </div>
             </div>
           </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid #F1F5F9;padding-top:8px;">
+          <div style="display:flex;gap:5px;flex-wrap:wrap;border-top:1px solid #F1F5F9;padding-top:8px;">
+            <button type="button" onclick="extendStudentExpiry('${u.id}', '${u.username}', 30)"
+              style="padding:5px 8px;border-radius:6px;border:1px solid #BFDBFE;background:#EFF6FF;color:#1D4ED8;font-size:0.72rem;font-weight:700;cursor:pointer;">
+              +30 Hr
+            </button>
+            <button type="button" onclick="extendStudentExpiry('${u.id}', '${u.username}', 90)"
+              style="padding:5px 8px;border-radius:6px;border:1px solid #BFDBFE;background:#EFF6FF;color:#1D4ED8;font-size:0.72rem;font-weight:700;cursor:pointer;">
+              +90 Hr
+            </button>
             <button type="button" onclick="toggleStudentActive('${u.id}', ${!u.isActive})"
-              style="padding:5px 9px;border-radius:6px;${toggleStyle}font-size:0.73rem;font-weight:700;cursor:pointer;">
+              style="padding:5px 8px;border-radius:6px;${toggleStyle}font-size:0.72rem;font-weight:700;cursor:pointer;">
               ${toggleLabel}
             </button>
             <button type="button" onclick="toggleReset('${u.id}', ${!u.allow_device_reset})" 
-              style="flex:1;padding:5px 8px;border-radius:6px;border:1px solid ${u.allow_device_reset ? "#A7F3D0" : "#CBD5E1"};font-size:0.73rem;font-weight:600;cursor:pointer;
+              style="flex:1;padding:5px 7px;border-radius:6px;border:1px solid ${u.allow_device_reset ? "#A7F3D0" : "#CBD5E1"};font-size:0.72rem;font-weight:600;cursor:pointer;
               background:${u.allow_device_reset ? "#ECFDF5" : "#F8FAFC"};color:${u.allow_device_reset ? "#059669" : "#334155"};">
-              ${u.allow_device_reset ? "Izin Ganti HP Aktif" : "Izinkan Ganti HP"}
+              ${u.allow_device_reset ? "Izin HP Aktif" : "Ganti HP"}
             </button>
-            <button type="button" onclick="editStudent('${u.id}')" style="padding:5px 10px;border-radius:6px;border:1px solid #CBD5E1;background:white;color:#0F172A;font-size:0.73rem;font-weight:600;cursor:pointer;">Edit</button>
-            <button type="button" onclick="deleteStudent('${u.id}', '${u.username}')" style="padding:5px 10px;border-radius:6px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.73rem;font-weight:600;cursor:pointer;">Hapus</button>
+            <button type="button" onclick="editStudent('${u.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #CBD5E1;background:white;color:#0F172A;font-size:0.72rem;font-weight:600;cursor:pointer;">Edit</button>
+            <button type="button" onclick="deleteStudent('${u.id}', '${u.username}')" style="padding:5px 9px;border-radius:6px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.72rem;font-weight:600;cursor:pointer;">Hapus</button>
           </div>
         </div>
       `;
     })
     .join("");
 }
+
+window.extendStudentExpiry = async (studentId, username, days) => {
+  if (
+    !confirm(`Perpanjang masa aktif akun "${username}" selama +${days} hari?`)
+  )
+    return;
+
+  const { data, error } = await supabaseClient.rpc(
+    "admin_extend_student_expiry",
+    {
+      p_username: adminUser,
+      p_token: adminToken,
+      p_student_id: studentId,
+      p_tambah_hari: days,
+    },
+  );
+
+  if (error || (data && data.status === "error")) {
+    alert(
+      "Gagal memperpanjang masa aktif: " + (data?.message || error?.message),
+    );
+    return;
+  }
+
+  loadAdminData();
+};
 
 window.toggleStudentActive = async (studentId, nextActive) => {
   const msg = nextActive
@@ -427,7 +519,7 @@ window.deleteMaterial = async (id) => {
   loadAdminData();
 };
 
-// 4. MANAJEMEN SOAL EVALUASI BAB
+// 4. MANAJEMEN SOAL EVALUASI BAB (DENGAN FITUR EDIT SOAL)
 function renderAdminQuizzes() {
   const groupSelect = document.getElementById("quizExistingGroup");
   groupSelect.innerHTML =
@@ -451,17 +543,98 @@ function renderAdminQuizzes() {
         (q.options_data.question_image || q.options_data.images);
       return `
         <div class="tryout-item" style="border:1px solid #E2E8F0;border-radius:8px;padding:12px;">
-          <div>
+          <div style="flex:1;padding-right:8px;">
             <span class="badge badge-basic">${q.tipe_soal} ${q.group_id ? "• GRUP" : ""} ${hasImg ? "• BERGAMBAR" : ""}</span>
             <div style="font-weight:700;font-size:0.84rem;color:#0F172A;margin-top:4px;">${q.pertanyaan}</div>
             <div style="font-size:0.72rem;color:#64748B;margin-top:2px;">Materi: ${mat ? `${mat.bab} - ${mat.judul}` : "-"}</div>
           </div>
-          <button type="button" onclick="deleteQuiz('${q.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.73rem;font-weight:600;cursor:pointer;">Hapus</button>
+          <div style="display:flex;gap:6px;flex-shrink:0;">
+            <button type="button" onclick="editQuiz('${q.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #CBD5E1;background:white;color:#0F172A;font-size:0.73rem;font-weight:600;cursor:pointer;">Edit</button>
+            <button type="button" onclick="deleteQuiz('${q.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.73rem;font-weight:600;cursor:pointer;">Hapus</button>
+          </div>
         </div>
       `;
     })
     .join("");
 }
+
+window.editQuiz = (id) => {
+  const q = adminData.quizzes.find((x) => x.id === id);
+  if (!q) return;
+
+  document.getElementById("quizId").value = q.id;
+  document.getElementById("quizMaterialId").value = q.material_id;
+  document.getElementById("quizQuestion").value = q.pertanyaan || "";
+
+  // Atur Struktur (Tunggal / Grup)
+  if (q.group_id) {
+    document.getElementById("quizStructure").value = "group";
+    document.getElementById("groupStimulusBox").style.display = "block";
+    document.getElementById("quizExistingGroup").value = q.group_id;
+    document.getElementById("newStimulusFields").style.display = "none";
+  } else {
+    document.getElementById("quizStructure").value = "single";
+    document.getElementById("groupStimulusBox").style.display = "none";
+  }
+
+  // Simpan referensi gambar lama
+  const opts = q.options_data || {};
+  document.getElementById("quizExistingQuestionImg").value =
+    opts.question_image || "";
+  document.getElementById("quizImgStatusText").textContent = opts.question_image
+    ? "Gambar pertanyaan tersimpan (pilih file baru jika ingin mengganti)"
+    : "";
+
+  document.getElementById("quizExistingOptImgs").value = opts.images
+    ? JSON.stringify(opts.images)
+    : "";
+  const hasSavedOptImg =
+    opts.images &&
+    (opts.images.A || opts.images.B || opts.images.C || opts.images.D);
+  document.getElementById("quizOptImgsStatusText").textContent = hasSavedOptImg
+    ? "Gambar opsi tersimpan (pilih file baru pada opsi tertentu jika ingin mengganti)"
+    : "";
+
+  // Atur Tipe & Opsi
+  const qType = q.tipe_soal || "single_choice";
+  const typeSelect = document.getElementById("quizType");
+  typeSelect.value = qType;
+  typeSelect.dispatchEvent(new Event("change"));
+
+  if (qType === "single_choice" || qType === "mcma") {
+    document.getElementById("optA").value = opts.A || "";
+    document.getElementById("optB").value = opts.B || "";
+    document.getElementById("optC").value = opts.C || "";
+    document.getElementById("optD").value = opts.D || "";
+
+    if (qType === "single_choice") {
+      document.getElementById("keySingle").value = q.answer_key || "A";
+    } else {
+      const keys = Array.isArray(q.answer_key) ? q.answer_key : [];
+      document.querySelectorAll(".mcma-key").forEach((cb) => {
+        cb.checked = keys.includes(cb.value);
+      });
+    }
+  } else if (qType === "category") {
+    const labels = opts.labels || ["Benar", "Salah"];
+    const stmts = opts.statements || [];
+    const ans = Array.isArray(q.answer_key) ? q.answer_key : [];
+    document.getElementById("catLabel1").value = labels[0] || "Benar";
+    document.getElementById("catLabel2").value = labels[1] || "Salah";
+    document.getElementById("catStmt1").value = stmts[0] || "";
+    document.getElementById("catStmt2").value = stmts[1] || "";
+    document.getElementById("catStmt3").value = stmts[2] || "";
+    document.getElementById("catKey1").value = ans[0] === labels[1] ? "2" : "1";
+    document.getElementById("catKey2").value = ans[1] === labels[1] ? "2" : "1";
+    document.getElementById("catKey3").value = ans[2] === labels[1] ? "2" : "1";
+  }
+
+  document.getElementById("formQuizTitle").textContent =
+    "Edit Soal Evaluasi Bab";
+  document.getElementById("btnSaveQuiz").textContent = "Perbarui Soal Evaluasi";
+  document.getElementById("btnResetQuizForm").style.display = "inline";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
 
 window.deleteQuiz = async (id) => {
   if (!confirm("Hapus soal evaluasi ini?")) return;
@@ -475,6 +648,16 @@ window.deleteQuiz = async (id) => {
 
 function resetQuizFormUI() {
   document.getElementById("formQuiz").reset();
+  document.getElementById("quizId").value = "";
+  document.getElementById("quizExistingQuestionImg").value = "";
+  document.getElementById("quizExistingOptImgs").value = "";
+  document.getElementById("quizImgStatusText").textContent = "";
+  document.getElementById("quizOptImgsStatusText").textContent = "";
+  document.getElementById("formQuizTitle").textContent =
+    "Buat Soal Evaluasi Bab";
+  document.getElementById("btnSaveQuiz").textContent = "Simpan Soal Evaluasi";
+  document.getElementById("btnResetQuizForm").style.display = "none";
+
   document.getElementById("groupStimulusBox").style.display = "none";
   document.getElementById("newStimulusFields").style.display = "block";
   document.getElementById("tplOptionsABCD").style.display = "block";
@@ -483,7 +666,7 @@ function resetQuizFormUI() {
   document.getElementById("tplOptionsCategory").style.display = "none";
 }
 
-// 5. MANAJEMEN BANK SIMULASI TKA
+// 5. MANAJEMEN BANK SIMULASI TKA (DENGAN FITUR EDIT SOAL SIMULASI)
 function updateTryoutMaterialOptions() {
   const pkgId = document.getElementById("tqPackageId").value;
   const matSelect = document.getElementById("tqMaterialId");
@@ -569,18 +752,105 @@ function renderAdminTryouts() {
               (q.options_data.question_image || q.options_data.images);
             return `
               <div class="tryout-item" style="border:1px solid #E2E8F0;border-radius:8px;padding:12px;">
-                <div>
+                <div style="flex:1;padding-right:8px;">
                   <span class="badge badge-basic">${q.tipe_soal} • ${q.topik_materi} ${hasImg ? "• BERGAMBAR" : ""}</span>
                   <div style="font-size:0.82rem;font-weight:600;color:#0F172A;margin-top:4px;">${q.pertanyaan}</div>
                   <div style="font-size:0.72rem;color:#64748B;margin-top:2px;">Paket: ${pkg ? pkg.nama_paket : "-"}</div>
                 </div>
-                <button type="button" onclick="deleteTryoutQ('${q.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.73rem;font-weight:600;cursor:pointer;">Hapus</button>
+                <div style="display:flex;gap:6px;flex-shrink:0;">
+                  <button type="button" onclick="editTryoutQ('${q.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #CBD5E1;background:white;color:#0F172A;font-size:0.73rem;font-weight:600;cursor:pointer;">Edit</button>
+                  <button type="button" onclick="deleteTryoutQ('${q.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.73rem;font-weight:600;cursor:pointer;">Hapus</button>
+                </div>
               </div>
             `;
           })
           .join("")
       : '<p style="text-align:center;color:#64748B;font-size:0.84rem;">Belum ada soal di bank simulasi.</p>';
 }
+
+window.editTryoutQ = (id) => {
+  const q = (adminData.tryout_questions || []).find((x) => x.id === id);
+  if (!q) return;
+
+  document.getElementById("tqId").value = q.id;
+  document.getElementById("tqPackageId").value = q.package_id;
+  updateTryoutMaterialOptions();
+  if (q.material_id) {
+    document.getElementById("tqMaterialId").value = q.material_id;
+  }
+
+  // Struktur Grup / Tunggal
+  if (q.group_id) {
+    document.getElementById("tqStructure").value = "group";
+    document.getElementById("tqStimulusBox").style.display = "block";
+    document.getElementById("tqExistingGroup").value = q.group_id;
+    document.getElementById("tqNewStimFields").style.display = "none";
+  } else {
+    document.getElementById("tqStructure").value = "single";
+    document.getElementById("tqStimulusBox").style.display = "none";
+  }
+
+  document.getElementById("tqPertanyaan").value = q.pertanyaan || "";
+  document.getElementById("tqPembahasan").value = q.pembahasan || "";
+
+  // Simpan referensi gambar lama
+  const opts = q.options_data || {};
+  document.getElementById("tqExistingQuestionImg").value =
+    opts.question_image || "";
+  document.getElementById("tqImgStatusText").textContent = opts.question_image
+    ? "Gambar pertanyaan tersimpan (pilih file baru jika ingin mengganti)"
+    : "";
+
+  document.getElementById("tqExistingOptImgs").value = opts.images
+    ? JSON.stringify(opts.images)
+    : "";
+  const hasSavedOptImg =
+    opts.images &&
+    (opts.images.A || opts.images.B || opts.images.C || opts.images.D);
+  document.getElementById("tqOptImgsStatusText").textContent = hasSavedOptImg
+    ? "Gambar opsi tersimpan (pilih file baru pada opsi tertentu jika ingin mengganti)"
+    : "";
+
+  // Tipe soal & opsi
+  const qType = q.tipe_soal || "single_choice";
+  const typeSelect = document.getElementById("tqType");
+  typeSelect.value = qType;
+  typeSelect.dispatchEvent(new Event("change"));
+
+  if (qType === "single_choice" || qType === "mcma") {
+    document.getElementById("tqOptA").value = opts.A || "";
+    document.getElementById("tqOptB").value = opts.B || "";
+    document.getElementById("tqOptC").value = opts.C || "";
+    document.getElementById("tqOptD").value = opts.D || "";
+
+    if (qType === "single_choice") {
+      document.getElementById("tqKeySingle").value = q.answer_key || "A";
+    } else {
+      const keys = Array.isArray(q.answer_key) ? q.answer_key : [];
+      document.querySelectorAll(".tq-mcma").forEach((cb) => {
+        cb.checked = keys.includes(cb.value);
+      });
+    }
+  } else if (qType === "category") {
+    const stmts = opts.statements || [];
+    const ans = Array.isArray(q.answer_key) ? q.answer_key : [];
+    document.getElementById("tqCatStmt1").value = stmts[0] || "";
+    document.getElementById("tqCatStmt2").value = stmts[1] || "";
+    document.getElementById("tqCatStmt3").value = stmts[2] || "";
+    document.getElementById("tqCatKey1").value = ans[0] || "Benar";
+    document.getElementById("tqCatKey2").value = ans[1] || "Benar";
+    document.getElementById("tqCatKey3").value = ans[2] || "Benar";
+  }
+
+  document.getElementById("formTryoutQTitle").textContent =
+    "2. Edit Soal Bank Simulasi";
+  document.getElementById("btnSaveTryoutQ").textContent =
+    "Perbarui Soal Simulasi";
+  document.getElementById("btnResetTryoutQForm").style.display = "inline";
+  document
+    .getElementById("formTryoutQuestion")
+    .scrollIntoView({ behavior: "smooth" });
+};
 
 window.deleteTryoutPkg = async (id) => {
   if (!confirm("Hapus bank simulasi ini beserta seluruh soalnya?")) return;
@@ -604,6 +874,17 @@ window.deleteTryoutQ = async (id) => {
 
 function resetTryoutQuestionFormUI() {
   document.getElementById("formTryoutQuestion").reset();
+  document.getElementById("tqId").value = "";
+  document.getElementById("tqExistingQuestionImg").value = "";
+  document.getElementById("tqExistingOptImgs").value = "";
+  document.getElementById("tqImgStatusText").textContent = "";
+  document.getElementById("tqOptImgsStatusText").textContent = "";
+  document.getElementById("formTryoutQTitle").textContent =
+    "2. Tambah Soal ke Bank Simulasi";
+  document.getElementById("btnSaveTryoutQ").textContent =
+    "Tambahkan ke Bank Soal";
+  document.getElementById("btnResetTryoutQForm").style.display = "none";
+
   document.getElementById("tqStimulusBox").style.display = "none";
   document.getElementById("tqNewStimFields").style.display = "block";
   document.getElementById("tqTplABCD").style.display = "block";
@@ -652,6 +933,14 @@ document.addEventListener("DOMContentLoaded", () => {
   document
     .getElementById("btnResetStudentForm")
     .addEventListener("click", resetStudentForm);
+
+  document
+    .getElementById("btnResetQuizForm")
+    .addEventListener("click", resetQuizFormUI);
+
+  document
+    .getElementById("btnResetTryoutQForm")
+    .addEventListener("click", resetTryoutQuestionFormUI);
 
   document.getElementById("btnResetSubForm").addEventListener("click", () => {
     document.getElementById("formSubject").reset();
@@ -703,7 +992,6 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      // Sinkronkan status Aktif / Nonaktif jika dipilih di form
       const targetStudentId = existingId || data?.student_id;
       if (targetStudentId) {
         await supabaseClient.rpc("admin_toggle_student_status", {
@@ -867,7 +1155,7 @@ document.addEventListener("DOMContentLoaded", () => {
       val === "category" ? "block" : "none";
   });
 
-  // Submit Soal Evaluasi Bab (Dengan Dukungan Gambar Pertanyaan & Opsi)
+  // Submit Buat / Edit Soal Evaluasi Bab
   document.getElementById("formQuiz").addEventListener("submit", async (e) => {
     e.preventDefault();
     const matId = document.getElementById("quizMaterialId").value;
@@ -876,6 +1164,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
+    const editingQuizId = document.getElementById("quizId").value || null;
     const btn = document.getElementById("btnSaveQuiz");
     btn.disabled = true;
     btn.textContent = "Mengunggah & Menyimpan...";
@@ -905,17 +1194,37 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
-    const qImgUrl = await uploadQuestionImage("quizQuestionImg", "soal_img");
+    const uploadedQImg = await uploadQuestionImage(
+      "quizQuestionImg",
+      "soal_img",
+    );
+    const qImgUrl =
+      uploadedQImg ||
+      document.getElementById("quizExistingQuestionImg").value ||
+      null;
+
     let optionsData = {};
     let answerKey = null;
 
     if (qType === "single_choice" || qType === "mcma") {
-      const [imgA, imgB, imgC, imgD] = await Promise.all([
+      const [newA, newB, newC, newD] = await Promise.all([
         uploadQuestionImage("optAImg", "opsi_img"),
         uploadQuestionImage("optBImg", "opsi_img"),
         uploadQuestionImage("optCImg", "opsi_img"),
         uploadQuestionImage("optDImg", "opsi_img"),
       ]);
+
+      let prevImgs = {};
+      try {
+        prevImgs = JSON.parse(
+          document.getElementById("quizExistingOptImgs").value || "{}",
+        );
+      } catch (_) {}
+
+      const imgA = newA || prevImgs.A || null;
+      const imgB = newB || prevImgs.B || null;
+      const imgC = newC || prevImgs.C || null;
+      const imgD = newD || prevImgs.D || null;
 
       optionsData = {
         A: document.getElementById("optA").value,
@@ -936,7 +1245,9 @@ document.addEventListener("DOMContentLoaded", () => {
           .sort();
         if (answerKey.length === 0) {
           btn.disabled = false;
-          btn.textContent = "Simpan Soal Evaluasi";
+          btn.textContent = editingQuizId
+            ? "Perbarui Soal Evaluasi"
+            : "Simpan Soal Evaluasi";
           alert("Pilih minimal 1 kunci jawaban MCMA!");
           return;
         }
@@ -964,7 +1275,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const { error: qErr } = await supabaseClient.rpc("admin_upsert_quiz", {
       p_username: adminUser,
       p_token: adminToken,
-      p_id: null,
+      p_id: editingQuizId,
       p_material_id: matId,
       p_group_id: groupId,
       p_tipe_soal: qType,
@@ -983,7 +1294,11 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     resetQuizFormUI();
-    alert("Soal evaluasi berhasil ditambahkan!");
+    alert(
+      editingQuizId
+        ? "Soal evaluasi berhasil diperbarui!"
+        : "Soal evaluasi berhasil ditambahkan!",
+    );
     loadAdminData();
   });
 
@@ -1054,7 +1369,7 @@ document.addEventListener("DOMContentLoaded", () => {
       loadAdminData();
     });
 
-  // Submit Tambah Soal Simulasi TKA (Dengan Gambar Pertanyaan & Opsi)
+  // Submit Tambah / Edit Soal Simulasi TKA
   document
     .getElementById("formTryoutQuestion")
     .addEventListener("submit", async (e) => {
@@ -1076,6 +1391,7 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
+      const editingTqId = document.getElementById("tqId").value || null;
       const btn = document.getElementById("btnSaveTryoutQ");
       btn.disabled = true;
       btn.textContent = "Mengunggah & Menyimpan...";
@@ -1098,7 +1414,9 @@ document.addEventListener("DOMContentLoaded", () => {
           );
           if (gErr) {
             btn.disabled = false;
-            btn.textContent = "Tambahkan ke Bank Soal";
+            btn.textContent = editingTqId
+              ? "Perbarui Soal Simulasi"
+              : "Tambahkan ke Bank Soal";
             alert("Gagal membuat stimulus: " + gErr.message);
             return;
           }
@@ -1108,18 +1426,38 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
 
-      const tqImgUrl = await uploadQuestionImage("tqQuestionImg", "soal_img");
+      const uploadedTqImg = await uploadQuestionImage(
+        "tqQuestionImg",
+        "soal_img",
+      );
+      const tqImgUrl =
+        uploadedTqImg ||
+        document.getElementById("tqExistingQuestionImg").value ||
+        null;
+
       const qType = document.getElementById("tqType").value;
       let optionsData = {};
       let answerKey = null;
 
       if (qType === "single_choice" || qType === "mcma") {
-        const [imgA, imgB, imgC, imgD] = await Promise.all([
+        const [newA, newB, newC, newD] = await Promise.all([
           uploadQuestionImage("tqOptAImg", "opsi_img"),
           uploadQuestionImage("tqOptBImg", "opsi_img"),
           uploadQuestionImage("tqOptCImg", "opsi_img"),
           uploadQuestionImage("tqOptDImg", "opsi_img"),
         ]);
+
+        let prevImgs = {};
+        try {
+          prevImgs = JSON.parse(
+            document.getElementById("tqExistingOptImgs").value || "{}",
+          );
+        } catch (_) {}
+
+        const imgA = newA || prevImgs.A || null;
+        const imgB = newB || prevImgs.B || null;
+        const imgC = newC || prevImgs.C || null;
+        const imgD = newD || prevImgs.D || null;
 
         optionsData = {
           A: document.getElementById("tqOptA").value,
@@ -1140,7 +1478,9 @@ document.addEventListener("DOMContentLoaded", () => {
             .sort();
           if (answerKey.length === 0) {
             btn.disabled = false;
-            btn.textContent = "Tambahkan ke Bank Soal";
+            btn.textContent = editingTqId
+              ? "Perbarui Soal Simulasi"
+              : "Tambahkan ke Bank Soal";
             alert("Pilih minimal 1 kunci MCMA!");
             return;
           }
@@ -1163,21 +1503,27 @@ document.addEventListener("DOMContentLoaded", () => {
         ].slice(0, optionsData.statements.length);
       }
 
+      const rpcName = editingTqId
+        ? "admin_update_tryout_question"
+        : "admin_insert_tryout_question";
+      const rpcPayload = {
+        p_username: adminUser,
+        p_token: adminToken,
+        p_package_id: pkgId,
+        p_group_id: groupId,
+        p_material_id: selectedMat.id,
+        p_topik: `${selectedMat.bab} - ${selectedMat.judul}`,
+        p_tipe_soal: qType,
+        p_pertanyaan: document.getElementById("tqPertanyaan").value,
+        p_options: optionsData,
+        p_answer_key: answerKey,
+        p_pembahasan: document.getElementById("tqPembahasan").value,
+      };
+      if (editingTqId) rpcPayload.p_id = editingTqId;
+
       const { data: tqRes, error: tqErr } = await supabaseClient.rpc(
-        "admin_insert_tryout_question",
-        {
-          p_username: adminUser,
-          p_token: adminToken,
-          p_package_id: pkgId,
-          p_group_id: groupId,
-          p_material_id: selectedMat.id,
-          p_topik: `${selectedMat.bab} - ${selectedMat.judul}`,
-          p_tipe_soal: qType,
-          p_pertanyaan: document.getElementById("tqPertanyaan").value,
-          p_options: optionsData,
-          p_answer_key: answerKey,
-          p_pembahasan: document.getElementById("tqPembahasan").value,
-        },
+        rpcName,
+        rpcPayload,
       );
 
       btn.disabled = false;
@@ -1192,7 +1538,11 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       resetTryoutQuestionFormUI();
-      alert("Soal berhasil ditambahkan ke Bank Simulasi!");
+      alert(
+        editingTqId
+          ? "Soal simulasi berhasil diperbarui!"
+          : "Soal berhasil ditambahkan ke Bank Simulasi!",
+      );
       loadAdminData();
     });
 
