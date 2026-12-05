@@ -39,10 +39,13 @@ async function loadAdminData() {
     return;
   }
 
-  const { data, error } = await supabaseClient.rpc("admin_get_all_data", {
-    p_username: adminUser,
-    p_token: adminToken,
-  });
+  const [{ data, error }, { data: settingsData }] = await Promise.all([
+    supabaseClient.rpc("admin_get_all_data", {
+      p_username: adminUser,
+      p_token: adminToken,
+    }),
+    supabaseClient.rpc("get_app_settings"),
+  ]);
 
   if (error || !data || !data.valid) {
     window.location.href = "index.html";
@@ -55,6 +58,26 @@ async function loadAdminData() {
   renderAdminMaterials();
   renderAdminQuizzes();
   renderAdminTryouts();
+
+  if (settingsData && typeof settingsData === "object") {
+    const bcActiveEl = document.getElementById("bcActive");
+    if (bcActiveEl && document.activeElement !== bcActiveEl) {
+      bcActiveEl.value =
+        settingsData.broadcast_active === "true" ? "true" : "false";
+    }
+    const bcTitleEl = document.getElementById("bcTitle");
+    if (bcTitleEl && document.activeElement !== bcTitleEl) {
+      bcTitleEl.value = settingsData.broadcast_title || "";
+    }
+    const bcMsgEl = document.getElementById("bcMessage");
+    if (bcMsgEl && document.activeElement !== bcMsgEl) {
+      bcMsgEl.value = settingsData.broadcast_message || "";
+    }
+    const bcWaEl = document.getElementById("bcWhatsapp");
+    if (bcWaEl && document.activeElement !== bcWaEl) {
+      bcWaEl.value = settingsData.admin_whatsapp || "";
+    }
+  }
 }
 
 // Helper Menghitung Status Online / Terakhir Aktif Siswa
@@ -286,7 +309,6 @@ function renderAdminStudents() {
     return;
   }
 
-  // Kelompokkan berdasarkan Jenjang (SD, SMP) lalu Paket (PREMIUM, BASIC, FREE)
   const jenjangOrder = ["SD", "SMP"];
   const tierOrder = [
     {
@@ -362,7 +384,6 @@ function renderAdminStudents() {
     `);
   });
 
-  // Tangkap jika ada jenjang lain di luar SD/SMP
   const otherUsers = filtered.filter((u) => !jenjangOrder.includes(u.jenjang));
   if (otherUsers.length > 0) {
     groupedSections.push(otherUsers.map(buildStudentCardHtml).join(""));
@@ -623,7 +644,7 @@ window.deleteMaterial = async (id) => {
   loadAdminData();
 };
 
-// 4. MANAJEMEN SOAL EVALUASI BAB (DIKELOMPOKKAN PER MATERI TARGET + HITUNGAN JUMLAH SOAL)
+// 4. MANAJEMEN SOAL EVALUASI BAB (DIKELOMPOKKAN PER MATERI + DUPLIKAT + CSV)
 function renderAdminQuizzes() {
   const groupSelect = document.getElementById("quizExistingGroup");
   groupSelect.innerHTML =
@@ -707,9 +728,10 @@ function renderAdminQuizzes() {
                       </div>
                       <div style="font-weight:600;font-size:0.82rem;color:#0F172A;margin-top:4px;line-height:1.4;">${q.pertanyaan}</div>
                     </div>
-                    <div style="display:flex;gap:5px;flex-shrink:0;">
-                      <button type="button" onclick="editQuiz('${q.id}')" style="padding:4px 8px;border-radius:5px;border:1px solid #CBD5E1;background:white;color:#0F172A;font-size:0.71rem;font-weight:600;cursor:pointer;">Edit</button>
-                      <button type="button" onclick="deleteQuiz('${q.id}')" style="padding:4px 8px;border-radius:5px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.71rem;font-weight:600;cursor:pointer;">Hapus</button>
+                    <div style="display:flex;gap:4px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;">
+                      <button type="button" onclick="duplicateQuiz('${q.id}')" title="Salin Soal" style="padding:4px 7px;border-radius:5px;border:1px solid #BFDBFE;background:#EFF6FF;color:#1D4ED8;font-size:0.7rem;font-weight:600;cursor:pointer;">Duplikat</button>
+                      <button type="button" onclick="editQuiz('${q.id}')" style="padding:4px 8px;border-radius:5px;border:1px solid #CBD5E1;background:white;color:#0F172A;font-size:0.7rem;font-weight:600;cursor:pointer;">Edit</button>
+                      <button type="button" onclick="deleteQuiz('${q.id}')" style="padding:4px 8px;border-radius:5px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.7rem;font-weight:600;cursor:pointer;">Hapus</button>
                     </div>
                   </div>
                 `;
@@ -760,6 +782,28 @@ window.selectMaterialForNewQuiz = (materialId) => {
   document.getElementById("quizMaterialId").value = materialId;
   document.getElementById("formQuiz").scrollIntoView({ behavior: "smooth" });
   document.getElementById("quizQuestion").focus();
+};
+
+window.duplicateQuiz = async (id) => {
+  const q = adminData.quizzes.find((x) => x.id === id);
+  if (!q) return;
+  const { error } = await supabaseClient.rpc("admin_upsert_quiz", {
+    p_username: adminUser,
+    p_token: adminToken,
+    p_id: null,
+    p_material_id: q.material_id,
+    p_group_id: q.group_id || null,
+    p_tipe_soal: q.tipe_soal,
+    p_pertanyaan: `${q.pertanyaan} (Salinan)`,
+    p_options: q.options_data || {},
+    p_answer_key: q.answer_key,
+    p_pembahasan: q.pembahasan || "",
+  });
+  if (error) {
+    alert("Gagal menduplikat soal: " + error.message);
+    return;
+  }
+  loadAdminData();
 };
 
 window.editQuiz = (id) => {
@@ -871,7 +915,7 @@ function resetQuizFormUI() {
   document.getElementById("tplOptionsCategory").style.display = "none";
 }
 
-// 5. MANAJEMEN BANK SIMULASI TKA (DIKELOMPOKKAN PER BANK SIMULASI + JUMLAH SOAL)
+// 5. MANAJEMEN BANK SIMULASI TKA (DIKELOMPOKKAN PER BANK + DUPLIKAT + CSV)
 function updateTryoutMaterialOptions() {
   const pkgId = document.getElementById("tqPackageId").value;
   const matSelect = document.getElementById("tqMaterialId");
@@ -930,7 +974,6 @@ function renderAdminTryouts() {
       .map((g) => `<option value="${g.id}">Grup: ${g.judul_stimulus}</option>`)
       .join("");
 
-  // Update Filter Dropdown Bank Simulasi
   const filterPkgSelect = document.getElementById("filterTryoutPackage");
   const prevFilterPkg = filterPkgSelect ? filterPkgSelect.value : "ALL";
   if (filterPkgSelect) {
@@ -947,7 +990,6 @@ function renderAdminTryouts() {
     }
   }
 
-  // Ringkasan Daftar Paket Bank Simulasi (Form 1)
   const listPkgs = document.getElementById("listTryoutPackagesAdmin");
   listPkgs.innerHTML =
     pkgs.length > 0
@@ -974,7 +1016,6 @@ function renderAdminTryouts() {
           .join("")
       : '<p style="text-align:center;color:#64748B;font-size:0.84rem;">Belum ada bank simulasi TKA.</p>';
 
-  // Daftar Soal Simulasi Dikelompokkan per Bank Simulasi
   const listTqContainer = document.getElementById("listTryoutQuestionsAdmin");
   if (pkgs.length === 0 && tqs.length === 0) {
     listTqContainer.innerHTML =
@@ -1027,9 +1068,10 @@ function renderAdminTryouts() {
                       </div>
                       <div style="font-size:0.82rem;font-weight:600;color:#0F172A;margin-top:4px;line-height:1.4;">${q.pertanyaan}</div>
                     </div>
-                    <div style="display:flex;gap:5px;flex-shrink:0;">
-                      <button type="button" onclick="editTryoutQ('${q.id}')" style="padding:4px 8px;border-radius:5px;border:1px solid #CBD5E1;background:white;color:#0F172A;font-size:0.71rem;font-weight:600;cursor:pointer;">Edit</button>
-                      <button type="button" onclick="deleteTryoutQ('${q.id}')" style="padding:4px 8px;border-radius:5px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.71rem;font-weight:600;cursor:pointer;">Hapus</button>
+                    <div style="display:flex;gap:4px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;">
+                      <button type="button" onclick="duplicateTryoutQ('${q.id}')" title="Salin Soal" style="padding:4px 7px;border-radius:5px;border:1px solid #BFDBFE;background:#EFF6FF;color:#1D4ED8;font-size:0.7rem;font-weight:600;cursor:pointer;">Duplikat</button>
+                      <button type="button" onclick="editTryoutQ('${q.id}')" style="padding:4px 8px;border-radius:5px;border:1px solid #CBD5E1;background:white;color:#0F172A;font-size:0.7rem;font-weight:600;cursor:pointer;">Edit</button>
+                      <button type="button" onclick="deleteTryoutQ('${q.id}')" style="padding:4px 8px;border-radius:5px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.7rem;font-weight:600;cursor:pointer;">Hapus</button>
                     </div>
                   </div>
                 `;
@@ -1084,6 +1126,29 @@ window.selectPackageForNewTryoutQ = (packageId) => {
     .getElementById("formTryoutQuestion")
     .scrollIntoView({ behavior: "smooth" });
   document.getElementById("tqPertanyaan").focus();
+};
+
+window.duplicateTryoutQ = async (id) => {
+  const q = (adminData.tryout_questions || []).find((x) => x.id === id);
+  if (!q) return;
+  const { error } = await supabaseClient.rpc("admin_insert_tryout_question", {
+    p_username: adminUser,
+    p_token: adminToken,
+    p_package_id: q.package_id,
+    p_group_id: q.group_id || null,
+    p_material_id: q.material_id,
+    p_topik: q.topik_materi,
+    p_tipe_soal: q.tipe_soal,
+    p_pertanyaan: `${q.pertanyaan} (Salinan)`,
+    p_options: q.options_data || {},
+    p_answer_key: q.answer_key,
+    p_pembahasan: q.pembahasan || "",
+  });
+  if (error) {
+    alert("Gagal menduplikat soal simulasi: " + error.message);
+    return;
+  }
+  loadAdminData();
 };
 
 window.editTryoutQ = (id) => {
@@ -1213,10 +1278,142 @@ function resetTryoutQuestionFormUI() {
   updateTryoutMaterialOptions();
 }
 
+// ==========================================
+// 6. HELPER PARSER & DOWNLOAD TEMPLATE CSV
+// ==========================================
+window.downloadCsvTemplate = (mode) => {
+  let csvContent = "";
+  let filename = "";
+
+  if (mode === "quiz") {
+    filename = "template_soal_eval_bab_eduversa.csv";
+    csvContent = [
+      "tipe_soal,pertanyaan,opsi_a,opsi_b,opsi_c,opsi_d,kunci",
+      'single_choice,"Hasil dari $\\frac{1}{2} + \\frac{1}{4}$ adalah ...","$\\frac{2}{6}$","$\\frac{3}{4}$","$\\frac{1}{8}$","$1$",B',
+      'mcma,"Pilih dua bilangan prima di bawah ini:","2","4","5","9","A,C"',
+      'category,"Tentukan Benar atau Salah pernyataan berikut:","2 adalah bilangan genap|4 adalah bilangan ganjil|10 kelipatan 5","","","","Benar|Salah|Benar"',
+    ].join("\n");
+  } else {
+    filename = "template_soal_simulasi_eduversa.csv";
+    csvContent = [
+      "tipe_soal,pertanyaan,opsi_a,opsi_b,opsi_c,opsi_d,kunci,pembahasan",
+      'single_choice,"Berapakah nilai dari $\\sqrt{144}$?","10","11","12","14",C,"Karena $12 \\times 12 = 144$."',
+      'mcma,"Manakah yang merupakan bangun datar segi empat?","Persegi","Segitiga","Trapesium","Lingkaran","A,C","Persegi dan Trapesium memiliki 4 sisi."',
+      'category,"Tentukan Benar atau Salah:","Air mendidih pada 100 derajat C|Es mencair pada -50 derajat C","","","","Benar|Salah","Titik didih air 100 C dan titik lebur es 0 C."',
+    ].join("\n");
+  }
+
+  const blob = new Blob(["\uFEFF" + csvContent], {
+    type: "text/csv;charset=utf-8;",
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+};
+
+function parseCsvRows(text) {
+  const rows = [];
+  let row = [];
+  let cell = "";
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    const next = text[i + 1];
+
+    if (inQuotes) {
+      if (ch === '"' && next === '"') {
+        cell += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        cell += ch;
+      }
+    } else {
+      if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === ",") {
+        row.push(cell.trim());
+        cell = "";
+      } else if (ch === "\n" || (ch === "\r" && next === "\n")) {
+        if (ch === "\r") i++;
+        row.push(cell.trim());
+        if (row.some((c) => c !== "")) rows.push(row);
+        row = [];
+        cell = "";
+      } else {
+        cell += ch;
+      }
+    }
+  }
+  if (cell !== "" || row.length > 0) {
+    row.push(cell.trim());
+    if (row.some((c) => c !== "")) rows.push(row);
+  }
+  return rows;
+}
+
+function buildQuestionPayloadFromCsvRow(cols) {
+  const tipe = (cols[0] || "single_choice").toLowerCase().trim();
+  const pertanyaan = cols[1] || "";
+  const optA = cols[2] || "";
+  const optB = cols[3] || "";
+  const optC = cols[4] || "";
+  const optD = cols[5] || "";
+  const rawKey = (cols[6] || "").trim();
+  const pembahasan = cols[7] || "";
+
+  if (!pertanyaan) return null;
+
+  if (tipe === "category") {
+    const stmts = optA
+      .split("|")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const ans = rawKey
+      .split("|")
+      .map((k) => k.trim())
+      .slice(0, stmts.length);
+    return {
+      tipe_soal: "category",
+      pertanyaan,
+      options: { labels: ["Benar", "Salah"], statements: stmts },
+      answer_key: ans,
+      pembahasan,
+    };
+  }
+
+  if (tipe === "mcma") {
+    const keys = rawKey
+      .toUpperCase()
+      .split(",")
+      .map((k) => k.trim())
+      .filter(Boolean)
+      .sort();
+    return {
+      tipe_soal: "mcma",
+      pertanyaan,
+      options: { A: optA, B: optB, C: optC, D: optD },
+      answer_key: keys,
+      pembahasan,
+    };
+  }
+
+  return {
+    tipe_soal: "single_choice",
+    pertanyaan,
+    options: { A: optA, B: optB, C: optC, D: optD },
+    answer_key: rawKey.toUpperCase() || "A",
+    pembahasan,
+  };
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   loadAdminData();
-
-  // Auto-refresh status online setiap 30 detik
   setInterval(loadAdminData, 30000);
 
   document
@@ -1255,6 +1452,7 @@ document.addEventListener("DOMContentLoaded", () => {
     "tabMateri",
     "tabSoal",
     "tabSimulasiAdmin",
+    "tabBroadcast",
   ];
   document.querySelectorAll("[data-tab]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -1268,6 +1466,153 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     });
   });
+
+  // Handler Import CSV Eval Bab
+  document
+    .getElementById("btnImportQuizCsv")
+    .addEventListener("click", async () => {
+      const matId = document.getElementById("quizMaterialId").value;
+      const file = document.getElementById("csvQuizFile").files[0];
+      const statusEl = document.getElementById("csvQuizStatus");
+
+      if (!matId) {
+        alert("Pilih Materi Target di formulir bawah terlebih dahulu.");
+        return;
+      }
+      if (!file) {
+        alert("Pilih file CSV terlebih dahulu.");
+        return;
+      }
+
+      const text = await file.text();
+      const rows = parseCsvRows(text).slice(1); // lewati header
+      if (rows.length === 0) {
+        alert("File CSV kosong atau format tidak sesuai.");
+        return;
+      }
+
+      let successCount = 0;
+      statusEl.textContent = `Mengimpor 0 / ${rows.length} soal...`;
+
+      for (const r of rows) {
+        const parsed = buildQuestionPayloadFromCsvRow(r);
+        if (!parsed) continue;
+        const { error } = await supabaseClient.rpc("admin_upsert_quiz", {
+          p_username: adminUser,
+          p_token: adminToken,
+          p_id: null,
+          p_material_id: matId,
+          p_group_id: null,
+          p_tipe_soal: parsed.tipe_soal,
+          p_pertanyaan: parsed.pertanyaan,
+          p_options: parsed.options,
+          p_answer_key: parsed.answer_key,
+          p_pembahasan: parsed.pembahasan,
+        });
+        if (!error) {
+          successCount++;
+          statusEl.textContent = `Mengimpor ${successCount} / ${rows.length} soal...`;
+        }
+      }
+
+      document.getElementById("csvQuizFile").value = "";
+      statusEl.textContent = `Selesai! ${successCount} soal berhasil diimpor.`;
+      loadAdminData();
+    });
+
+  // Handler Import CSV Bank Simulasi
+  document
+    .getElementById("btnImportTryoutCsv")
+    .addEventListener("click", async () => {
+      const pkgId = document.getElementById("tqPackageId").value;
+      const matId = document.getElementById("tqMaterialId").value;
+      const selectedMat = (adminData.materials || []).find(
+        (m) => m.id === matId,
+      );
+      const file = document.getElementById("csvTryoutFile").files[0];
+      const statusEl = document.getElementById("csvTryoutStatus");
+
+      if (!pkgId || !selectedMat) {
+        alert(
+          "Pilih Bank Simulasi Target dan Bab / Materi Terkait di Form 2 terlebih dahulu.",
+        );
+        return;
+      }
+      if (!file) {
+        alert("Pilih file CSV terlebih dahulu.");
+        return;
+      }
+
+      const text = await file.text();
+      const rows = parseCsvRows(text).slice(1);
+      if (rows.length === 0) {
+        alert("File CSV kosong atau format tidak sesuai.");
+        return;
+      }
+
+      let successCount = 0;
+      statusEl.textContent = `Mengimpor 0 / ${rows.length} soal...`;
+
+      for (const r of rows) {
+        const parsed = buildQuestionPayloadFromCsvRow(r);
+        if (!parsed) continue;
+        const { error } = await supabaseClient.rpc(
+          "admin_insert_tryout_question",
+          {
+            p_username: adminUser,
+            p_token: adminToken,
+            p_package_id: pkgId,
+            p_group_id: null,
+            p_material_id: selectedMat.id,
+            p_topik: `${selectedMat.bab} - ${selectedMat.judul}`,
+            p_tipe_soal: parsed.tipe_soal,
+            p_pertanyaan: parsed.pertanyaan,
+            p_options: parsed.options,
+            p_answer_key: parsed.answer_key,
+            p_pembahasan: parsed.pembahasan,
+          },
+        );
+        if (!error) {
+          successCount++;
+          statusEl.textContent = `Mengimpor ${successCount} / ${rows.length} soal...`;
+        }
+      }
+
+      document.getElementById("csvTryoutFile").value = "";
+      statusEl.textContent = `Selesai! ${successCount} soal simulasi berhasil diimpor.`;
+      loadAdminData();
+    });
+
+  // Handler Simpan Pengumuman Broadcast & WA
+  document
+    .getElementById("formBroadcast")
+    .addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btnSaveBroadcast");
+      btn.disabled = true;
+      btn.textContent = "Menyimpan...";
+
+      const { data, error } = await supabaseClient.rpc("admin_save_broadcast", {
+        p_username: adminUser,
+        p_token: adminToken,
+        p_active: document.getElementById("bcActive").value === "true",
+        p_title: document.getElementById("bcTitle").value,
+        p_message: document.getElementById("bcMessage").value,
+        p_whatsapp: document.getElementById("bcWhatsapp").value.trim(),
+      });
+
+      btn.disabled = false;
+      btn.textContent = "Simpan Pengaturan & Pengumuman";
+
+      if (error || (data && data.status === "error")) {
+        alert(
+          "Gagal menyimpan pengaturan: " + (data?.message || error?.message),
+        );
+        return;
+      }
+
+      alert("Pengaturan pengumuman & nomor WhatsApp admin berhasil disimpan!");
+    });
 
   document
     .getElementById("btnResetStudentForm")
@@ -1311,8 +1656,6 @@ document.addEventListener("DOMContentLoaded", () => {
       const rawDaysInput = document.getElementById("stuDays").value.trim();
       const parsedDays = rawDaysInput === "" ? 0 : parseInt(rawDaysInput, 10);
 
-      // Pada mode Edit: kirim 0 ke admin_upsert_student agar tidak menumpuk sisa hari lama,
-      // lalu jika admin mengisi angka > 0, atur ulang expired_at = NOW() + parsedDays via admin_set_student_expiry.
       const { data, error } = await supabaseClient.rpc("admin_upsert_student", {
         p_admin_user: adminUser,
         p_admin_token: adminToken,
@@ -1383,7 +1726,6 @@ document.addEventListener("DOMContentLoaded", () => {
       loadAdminData();
     });
 
-  // Submit Materi (Mendukung Upload PDF & HTML Interaktif)
   document
     .getElementById("formMaterial")
     .addEventListener("submit", async (e) => {
@@ -1504,7 +1846,6 @@ document.addEventListener("DOMContentLoaded", () => {
       val === "category" ? "block" : "none";
   });
 
-  // Submit Buat / Edit Soal Evaluasi Bab
   document.getElementById("formQuiz").addEventListener("submit", async (e) => {
     e.preventDefault();
     const matId = document.getElementById("quizMaterialId").value;
@@ -1718,7 +2059,6 @@ document.addEventListener("DOMContentLoaded", () => {
       loadAdminData();
     });
 
-  // Submit Tambah / Edit Soal Simulasi TKA
   document
     .getElementById("formTryoutQuestion")
     .addEventListener("submit", async (e) => {

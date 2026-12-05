@@ -73,7 +73,7 @@
 
       <div
         class="role-tabs"
-        style="grid-template-columns: repeat(5, 1fr); font-size: 0.75rem"
+        style="grid-template-columns: repeat(6, 1fr); font-size: 0.72rem"
       >
         <button type="button" class="role-tab active" data-tab="tabSiswa">
           Siswa
@@ -90,11 +90,13 @@
         <button type="button" class="role-tab" data-tab="tabSimulasiAdmin">
           Simulasi
         </button>
+        <button type="button" class="role-tab" data-tab="tabBroadcast">
+          Info/WA
+        </button>
       </div>
 
       <!-- TAB 1: CRUD SISWA -->
       <div id="tabSiswa">
-        <!-- RINGKASAN STATUS AKUN, ONLINE & MASA AKTIF -->
         <div
           style="
             display: grid;
@@ -353,7 +355,6 @@
           </button>
         </form>
 
-        <!-- BAR PENCARIAN, FILTER JENJANG, PAKET, STATUS & REFRESH -->
         <div
           style="
             display: grid;
@@ -670,8 +671,96 @@
         ></div>
       </div>
 
-      <!-- TAB 4: TEMPLATE PEMBUAT & EDITOR SOAL EVALUASI BAB -->
+      <!-- TAB 4: TEMPLATE PEMBUAT, EDITOR & IMPORT CSV SOAL EVALUASI BAB -->
       <div id="tabSoal" style="display: none">
+        <!-- BOX IMPORT CSV MASSAL EVALUASI BAB -->
+        <details
+          style="
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 14px;
+          "
+        >
+          <summary
+            style="
+              cursor: pointer;
+              font-size: 0.82rem;
+              font-weight: 700;
+              color: #1e40af;
+            "
+          >
+            Import Soal Evaluasi Massal (CSV / Excel)
+          </summary>
+          <div style="margin-top: 10px; font-size: 0.75rem; color: #334155">
+            <p style="margin-bottom: 8px; line-height: 1.4">
+              Pilih <strong>Materi Target</strong> di form bawah, unduh template
+              CSV, isi soal pada Excel/Notepad (simpan sebagai CSV UTF-8), lalu
+              unggah file CSV di sini.
+            </p>
+            <div style="display: flex; gap: 6px; margin-bottom: 8px">
+              <button
+                type="button"
+                onclick="downloadCsvTemplate('quiz')"
+                style="
+                  background: #ffffff;
+                  border: 1px solid #93c5fd;
+                  color: #1d4ed8;
+                  padding: 5px 10px;
+                  border-radius: 6px;
+                  font-size: 0.73rem;
+                  font-weight: 700;
+                  cursor: pointer;
+                "
+              >
+                Unduh Template CSV Eval Bab
+              </button>
+            </div>
+            <div
+              style="
+                display: grid;
+                grid-template-columns: 1fr auto;
+                gap: 6px;
+                align-items: center;
+              "
+            >
+              <input
+                type="file"
+                id="csvQuizFile"
+                accept=".csv,text/csv"
+                class="form-input"
+                style="font-size: 0.74rem; padding: 5px"
+              />
+              <button
+                type="button"
+                id="btnImportQuizCsv"
+                style="
+                  background: #1d4ed8;
+                  color: #ffffff;
+                  border: none;
+                  padding: 7px 12px;
+                  border-radius: 6px;
+                  font-size: 0.74rem;
+                  font-weight: 700;
+                  cursor: pointer;
+                "
+              >
+                Import CSV
+              </button>
+            </div>
+            <div
+              id="csvQuizStatus"
+              style="
+                margin-top: 6px;
+                font-size: 0.72rem;
+                font-weight: 600;
+                color: #059669;
+              "
+            ></div>
+          </div>
+        </details>
+
         <form
           id="formQuiz"
           style="
@@ -1064,7 +1153,6 @@
           </button>
         </form>
 
-        <!-- FILTER & RINGKASAN SOAL PER MATERI -->
         <div
           style="
             display: grid;
@@ -1183,6 +1271,94 @@
             margin-bottom: 20px;
           "
         ></div>
+
+        <!-- BOX IMPORT CSV MASSAL BANK SIMULASI -->
+        <details
+          style="
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 14px;
+          "
+        >
+          <summary
+            style="
+              cursor: pointer;
+              font-size: 0.82rem;
+              font-weight: 700;
+              color: #1e40af;
+            "
+          >
+            Import Soal Simulasi Massal (CSV / Excel)
+          </summary>
+          <div style="margin-top: 10px; font-size: 0.75rem; color: #334155">
+            <p style="margin-bottom: 8px; line-height: 1.4">
+              Pilih <strong>Bank Simulasi Target</strong> dan
+              <strong>Bab / Materi Terkait</strong> di Form 2 bawah terlebih
+              dahulu, unduh template CSV, lalu unggah file CSV yang sudah diisi.
+            </p>
+            <div style="display: flex; gap: 6px; margin-bottom: 8px">
+              <button
+                type="button"
+                onclick="downloadCsvTemplate('tryout')"
+                style="
+                  background: #ffffff;
+                  border: 1px solid #93c5fd;
+                  color: #1d4ed8;
+                  padding: 5px 10px;
+                  border-radius: 6px;
+                  font-size: 0.73rem;
+                  font-weight: 700;
+                  cursor: pointer;
+                "
+              >
+                Unduh Template CSV Simulasi
+              </button>
+            </div>
+            <div
+              style="
+                display: grid;
+                grid-template-columns: 1fr auto;
+                gap: 6px;
+                align-items: center;
+              "
+            >
+              <input
+                type="file"
+                id="csvTryoutFile"
+                accept=".csv,text/csv"
+                class="form-input"
+                style="font-size: 0.74rem; padding: 5px"
+              />
+              <button
+                type="button"
+                id="btnImportTryoutCsv"
+                style="
+                  background: #1d4ed8;
+                  color: #ffffff;
+                  border: none;
+                  padding: 7px 12px;
+                  border-radius: 6px;
+                  font-size: 0.74rem;
+                  font-weight: 700;
+                  cursor: pointer;
+                "
+              >
+                Import CSV
+              </button>
+            </div>
+            <div
+              id="csvTryoutStatus"
+              style="
+                margin-top: 6px;
+                font-size: 0.72rem;
+                font-weight: 600;
+                color: #059669;
+              "
+            ></div>
+          </div>
+        </details>
 
         <form
           id="formTryoutQuestion"
@@ -1550,7 +1726,6 @@
           </button>
         </form>
 
-        <!-- FILTER & RINGKASAN SOAL PER BANK SIMULASI -->
         <div
           style="
             display: grid;
@@ -1579,6 +1754,73 @@
           id="listTryoutQuestionsAdmin"
           style="display: flex; flex-direction: column; gap: 10px"
         ></div>
+      </div>
+
+      <!-- TAB 6: PENGUMUMAN BROADCAST & WHATSAPP ADMIN -->
+      <div id="tabBroadcast" style="display: none">
+        <form
+          id="formBroadcast"
+          style="
+            background: #f8fafc;
+            padding: 14px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+          "
+        >
+          <h3 style="font-size: 0.88rem; color: #0f172a; margin-bottom: 10px">
+            Pengumuman Dasbor & Kontak Admin
+          </h3>
+
+          <label class="form-label" style="font-size: 0.75rem"
+            >Status Banner Pengumuman di Dasbor Siswa</label
+          >
+          <select id="bcActive" class="form-input" style="margin-bottom: 10px">
+            <option value="false">Nonaktif (Disembunyikan)</option>
+            <option value="true">Aktif (Tampilkan ke Semua Siswa)</option>
+          </select>
+
+          <label class="form-label" style="font-size: 0.75rem"
+            >Judul Pengumuman</label
+          >
+          <input
+            type="text"
+            id="bcTitle"
+            class="form-input"
+            placeholder="Misal: Jadwal Tryout TKA Serentak Minggu Ini"
+            style="margin-bottom: 8px"
+          />
+
+          <label class="form-label" style="font-size: 0.75rem"
+            >Isi Pesan Pengumuman</label
+          >
+          <textarea
+            id="bcMessage"
+            class="form-input"
+            rows="3"
+            placeholder="Tuliskan info jadwal tryout, materi baru, atau promo perpanjangan paket..."
+            style="margin-bottom: 10px"
+          ></textarea>
+
+          <label class="form-label" style="font-size: 0.75rem"
+            >Nomor WhatsApp Admin (Format: 628xxx tanpa + atau spasi)</label
+          >
+          <input
+            type="text"
+            id="bcWhatsapp"
+            class="form-input"
+            placeholder="6281234567890"
+            style="margin-bottom: 12px"
+          />
+
+          <button
+            type="submit"
+            id="btnSaveBroadcast"
+            class="btn btn-primary btn-sm"
+            style="background: #0f172a"
+          >
+            Simpan Pengaturan & Pengumuman
+          </button>
+        </form>
       </div>
     </main>
 
