@@ -18,6 +18,7 @@ let currentMaterial = null;
 let chartMateriInstance = null;
 let chartTryoutInstance = null;
 let singleMaterialChartInstance = null;
+let dynamicAdminWhatsapp = "";
 
 // Helper Render Notasi Matematika (KaTeX)
 function applyMathNotation(element) {
@@ -85,13 +86,54 @@ const ICONS = {
   chevronUp: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="18 15 12 9 6 15"/></svg>`,
 };
 
+// Muat Pengumuman Broadcast & Nomor WA dari Pengaturan Admin
+async function loadBroadcastAndSettings() {
+  try {
+    const { data, error } = await supabaseClient.rpc("get_app_settings");
+    if (error || !data) return;
+
+    if (data.admin_whatsapp) {
+      dynamicAdminWhatsapp = data.admin_whatsapp.replace(/[^0-9]/g, "");
+    }
+
+    const banner = document.getElementById("broadcastBanner");
+    if (
+      banner &&
+      data.broadcast_active === "true" &&
+      (data.broadcast_title || data.broadcast_message)
+    ) {
+      document.getElementById("broadcastBannerTitle").textContent =
+        data.broadcast_title || "Informasi Terbaru";
+      document.getElementById("broadcastBannerMsg").textContent =
+        data.broadcast_message || "";
+      banner.style.display = "block";
+    } else if (banner) {
+      banner.style.display = "none";
+    }
+  } catch (_) {}
+}
+
 async function setupUpgradeLink() {
+  const btnUpgrade = document.getElementById("btnUpgradeWa");
+  if (!btnUpgrade) return;
+
+  let waNumber = dynamicAdminWhatsapp;
+  let waMessage = `Halo Admin, saya (${username || "Siswa"}) ingin upgrade ke paket Premium Eduversa TKA.`;
+
   try {
     const res = await fetch("data/app-config.json");
     const cfg = await res.json();
-    const btnUpgrade = document.getElementById("btnUpgradeWa");
-    btnUpgrade.href = `https://wa.me/${cfg.adminWhatsappNumber}?text=${encodeURIComponent(cfg.upgradeMessage || "Halo Admin, saya ingin upgrade paket Eduversa TKA.")}`;
-  } catch (e) {}
+    if (!waNumber && cfg.adminWhatsappNumber) {
+      waNumber = cfg.adminWhatsappNumber;
+    }
+    if (cfg.upgradeMessage) {
+      waMessage = cfg.upgradeMessage;
+    }
+  } catch (_) {}
+
+  if (waNumber) {
+    btnUpgrade.href = `https://wa.me/${waNumber}?text=${encodeURIComponent(waMessage)}`;
+  }
 }
 
 function formatCleanYoutubeUrl(url) {
@@ -469,11 +511,63 @@ function renderMaterials() {
   applyMathNotation(listContainer);
 }
 
+// Auto-Save Jawaban Sementara Evaluasi Bab di LocalStorage
+function getQuizDraftStorageKey(materialId) {
+  return `eduversa_quiz_draft_${username || "guest"}_${materialId}`;
+}
+
+function saveQuizDraft(materialId) {
+  if (!materialId) return;
+  const container = document.getElementById("quizQuestionsContainer");
+  if (!container) return;
+  const draft = {};
+  container.querySelectorAll("input[type='radio']:checked").forEach((el) => {
+    draft[el.name] = el.value;
+  });
+  container.querySelectorAll("input[type='checkbox']").forEach((el) => {
+    if (!draft[el.name]) draft[el.name] = [];
+    if (el.checked) draft[el.name].push(el.value);
+  });
+  localStorage.setItem(
+    getQuizDraftStorageKey(materialId),
+    JSON.stringify(draft),
+  );
+}
+
+function restoreQuizDraft(materialId) {
+  if (!materialId) return;
+  const raw = localStorage.getItem(getQuizDraftStorageKey(materialId));
+  if (!raw) return;
+  try {
+    const draft = JSON.parse(raw);
+    const container = document.getElementById("quizQuestionsContainer");
+    Object.entries(draft).forEach(([name, val]) => {
+      if (Array.isArray(val)) {
+        container
+          .querySelectorAll(`input[type='checkbox'][name="${name}"]`)
+          .forEach((cb) => {
+            cb.checked = val.includes(cb.value);
+          });
+      } else {
+        const radio = container.querySelector(
+          `input[type='radio'][name="${name}"][value="${val}"]`,
+        );
+        if (radio) radio.checked = true;
+      }
+    });
+  } catch (_) {}
+}
+
+function clearQuizDraft(materialId) {
+  if (materialId) {
+    localStorage.removeItem(getQuizDraftStorageKey(materialId));
+  }
+}
+
 async function renderSingleQuestionHTML(q, numberLabel) {
   let inputHTML = "";
   const opts = q.options_data || {};
 
-  // Konversi gambar pertanyaan dan gambar opsi dari private bucket menjadi Signed URL
   const resolvedQImg = opts.question_image
     ? await resolveMediaImageUrl(opts.question_image)
     : null;
@@ -592,7 +686,6 @@ async function openMaterialModal(mat) {
     audioWrap.style.display = "none";
   }
 
-  // Deteksi Otomatis File PDF vs HTML Interaktif
   const pdfWrap = document.getElementById("pdfWrapper");
   const htmlWrap = document.getElementById("htmlWrapper");
   pdfWrap.style.display = "none";
@@ -676,6 +769,8 @@ async function openMaterialModal(mat) {
       html += await renderSingleQuestionHTML(q, nomor++);
     }
     quizContainer.innerHTML = html;
+    restoreQuizDraft(mat.id);
+    quizContainer.onchange = () => saveQuizDraft(mat.id);
   }
 
   const modalBox = document.getElementById("materialModal");
@@ -689,11 +784,14 @@ async function initBeranda() {
     return;
   }
 
-  const { data, error } = await supabaseClient.rpc("get_beranda_data", {
-    p_username: username,
-    p_token: token,
-    p_device_id: deviceId,
-  });
+  const [{ data, error }] = await Promise.all([
+    supabaseClient.rpc("get_beranda_data", {
+      p_username: username,
+      p_token: token,
+      p_device_id: deviceId,
+    }),
+    loadBroadcastAndSettings(),
+  ]);
 
   if (error || !data || !data.valid) {
     localStorage.removeItem("eduversa_token");
@@ -745,6 +843,13 @@ async function initBeranda() {
 document.addEventListener("DOMContentLoaded", () => {
   initBeranda();
 
+  const btnCloseBc = document.getElementById("btnCloseBroadcast");
+  if (btnCloseBc) {
+    btnCloseBc.addEventListener("click", () => {
+      document.getElementById("broadcastBanner").style.display = "none";
+    });
+  }
+
   setInterval(() => {
     if (username && token && deviceId) {
       supabaseClient.rpc("ping_student_online", {
@@ -776,7 +881,6 @@ document.addEventListener("DOMContentLoaded", () => {
     tabChartMat.style.color = "#475569";
   });
 
-  // Tombol Perbesar Layar Modul HTML
   const btnHtmlFull = document.getElementById("btnToggleHtmlFull");
   if (btnHtmlFull) {
     btnHtmlFull.addEventListener("click", () => {
@@ -798,7 +902,6 @@ document.addEventListener("DOMContentLoaded", () => {
       window.location.href = "SimulasiLogin.html";
     });
 
-  // Tutup Modal & Hentikan Suara/Video/HTML Secara Paksa
   document.getElementById("btnCloseModal").addEventListener("click", () => {
     stopAllModalMedia();
     document.getElementById("materialModal").style.display = "none";
@@ -873,6 +976,8 @@ document.addEventListener("DOMContentLoaded", () => {
         alert(data.message);
         return;
       }
+
+      clearQuizDraft(currentMaterial.id);
 
       const statusMsg =
         skor === 100
