@@ -829,9 +829,13 @@
 
         async function sendStudentHeartbeat() {
           const u = localStorage.getItem("eduversa_username");
-          const t = localStorage.getItem("eduversa_token");
-          const d = localStorage.getItem("eduversa_device_id");
-          if (!u || !t || !d) return;
+          const t =
+            localStorage.getItem("eduversa_token") ||
+            localStorage.getItem("eduversa_session_token") ||
+            localStorage.getItem("eduversa_student_token");
+          const d = localStorage.getItem("eduversa_device_id") || null;
+
+          if (!u || !t) return;
 
           const { data } = await hbClient.rpc("student_heartbeat", {
             p_username: u,
@@ -842,12 +846,14 @@
           if (data && data.status === "inactive") {
             alert(data.message || "Akun Anda dinonaktifkan oleh Admin.");
             localStorage.removeItem("eduversa_token");
+            localStorage.removeItem("eduversa_session_token");
+            localStorage.removeItem("eduversa_student_token");
             window.location.href = "index.html";
           }
         }
 
         sendStudentHeartbeat();
-        setInterval(sendStudentHeartbeat, 120000);
+        setInterval(sendStudentHeartbeat, 60000);
       })();
     </script>
   </body>
