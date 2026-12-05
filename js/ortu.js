@@ -253,7 +253,6 @@ function buildDiagnosticPanel(data, tryouts, avgSkor, activeDaysCount) {
   const totalBab = data.progress.total || 0;
   const selesaiBab = data.progress.selesai || 0;
 
-  // 1. Kumpulkan topik lemah dari Simulasi TKA beserta akurasinya
   const weakTryoutMap = new Map();
   tryouts.forEach((t) => {
     if (Array.isArray(t.weak_topics)) {
@@ -270,7 +269,6 @@ function buildDiagnosticPanel(data, tryouts, avgSkor, activeDaysCount) {
     }
   });
 
-  // 2. Kumpulkan bab materi yang skornya < 100 (belum tuntas)
   const incompleteMaterials = allMaterials.filter(
     (m) => m.status_belajar === "belum_tuntas",
   );
@@ -278,9 +276,9 @@ function buildDiagnosticPanel(data, tryouts, avgSkor, activeDaysCount) {
     (m) => m.status_belajar === "belum_dikerjakan",
   ).length;
 
-  // 3. Tentukan Status Kesiapan Belajar
+  let readinessLabel = "SANGAT BAIK & SIAP TKA";
   if (tryouts.length === 0 && selesaiBab === 0) {
-    badge.textContent = "BELUM MEMULAI BELAJAR";
+    readinessLabel = "BELUM MEMULAI BELAJAR";
     badge.style.background = "#FEE2E2";
     badge.style.color = "#991B1B";
   } else if (
@@ -288,23 +286,21 @@ function buildDiagnosticPanel(data, tryouts, avgSkor, activeDaysCount) {
     weakTryoutMap.size >= 3 ||
     activeDaysCount <= 1
   ) {
-    badge.textContent = "PERLU PENDAMPINGAN INTENSIF";
+    readinessLabel = "PERLU PENDAMPINGAN INTENSIF";
     badge.style.background = "#FEE2E2";
     badge.style.color = "#991B1B";
   } else if (weakTryoutMap.size > 0 || incompleteMaterials.length > 0) {
-    badge.textContent = "CUKUP BAIK • PERLU PENGUATAN";
+    readinessLabel = "CUKUP BAIK • PERLU PENGUATAN";
     badge.style.background = "#FEF3C7";
     badge.style.color = "#92400E";
   } else {
-    badge.textContent = "SANGAT BAIK & SIAP TKA";
     badge.style.background = "#D1FAE5";
     badge.style.color = "#065F46";
   }
+  badge.textContent = readinessLabel;
 
-  // 4. Susun Rincian Diagnostik & Saran Konkret untuk Orang Tua
   let html = "";
 
-  // Bagian A: Topik Lemah pada Simulasi TKA
   if (weakTryoutMap.size > 0) {
     const items = Array.from(weakTryoutMap.entries())
       .slice(0, 4)
@@ -324,7 +320,6 @@ function buildDiagnosticPanel(data, tryouts, avgSkor, activeDaysCount) {
     `;
   }
 
-  // Bagian B: Evaluasi Bab yang Belum Mencapai Nilai 100
   if (incompleteMaterials.length > 0) {
     const matItems = incompleteMaterials
       .slice(0, 3)
@@ -343,7 +338,6 @@ function buildDiagnosticPanel(data, tryouts, avgSkor, activeDaysCount) {
     `;
   }
 
-  // Bagian C: Saran Langkah Praktis untuk Orang Tua
   const actionTips = [];
   if (activeDaysCount <= 2) {
     actionTips.push(
@@ -383,32 +377,375 @@ function buildDiagnosticPanel(data, tryouts, avgSkor, activeDaysCount) {
   `;
 
   recBox.innerHTML = html;
-  return Array.from(weakTryoutMap.keys());
+  return {
+    weakTopics: Array.from(weakTryoutMap.entries()),
+    incompleteMaterials,
+    unstartedCount,
+    readinessLabel,
+  };
 }
 
-function shareSummaryToWhatsApp(
-  anak,
-  avgSkor,
-  activeDaysCount,
-  selesai,
-  total,
-  weakArray,
+// Helper menggambar persegi panjang sudut membulat pada Canvas
+function drawRoundRect(
+  ctx,
+  x,
+  y,
+  width,
+  height,
+  radius,
+  fillStyle,
+  strokeStyle = null,
 ) {
-  const weakText =
-    weakArray.length > 0
-      ? `\n*Materi yang perlu diperdalam:*\n${weakArray.map((w) => `- ${w}`).join("\n")}`
-      : `\n*Catatan:* Semua materi simulasi dikuasai dengan baik.`;
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.lineTo(x + width - radius, y);
+  ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+  ctx.lineTo(x + width, y + height - radius);
+  ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+  ctx.lineTo(x + radius, y + height);
+  ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+  ctx.lineTo(x, y + radius);
+  ctx.quadraticCurveTo(x, y, x + radius, y);
+  ctx.closePath();
+  if (fillStyle) {
+    ctx.fillStyle = fillStyle;
+    ctx.fill();
+  }
+  if (strokeStyle) {
+    ctx.strokeStyle = strokeStyle;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+}
 
-  const text =
-    `*LAPORAN PROGRES BELAJAR EDUVERSA*\n` +
-    `Nama Siswa: *${anak.nama_siswa}*\n` +
-    `Jenjang: ${anak.jenjang} (Paket ${anak.tier.toUpperCase()})\n` +
-    `Ketuntasan Materi: *${selesai}/${total} Bab Tuntas*\n` +
-    `Rata-rata Skor Simulasi TKA: *${avgSkor}*\n` +
-    `Keaktifan 7 Hari Terakhir: *${activeDaysCount} hari belajar*` +
-    weakText;
+// Generator Gambar Kartu Rapor Eksklusif Resolusi Tinggi (PNG)
+async function generateExclusiveReportBlob(summaryObj) {
+  const {
+    anak,
+    avgSkor,
+    activeDaysCount,
+    selesai,
+    total,
+    subjectStats,
+    diagnostic,
+  } = summaryObj;
 
-  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+  const scale = 2; // Retina HD
+  const W = 540;
+  const subjects = (subjectStats || []).slice(0, 7);
+  const dynamicHeight = 560 + subjects.length * 46;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = W * scale;
+  canvas.height = dynamicHeight * scale;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(scale, scale);
+
+  // Latar Belakang Utama
+  ctx.fillStyle = "#F8FAFC";
+  ctx.fillRect(0, 0, W, dynamicHeight);
+
+  // Header Gelap Eksklusif + Garis Aksen Emas
+  ctx.fillStyle = "#0F172A";
+  ctx.fillRect(0, 0, W, 152);
+  ctx.fillStyle = "#F59E0B";
+  ctx.fillRect(0, 152, W, 5);
+
+  // Lencana Atas
+  drawRoundRect(ctx, 28, 22, 232, 24, 6, "rgba(245, 158, 11, 0.16)", "#F59E0B");
+  ctx.fillStyle = "#FCD34D";
+  ctx.font = "700 10px sans-serif";
+  ctx.fillText("EDUVERSA EXECUTIVE STUDENT REPORT", 38, 38);
+
+  const dateStr = new Date().toLocaleDateString("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+  ctx.fillStyle = "#94A3B8";
+  ctx.font = "600 11px sans-serif";
+  ctx.textAlign = "right";
+  ctx.fillText(dateStr, W - 28, 38);
+  ctx.textAlign = "left";
+
+  // Nama & Identitas Anak
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "800 22px sans-serif";
+  ctx.fillText(anak.nama_siswa, 28, 76);
+
+  ctx.fillStyle = "#CBD5E1";
+  ctx.font = "500 12px sans-serif";
+  ctx.fillText(
+    `${anak.nama_sekolah} • Jenjang ${anak.jenjang} • Paket ${anak.tier.toUpperCase()}`,
+    28,
+    98,
+  );
+
+  // Badge Status Kesiapan di dalam Header
+  drawRoundRect(ctx, 28, 112, 270, 24, 6, "#1E293B", "#334155");
+  ctx.fillStyle = "#38BDF8";
+  ctx.font = "700 10.5px sans-serif";
+  ctx.fillText(`STATUS: ${diagnostic.readinessLabel}`, 38, 128);
+
+  // 3 Kartu KPI Utama
+  const kpiY = 174;
+  const kpiW = (W - 56 - 20) / 3;
+  const kpis = [
+    { val: String(avgSkor), lbl: "Rata-rata TKA", accent: "#0F172A" },
+    { val: `${selesai}/${total}`, lbl: "Bab Tuntas (100)", accent: "#059669" },
+    {
+      val: `${activeDaysCount} Hari`,
+      lbl: "Aktif 7 Hari Ini",
+      accent: "#D97706",
+    },
+  ];
+
+  kpis.forEach((k, idx) => {
+    const x = 28 + idx * (kpiW + 10);
+    drawRoundRect(ctx, x, kpiY, kpiW, 68, 10, "#FFFFFF", "#E2E8F0");
+    ctx.fillStyle = k.accent;
+    ctx.font = "800 20px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(k.val, x + kpiW / 2, kpiY + 34);
+
+    ctx.fillStyle = "#64748B";
+    ctx.font = "600 10.5px sans-serif";
+    ctx.fillText(k.lbl, x + kpiW / 2, kpiY + 53);
+  });
+  ctx.textAlign = "left";
+
+  // Bagian Ketuntasan Per Mata Pelajaran
+  let curY = 264;
+  ctx.fillStyle = "#0F172A";
+  ctx.font = "800 13px sans-serif";
+  ctx.fillText("CAPAIAN KETUNTASAN PER MATA PELAJARAN", 28, curY);
+  curY += 14;
+
+  subjects.forEach((s) => {
+    const pct =
+      s.total_bab > 0 ? Math.round((s.tuntas_bab / s.total_bab) * 100) : 0;
+    const belum = Math.max(0, (s.total_bab || 0) - (s.tuntas_bab || 0));
+
+    drawRoundRect(ctx, 28, curY, W - 56, 38, 8, "#FFFFFF", "#E2E8F0");
+
+    ctx.fillStyle = "#0F172A";
+    ctx.font = "700 11.5px sans-serif";
+    ctx.fillText(s.nama_mapel, 40, curY + 16);
+
+    ctx.fillStyle = pct === 100 ? "#059669" : "#B45309";
+    ctx.font = "700 10.5px sans-serif";
+    ctx.textAlign = "right";
+    const statusText =
+      pct === 100
+        ? `Tuntas 100% (${s.tuntas_bab}/${s.total_bab})`
+        : `${pct}% • Sisa ${belum} Bab Belum Tuntas`;
+    ctx.fillText(statusText, W - 40, curY + 16);
+    ctx.textAlign = "left";
+
+    // Progress Bar Background
+    drawRoundRect(ctx, 40, curY + 23, W - 80, 7, 4, "#E2E8F0");
+    if (pct > 0) {
+      const fillW = Math.max(10, ((W - 80) * pct) / 100);
+      drawRoundRect(
+        ctx,
+        40,
+        curY + 23,
+        fillW,
+        7,
+        4,
+        pct === 100 ? "#059669" : "#0F172A",
+      );
+    }
+    curY += 45;
+  });
+
+  // Kotak Fokus Perbaikan & Materi yang Belum Dikuasai
+  curY += 8;
+  drawRoundRect(ctx, 28, curY, W - 56, 178, 10, "#FFFBEB", "#FCD34D");
+
+  ctx.fillStyle = "#92400E";
+  ctx.font = "800 12px sans-serif";
+  ctx.fillText("PRIORITAS PENDAMPINGAN & MATERI BELUM TUNTAS", 42, curY + 22);
+
+  let lineY = curY + 44;
+  ctx.font = "600 11px sans-serif";
+  ctx.fillStyle = "#334155";
+
+  const focusLines = [];
+  if (diagnostic.weakTopics.length > 0) {
+    const topWeak = diagnostic.weakTopics
+      .slice(0, 2)
+      .map(([t, acc]) => (acc !== null ? `${t} (${acc}%)` : t))
+      .join(", ");
+    focusLines.push(`• Topik Simulasi Lemah: ${topWeak}`);
+  }
+  if (diagnostic.incompleteMaterials.length > 0) {
+    const topMat = diagnostic.incompleteMaterials
+      .slice(0, 2)
+      .map((m) => `${m.nama_mapel} (${m.bab}: nilai ${m.skor_evaluasi})`)
+      .join(", ");
+    focusLines.push(`• Bab Belum Nilai 100: ${topMat}`);
+  }
+  if (diagnostic.unstartedCount > 0) {
+    focusLines.push(
+      `• Materi Belum Dibuka: Masih ada ${diagnostic.unstartedCount} bab belum dikerjakan.`,
+    );
+  }
+  if (focusLines.length === 0) {
+    focusLines.push(
+      "• Seluruh bab & topik simulasi telah dikuasai dengan sangat baik.",
+    );
+  }
+  focusLines.push(
+    "• Target Minggu Ini: Selesaikan evaluasi bab hingga nilai 100 sebelum simulasi.",
+  );
+
+  focusLines.slice(0, 5).forEach((line) => {
+    const trimmed = line.length > 74 ? line.substring(0, 71) + "..." : line;
+    ctx.fillText(trimmed, 42, lineY);
+    lineY += 23;
+  });
+
+  // Footer Eksklusif
+  ctx.fillStyle = "#64748B";
+  ctx.font = "600 10px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(
+    "Laporan Resmi Portal Orang Tua Eduversa • Sistem Persiapan CAT TKA",
+    W / 2,
+    dynamicHeight - 16,
+  );
+
+  return new Promise((resolve) => {
+    canvas.toBlob((blob) => resolve(blob), "image/png");
+  });
+}
+
+function buildWhatsAppExecutiveText(summaryObj) {
+  const {
+    anak,
+    avgSkor,
+    activeDaysCount,
+    selesai,
+    total,
+    subjectStats,
+    diagnostic,
+  } = summaryObj;
+
+  const belumMapel = (subjectStats || [])
+    .filter((s) => s.tuntas_bab < s.total_bab)
+    .map(
+      (s) => `  - ${s.nama_mapel}: ${s.tuntas_bab}/${s.total_bab} bab tuntas`,
+    )
+    .join("\n");
+
+  const babBelumTuntas = diagnostic.incompleteMaterials
+    .slice(0, 4)
+    .map(
+      (m) =>
+        `  - ${m.nama_mapel} (${m.bab}: ${m.judul}) -> Nilai ${m.skor_evaluasi}`,
+    )
+    .join("\n");
+
+  const topikLemah = diagnostic.weakTopics
+    .slice(0, 4)
+    .map(([t, acc]) =>
+      acc !== null ? `  - ${t} (akurasi ${acc}%)` : `  - ${t}`,
+    )
+    .join("\n");
+
+  return (
+    `*EDUVERSA EXECUTIVE STUDENT REPORT*\n` +
+    `━━━━━━━━━━━━━━━━━━━━━━\n` +
+    `Nama Siswa : *${anak.nama_siswa}*\n` +
+    `Sekolah/Jenjang : ${anak.nama_sekolah} (${anak.jenjang})\n` +
+    `Status Kesiapan : *${diagnostic.readinessLabel}*\n\n` +
+    `*RINGKASAN CAPAIAN BELAJAR*\n` +
+    `• Ketuntasan Materi : *${selesai}/${total} Bab Tuntas*\n` +
+    `• Rata-rata Skor TKA : *${avgSkor}*\n` +
+    `• Konsistensi Belajar : *${activeDaysCount} hari aktif* (7 hari terakhir)\n\n` +
+    (belumMapel
+      ? `*MATA PELAJARAN YANG BELUM TUNTAS:*\n${belumMapel}\n\n`
+      : `*MATA PELAJARAN:* Semua mapel sudah tuntas 100%!\n\n`) +
+    (babBelumTuntas
+      ? `*MATERI BAB BELUM NILAI 100:*\n${babBelumTuntas}\n\n`
+      : "") +
+    (topikLemah
+      ? `*TOPIK SIMULASI PERLU PENDALAMAN:*\n${topikLemah}\n\n`
+      : "") +
+    (diagnostic.unstartedCount > 0
+      ? `*CATATAN:* Masih ada *${diagnostic.unstartedCount} bab* yang belum dikerjakan.\n`
+      : "") +
+    `━━━━━━━━━━━━━━━━━━━━━━\n` +
+    `_Dikirim resmi melalui Portal Monitoring Orang Tua Eduversa_`
+  );
+}
+
+async function handleShareReportWithImage(summaryObj, downloadOnly = false) {
+  const btnShare = document.getElementById("btnShareReportWa");
+  const btnSave = document.getElementById("btnDownloadReportCard");
+  const targetBtn = downloadOnly ? btnSave : btnShare;
+  const originalText = targetBtn.textContent;
+
+  targetBtn.disabled = true;
+  targetBtn.textContent = "Menyiapkan Rapor...";
+
+  try {
+    const blob = await generateExclusiveReportBlob(summaryObj);
+    const safeName = (summaryObj.anak.nama_siswa || "Siswa").replace(
+      /[^a-zA-Z0-9]/g,
+      "_",
+    );
+    const fileName = `Rapor_Eduversa_${safeName}.png`;
+    const file = new File([blob], fileName, { type: "image/png" });
+    const messageText = buildWhatsAppExecutiveText(summaryObj);
+
+    if (downloadOnly) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      a.click();
+      URL.revokeObjectURL(url);
+      return;
+    }
+
+    // Jika dibuka di HP yang mendukung berbagi file gambar langsung ke WhatsApp
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({
+        files: [file],
+        title: `Rapor Belajar ${summaryObj.anak.nama_siswa}`,
+        text: messageText,
+      });
+    } else {
+      // Fallback Desktop/PC: Unduh gambar rapor + salin teks + buka WhatsApp Web
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      a.click();
+      URL.revokeObjectURL(url);
+
+      if (navigator.clipboard) {
+        await navigator.clipboard.writeText(messageText).catch(() => {});
+      }
+
+      alert(
+        "Kartu Rapor Gambar (PNG) telah otomatis diunduh ke perangkat Anda!\n\nSilakan lampirkan gambar tersebut di WhatsApp yang akan terbuka (teks laporan juga sudah disalin otomatis).",
+      );
+      window.open(
+        `https://wa.me/?text=${encodeURIComponent(messageText)}`,
+        "_blank",
+      );
+    }
+  } catch (err) {
+    if (err?.name !== "AbortError") {
+      alert("Gagal membuat kartu rapor. Silakan coba lagi.");
+    }
+  } finally {
+    targetBtn.disabled = false;
+    targetBtn.textContent = originalText;
+  }
 }
 
 async function loadParentDashboard() {
@@ -446,7 +783,6 @@ async function loadParentDashboard() {
     : "Belum pernah login";
   document.getElementById("pLastLogin").textContent = lastLogin;
 
-  // Status Masa Aktif Paket
   const expEl = document.getElementById("pExpiredAt");
   const renewBtn = document.getElementById("btnRenewWa");
   if (anak.tier === "free" || !anak.expired_at) {
@@ -469,7 +805,6 @@ async function loadParentDashboard() {
     }
   }
 
-  // Hitung 3 KPI Cepat
   const total = data.progress.total || 0;
   const selesai = data.progress.selesai || 0;
   document.getElementById("pProgressRatio").textContent =
@@ -495,20 +830,32 @@ async function loadParentDashboard() {
   document.getElementById("kpiActiveDays").textContent =
     `${uniqueDays.size} Hari`;
 
-  // Render Grafik & Tab Evaluasi Bab
   renderSubjectMasteryChart(data.subject_stats || []);
   renderTryoutTrendChart(tryouts);
   renderMapelTabs(data.subject_stats || [], data.all_materials || []);
 
-  // Render Panel Diagnostik & Saran Pendampingan
-  const weakList = buildDiagnosticPanel(
+  const diagnostic = buildDiagnosticPanel(
     data,
     tryouts,
     avgSkor,
     uniqueDays.size,
   );
 
-  // Render Riwayat Simulasi TKA
+  const summaryObj = {
+    anak,
+    avgSkor,
+    activeDaysCount: uniqueDays.size,
+    selesai,
+    total,
+    subjectStats: data.subject_stats || [],
+    diagnostic,
+  };
+
+  document.getElementById("btnShareReportWa").onclick = () =>
+    handleShareReportWithImage(summaryObj, false);
+  document.getElementById("btnDownloadReportCard").onclick = () =>
+    handleShareReportWithImage(summaryObj, true);
+
   const tryList = document.getElementById("pTryoutList");
   if (tryouts.length === 0) {
     tryList.innerHTML =
@@ -529,17 +876,6 @@ async function loadParentDashboard() {
       .join("");
   }
 
-  document.getElementById("btnShareReportWa").onclick = () =>
-    shareSummaryToWhatsApp(
-      anak,
-      avgSkor,
-      uniqueDays.size,
-      selesai,
-      total,
-      weakList,
-    );
-
-  // Render Log Aktivitas
   const logList = document.getElementById("pActivityLogs");
   if (!data.logs || data.logs.length === 0) {
     logList.innerHTML =
@@ -562,7 +898,6 @@ async function loadParentDashboard() {
 document.addEventListener("DOMContentLoaded", () => {
   loadParentDashboard();
 
-  // Tombol < dan > langsung memindahkan tab aktif ke tab sebelum/sesudahnya
   document.getElementById("btnPrevMapelTab").addEventListener("click", () => {
     const idx = mapelTabsList.findIndex(
       (t) => String(t.id) === String(activeMapelTab),

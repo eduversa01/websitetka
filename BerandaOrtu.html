@@ -39,7 +39,6 @@
         cursor: default;
         box-shadow: none;
       }
-      /* Horizontal bar tetap tampil rapi dan bisa digeser */
       .mapel-tabs-scroll {
         flex: 1;
         min-width: 0;
@@ -112,6 +111,14 @@
         border-radius: 8px;
         padding: 9px 10px;
         margin-top: 8px;
+      }
+      .report-action-bar {
+        display: grid;
+        grid-template-columns: 1.35fr 1fr;
+        gap: 8px;
+        margin-top: 12px;
+        padding-top: 10px;
+        border-top: 1px dashed #fcd34d;
       }
     </style>
   </head>
@@ -354,7 +361,7 @@
           style="
             display: flex;
             justify-content: space-between;
-            align-items: center;
+            align-items: flex-start;
             gap: 8px;
             margin-bottom: 6px;
           "
@@ -378,23 +385,6 @@
               >Menganalisis...</span
             >
           </div>
-          <button
-            type="button"
-            id="btnShareReportWa"
-            style="
-              flex-shrink: 0;
-              background: #059669;
-              color: #ffffff;
-              border: none;
-              border-radius: 6px;
-              padding: 6px 10px;
-              font-size: 0.7rem;
-              font-weight: 700;
-              cursor: pointer;
-            "
-          >
-            Kirim Ringkasan WA
-          </button>
         </div>
 
         <div
@@ -402,6 +392,77 @@
           style="font-size: 0.78rem; color: #334155; line-height: 1.5"
         >
           Memuat analisis kelemahan materi...
+        </div>
+
+        <!-- TOMBOL KIRIM RAPOR VISUAL + TEKS KE WHATSAPP -->
+        <div class="report-action-bar">
+          <button
+            type="button"
+            id="btnShareReportWa"
+            style="
+              display: inline-flex;
+              align-items: center;
+              justify-content: center;
+              gap: 6px;
+              background: #059669;
+              color: #ffffff;
+              border: none;
+              border-radius: 8px;
+              padding: 9px 10px;
+              font-size: 0.73rem;
+              font-weight: 700;
+              cursor: pointer;
+            "
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <circle cx="18" cy="5" r="3" />
+              <circle cx="6" cy="12" r="3" />
+              <circle cx="18" cy="19" r="3" />
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+            </svg>
+            Kirim Kartu Rapor ke WA
+          </button>
+
+          <button
+            type="button"
+            id="btnDownloadReportCard"
+            style="
+              display: inline-flex;
+              align-items: center;
+              justify-content: center;
+              gap: 5px;
+              background: #0f172a;
+              color: #ffffff;
+              border: none;
+              border-radius: 8px;
+              padding: 9px 10px;
+              font-size: 0.73rem;
+              font-weight: 700;
+              cursor: pointer;
+            "
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            Simpan Gambar Rapor
+          </button>
         </div>
       </div>
 
