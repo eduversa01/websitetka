@@ -8,12 +8,44 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
+      .mapel-nav-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+      .mapel-nav-btn {
+        flex-shrink: 0;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #0f172a;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+        transition: all 0.15s ease;
+      }
+      .mapel-nav-btn:hover:not(:disabled) {
+        background: #f1f5f9;
+        border-color: #94a3b8;
+      }
+      .mapel-nav-btn:disabled {
+        opacity: 0.35;
+        cursor: default;
+        box-shadow: none;
+      }
       .mapel-tabs-scroll {
+        flex: 1;
+        min-width: 0;
         display: flex;
         gap: 6px;
         overflow-x: auto;
-        padding-bottom: 6px;
-        margin-bottom: 10px;
+        scroll-behavior: smooth;
+        padding: 2px 0;
         scrollbar-width: none;
       }
       .mapel-tabs-scroll::-webkit-scrollbar {
@@ -333,7 +365,7 @@
         </div>
       </div>
 
-      <!-- NILAI EVALUASI PEMAHAMAN BAB (DIPISAH PER TAB MAPEL) -->
+      <!-- NILAI EVALUASI PEMAHAMAN BAB (DIPISAH PER TAB MAPEL + NAVIGASI HORIZONTAL) -->
       <div
         style="
           display: flex;
@@ -361,8 +393,52 @@
         </label>
       </div>
 
-      <!-- TAB HORIZONTAL MATA PELAJARAN -->
-      <div id="mapelTabsContainer" class="mapel-tabs-scroll"></div>
+      <!-- NAVIGASI HORIZONTAL + TAB MATA PELAJARAN -->
+      <div class="mapel-nav-wrapper">
+        <button
+          type="button"
+          id="btnScrollMapelLeft"
+          class="mapel-nav-btn"
+          aria-label="Geser Kiri"
+          title="Geser Kiri"
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+
+        <div id="mapelTabsContainer" class="mapel-tabs-scroll"></div>
+
+        <button
+          type="button"
+          id="btnScrollMapelRight"
+          class="mapel-nav-btn"
+          aria-label="Geser Kanan"
+          title="Geser Kanan"
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <polyline points="9 18 15 12 9 6" />
+          </svg>
+        </button>
+      </div>
 
       <!-- DAFTAR BAB SESUAI TAB AKTIF -->
       <div
