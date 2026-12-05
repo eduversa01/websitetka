@@ -1030,9 +1030,35 @@
             Simpan Soal Evaluasi
           </button>
         </form>
+
+        <!-- FILTER & RINGKASAN SOAL PER MATERI -->
+        <div
+          style="
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 6px;
+            margin-bottom: 10px;
+          "
+        >
+          <select
+            id="filterQuizMaterial"
+            class="form-input"
+            style="font-size: 0.76rem; padding: 6px 8px"
+          >
+            <option value="ALL">Semua Materi (Dikelompokkan per Bab)</option>
+          </select>
+          <input
+            type="text"
+            id="searchQuizInput"
+            class="form-input"
+            placeholder="Cari teks pertanyaan..."
+            style="font-size: 0.76rem; padding: 6px 10px"
+          />
+        </div>
+
         <div
           id="listQuizzesAdmin"
-          style="display: flex; flex-direction: column; gap: 8px"
+          style="display: flex; flex-direction: column; gap: 10px"
         ></div>
       </div>
 

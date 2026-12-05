@@ -440,6 +440,7 @@ window.deleteSubject = async (id) => {
 function renderAdminMaterials() {
   const list = document.getElementById("listMaterialsAdmin");
   const quizMatSelect = document.getElementById("quizMaterialId");
+  const prevSelectedQuizMat = quizMatSelect.value;
   quizMatSelect.innerHTML = "";
 
   if (adminData.materials.length === 0) {
@@ -453,6 +454,13 @@ function renderAdminMaterials() {
   adminData.materials.forEach((m) => {
     quizMatSelect.innerHTML += `<option value="${m.id}">[${m.jenjang}] ${m.bab} - ${m.judul}</option>`;
   });
+
+  if (
+    prevSelectedQuizMat &&
+    adminData.materials.some((m) => m.id === prevSelectedQuizMat)
+  ) {
+    quizMatSelect.value = prevSelectedQuizMat;
+  }
 
   list.innerHTML = adminData.materials
     .map((m) => {
@@ -519,7 +527,7 @@ window.deleteMaterial = async (id) => {
   loadAdminData();
 };
 
-// 4. MANAJEMEN SOAL EVALUASI BAB (DENGAN FITUR EDIT SOAL)
+// 4. MANAJEMEN SOAL EVALUASI BAB (DIKELOMPOKKAN PER MATERI TARGET + HITUNGAN JUMLAH SOAL)
 function renderAdminQuizzes() {
   const groupSelect = document.getElementById("quizExistingGroup");
   groupSelect.innerHTML =
@@ -528,35 +536,135 @@ function renderAdminQuizzes() {
     groupSelect.innerHTML += `<option value="${g.id}">Grup: ${g.judul_stimulus}</option>`;
   });
 
+  const filterMatSelect = document.getElementById("filterQuizMaterial");
+  const prevFilterVal = filterMatSelect ? filterMatSelect.value : "ALL";
+  if (filterMatSelect) {
+    filterMatSelect.innerHTML =
+      '<option value="ALL">Semua Materi (Dikelompokkan per Bab)</option>' +
+      (adminData.materials || [])
+        .map((m) => {
+          const count = (adminData.quizzes || []).filter(
+            (q) => q.material_id === m.id,
+          ).length;
+          return `<option value="${m.id}">[${m.jenjang}] ${m.bab} - ${m.judul} (${count} Soal)</option>`;
+        })
+        .join("");
+    if (
+      prevFilterVal === "ALL" ||
+      (adminData.materials || []).some((m) => m.id === prevFilterVal)
+    ) {
+      filterMatSelect.value = prevFilterVal;
+    }
+  }
+
   const list = document.getElementById("listQuizzesAdmin");
-  if (!adminData.quizzes || adminData.quizzes.length === 0) {
+  const materials = adminData.materials || [];
+  const quizzes = adminData.quizzes || [];
+
+  if (materials.length === 0 && quizzes.length === 0) {
     list.innerHTML =
-      '<p style="text-align:center;color:#64748B;font-size:0.84rem;">Belum ada soal evaluasi bab.</p>';
+      '<p style="text-align:center;color:#64748B;font-size:0.84rem;">Belum ada materi maupun soal evaluasi bab.</p>';
     return;
   }
 
-  list.innerHTML = adminData.quizzes
-    .map((q) => {
-      const mat = adminData.materials.find((m) => m.id === q.material_id);
-      const hasImg =
-        q.options_data &&
-        (q.options_data.question_image || q.options_data.images);
+  const selectedMatFilter = filterMatSelect ? filterMatSelect.value : "ALL";
+  const keyword = (
+    document.getElementById("searchQuizInput")?.value || ""
+  ).toLowerCase();
+
+  const targetMaterials =
+    selectedMatFilter === "ALL"
+      ? materials
+      : materials.filter((m) => m.id === selectedMatFilter);
+
+  const htmlSections = targetMaterials
+    .map((mat) => {
+      const sub = (adminData.subjects || []).find(
+        (s) => s.id === mat.subject_id,
+      );
+      const matQuizzes = quizzes.filter((q) => {
+        if (q.material_id !== mat.id) return false;
+        if (!keyword) return true;
+        return (q.pertanyaan || "").toLowerCase().includes(keyword);
+      });
+
+      if (keyword && matQuizzes.length === 0) return "";
+
+      const countBadgeStyle =
+        matQuizzes.length > 0
+          ? "background:#DCFCE7;color:#166534;border:1px solid #A7F3D0;"
+          : "background:#FEF3C7;color:#92400E;border:1px solid #FDE68A;";
+
+      const quizCardsHtml =
+        matQuizzes.length > 0
+          ? matQuizzes
+              .map((q, idx) => {
+                const hasImg =
+                  q.options_data &&
+                  (q.options_data.question_image || q.options_data.images);
+                return `
+                  <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:7px;padding:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                    <div style="flex:1;min-width:0;">
+                      <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                        <span style="font-size:0.7rem;font-weight:800;color:#0F172A;background:#F1F5F9;padding:1px 6px;border-radius:4px;">#${idx + 1}</span>
+                        <span class="badge badge-basic" style="font-size:0.65rem;">${q.tipe_soal} ${q.group_id ? "• GRUP" : ""} ${hasImg ? "• BERGAMBAR" : ""}</span>
+                      </div>
+                      <div style="font-weight:600;font-size:0.82rem;color:#0F172A;margin-top:4px;line-height:1.4;">${q.pertanyaan}</div>
+                    </div>
+                    <div style="display:flex;gap:5px;flex-shrink:0;">
+                      <button type="button" onclick="editQuiz('${q.id}')" style="padding:4px 8px;border-radius:5px;border:1px solid #CBD5E1;background:white;color:#0F172A;font-size:0.71rem;font-weight:600;cursor:pointer;">Edit</button>
+                      <button type="button" onclick="deleteQuiz('${q.id}')" style="padding:4px 8px;border-radius:5px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.71rem;font-weight:600;cursor:pointer;">Hapus</button>
+                    </div>
+                  </div>
+                `;
+              })
+              .join("")
+          : `<div style="font-size:0.75rem;color:#64748B;text-align:center;padding:8px;background:#FFFFFF;border-radius:6px;border:1px dashed #CBD5E1;">Belum ada soal evaluasi untuk materi ini.</div>`;
+
       return `
-        <div class="tryout-item" style="border:1px solid #E2E8F0;border-radius:8px;padding:12px;">
-          <div style="flex:1;padding-right:8px;">
-            <span class="badge badge-basic">${q.tipe_soal} ${q.group_id ? "• GRUP" : ""} ${hasImg ? "• BERGAMBAR" : ""}</span>
-            <div style="font-weight:700;font-size:0.84rem;color:#0F172A;margin-top:4px;">${q.pertanyaan}</div>
-            <div style="font-size:0.72rem;color:#64748B;margin-top:2px;">Materi: ${mat ? `${mat.bab} - ${mat.judul}` : "-"}</div>
+        <details open style="background:#F8FAFC;border:1px solid #CBD5E1;border-radius:10px;padding:10px 12px;">
+          <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span style="font-size:0.66rem;font-weight:700;background:#0F172A;color:#FFFFFF;padding:2px 6px;border-radius:4px;">${mat.jenjang}</span>
+                ${sub ? `<span style="font-size:0.66rem;font-weight:700;background:#E2E8F0;color:#334155;padding:2px 6px;border-radius:4px;">${sub.kode_mapel}</span>` : ""}
+                <strong style="font-size:0.85rem;color:#0F172A;">${mat.bab} — ${mat.judul}</strong>
+              </div>
+            </div>
+            <span style="${countBadgeStyle}font-size:0.68rem;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;">
+              ${matQuizzes.length} Soal
+            </span>
+          </summary>
+
+          <div style="margin-top:10px;padding-top:8px;border-top:1px solid #E2E8F0;display:flex;flex-direction:column;gap:6px;">
+            <div style="display:flex;justify-content:flex-end;margin-bottom:2px;">
+              <button
+                type="button"
+                onclick="selectMaterialForNewQuiz('${mat.id}')"
+                style="background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE;border-radius:5px;padding:4px 9px;font-size:0.71rem;font-weight:700;cursor:pointer;"
+              >
+                + Tambah Soal ke Bab Ini
+              </button>
+            </div>
+            ${quizCardsHtml}
           </div>
-          <div style="display:flex;gap:6px;flex-shrink:0;">
-            <button type="button" onclick="editQuiz('${q.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #CBD5E1;background:white;color:#0F172A;font-size:0.73rem;font-weight:600;cursor:pointer;">Edit</button>
-            <button type="button" onclick="deleteQuiz('${q.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.73rem;font-weight:600;cursor:pointer;">Hapus</button>
-          </div>
-        </div>
+        </details>
       `;
     })
-    .join("");
+    .filter(Boolean);
+
+  list.innerHTML =
+    htmlSections.length > 0
+      ? htmlSections.join("")
+      : '<p style="text-align:center;color:#64748B;font-size:0.84rem;padding:12px;">Tidak ada soal evaluasi yang cocok dengan pencarian.</p>';
 }
+
+window.selectMaterialForNewQuiz = (materialId) => {
+  resetQuizFormUI();
+  document.getElementById("quizMaterialId").value = materialId;
+  document.getElementById("formQuiz").scrollIntoView({ behavior: "smooth" });
+  document.getElementById("quizQuestion").focus();
+};
 
 window.editQuiz = (id) => {
   const q = adminData.quizzes.find((x) => x.id === id);
@@ -647,7 +755,11 @@ window.deleteQuiz = async (id) => {
 };
 
 function resetQuizFormUI() {
+  const currentMat = document.getElementById("quizMaterialId").value;
   document.getElementById("formQuiz").reset();
+  if (currentMat) {
+    document.getElementById("quizMaterialId").value = currentMat;
+  }
   document.getElementById("quizId").value = "";
   document.getElementById("quizExistingQuestionImg").value = "";
   document.getElementById("quizExistingOptImgs").value = "";
@@ -909,6 +1021,13 @@ document.addEventListener("DOMContentLoaded", () => {
   document
     .getElementById("btnRefreshStudents")
     .addEventListener("click", loadAdminData);
+
+  document
+    .getElementById("filterQuizMaterial")
+    .addEventListener("change", renderAdminQuizzes);
+  document
+    .getElementById("searchQuizInput")
+    .addEventListener("input", renderAdminQuizzes);
 
   const allTabs = [
     "tabSiswa",
