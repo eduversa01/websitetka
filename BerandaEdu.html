@@ -813,5 +813,42 @@
 
     <script src="js/config.js"></script>
     <script src="js/beranda.js"></script>
+
+    <!-- PELACAK STATUS ONLINE REAL-TIME & BLOKIR AKUN NONAKTIF -->
+    <script>
+      (function () {
+        if (
+          typeof supabase === "undefined" ||
+          typeof SUPABASE_CONFIG === "undefined"
+        )
+          return;
+        const hbClient = supabase.createClient(
+          SUPABASE_CONFIG.URL,
+          SUPABASE_CONFIG.ANON_KEY,
+        );
+
+        async function sendStudentHeartbeat() {
+          const u = localStorage.getItem("eduversa_username");
+          const t = localStorage.getItem("eduversa_token");
+          const d = localStorage.getItem("eduversa_device_id");
+          if (!u || !t || !d) return;
+
+          const { data } = await hbClient.rpc("student_heartbeat", {
+            p_username: u,
+            p_token: t,
+            p_device_id: d,
+          });
+
+          if (data && data.status === "inactive") {
+            alert(data.message || "Akun Anda dinonaktifkan oleh Admin.");
+            localStorage.removeItem("eduversa_token");
+            window.location.href = "index.html";
+          }
+        }
+
+        sendStudentHeartbeat();
+        setInterval(sendStudentHeartbeat, 120000);
+      })();
+    </script>
   </body>
 </html>

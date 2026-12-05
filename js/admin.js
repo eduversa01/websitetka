@@ -57,16 +57,105 @@ async function loadAdminData() {
   renderAdminTryouts();
 }
 
-// 1. MANAJEMEN SISWA
+// Helper Menghitung Status Online / Terakhir Aktif Siswa
+function getStudentPresenceInfo(u) {
+  const rawTimestamp = u.last_seen_at || u.last_login_at;
+  if (!rawTimestamp) {
+    return {
+      isOnline: false,
+      label: "Belum pernah login",
+      dotColor: "#94A3B8",
+      textColor: "#64748B",
+    };
+  }
+
+  const lastDate = new Date(rawTimestamp);
+  const diffMins = Math.floor((Date.now() - lastDate.getTime()) / 60000);
+
+  if (diffMins < 5) {
+    return {
+      isOnline: true,
+      label: "Sedang Online",
+      dotColor: "#10B981",
+      textColor: "#059669",
+    };
+  }
+
+  let relative = "";
+  if (diffMins < 60) {
+    relative = `${diffMins} menit lalu`;
+  } else if (diffMins < 1440) {
+    relative = `${Math.floor(diffMins / 60)} jam lalu`;
+  } else {
+    relative = `${Math.floor(diffMins / 1440)} hari lalu`;
+  }
+
+  const formattedDate = lastDate.toLocaleString("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  return {
+    isOnline: false,
+    label: `Terakhir aktif ${relative} (${formattedDate})`,
+    dotColor: "#94A3B8",
+    textColor: "#475569",
+  };
+}
+
+// 1. MANAJEMEN SISWA (DENGAN STATUS AKTIF/NONAKTIF & KEHADIRAN ONLINE)
 function renderAdminStudents() {
   const list = document.getElementById("listStudentsAdmin");
-  if (!adminData.users || adminData.users.length === 0) {
+  const users = adminData.users || [];
+
+  const keyword = (
+    document.getElementById("searchStudentInput")?.value || ""
+  ).toLowerCase();
+  const statusFilter =
+    document.getElementById("filterStudentStatus")?.value || "ALL";
+
+  let onlineCount = 0;
+  let activeCount = 0;
+  let inactiveCount = 0;
+
+  const enriched = users.map((u) => {
+    const isActive = u.is_active !== false;
+    const presence = getStudentPresenceInfo(u);
+
+    if (presence.isOnline && isActive) onlineCount++;
+    if (isActive) activeCount++;
+    else inactiveCount++;
+
+    return { ...u, isActive, presence };
+  });
+
+  document.getElementById("statTotalSiswa").textContent = users.length;
+  document.getElementById("statOnlineSiswa").textContent = onlineCount;
+  document.getElementById("statAktifSiswa").textContent = activeCount;
+  document.getElementById("statNonaktifSiswa").textContent = inactiveCount;
+
+  const filtered = enriched.filter((u) => {
+    const matchText =
+      (u.username || "").toLowerCase().includes(keyword) ||
+      (u.nama_siswa || "").toLowerCase().includes(keyword);
+
+    if (!matchText) return false;
+    if (statusFilter === "ONLINE") return u.presence.isOnline && u.isActive;
+    if (statusFilter === "ACTIVE") return u.isActive;
+    if (statusFilter === "INACTIVE") return !u.isActive;
+    return true;
+  });
+
+  if (filtered.length === 0) {
     list.innerHTML =
-      '<p style="text-align:center;color:#64748B;font-size:0.84rem;">Belum ada siswa terdaftar.</p>';
+      '<p style="text-align:center;color:#64748B;font-size:0.84rem;padding:12px;">Tidak ada data siswa yang sesuai.</p>';
     return;
   }
 
-  list.innerHTML = adminData.users
+  list.innerHTML = filtered
     .map((u) => {
       const expDate = u.expired_at
         ? new Date(u.expired_at).toLocaleDateString("id-ID", {
@@ -75,17 +164,40 @@ function renderAdminStudents() {
             year: "numeric",
           })
         : "-";
+
+      const cardBg = u.isActive ? "#FFFFFF" : "#FEF2F2";
+      const borderColor = u.isActive ? "#E2E8F0" : "#FECACA";
+      const activeBadge = u.isActive
+        ? `<span style="background:#DCFCE7;color:#166534;font-size:0.65rem;font-weight:700;padding:2px 6px;border-radius:4px;">AKTIF</span>`
+        : `<span style="background:#FEE2E2;color:#991B1B;font-size:0.65rem;font-weight:700;padding:2px 6px;border-radius:4px;">NONAKTIF</span>`;
+
+      const toggleStyle = u.isActive
+        ? "border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;"
+        : "border:1px solid #A7F3D0;background:#ECFDF5;color:#059669;";
+      const toggleLabel = u.isActive ? "Nonaktifkan Akun" : "Aktifkan Akun";
+
       return `
-        <div class="tryout-item" style="flex-direction:column;align-items:stretch;gap:8px;border:1px solid #E2E8F0;border-radius:8px;padding:12px;">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <div class="tryout-item" style="flex-direction:column;align-items:stretch;gap:8px;border:1px solid ${borderColor};background:${cardBg};border-radius:8px;padding:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
             <div>
-              <strong style="font-size:0.9rem;color:#0F172A;">${u.nama_siswa || u.username}</strong>
-              <span class="badge badge-${u.tier}" style="margin-left:4px;">${u.jenjang} • ${u.tier.toUpperCase()}</span>
+              <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                <strong style="font-size:0.9rem;color:#0F172A;">${u.nama_siswa || u.username}</strong>
+                ${activeBadge}
+                <span class="badge badge-${u.tier}">${u.jenjang} • ${u.tier.toUpperCase()}</span>
+              </div>
               <div style="font-size:0.74rem;color:#475569;margin-top:3px;">User: <strong>${u.username}</strong> | PIN Ortu: <strong>${u.parent_pin || "-"}</strong></div>
-              <div style="font-size:0.71rem;color:#64748B;margin-top:2px;">Aktif s.d.: ${expDate}</div>
+              <div style="font-size:0.71rem;color:#64748B;margin-top:2px;">Paket aktif s.d.: ${expDate}</div>
+              <div style="display:inline-flex;align-items:center;gap:5px;margin-top:5px;font-size:0.72rem;font-weight:600;color:${u.presence.textColor};">
+                <span style="width:7px;height:7px;border-radius:50%;background:${u.presence.dotColor};display:inline-block;"></span>
+                ${u.presence.label}
+              </div>
             </div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid #F1F5F9;padding-top:8px;">
+            <button type="button" onclick="toggleStudentActive('${u.id}', ${!u.isActive})"
+              style="padding:5px 9px;border-radius:6px;${toggleStyle}font-size:0.73rem;font-weight:700;cursor:pointer;">
+              ${toggleLabel}
+            </button>
             <button type="button" onclick="toggleReset('${u.id}', ${!u.allow_device_reset})" 
               style="flex:1;padding:5px 8px;border-radius:6px;border:1px solid ${u.allow_device_reset ? "#A7F3D0" : "#CBD5E1"};font-size:0.73rem;font-weight:600;cursor:pointer;
               background:${u.allow_device_reset ? "#ECFDF5" : "#F8FAFC"};color:${u.allow_device_reset ? "#059669" : "#334155"};">
@@ -99,6 +211,30 @@ function renderAdminStudents() {
     })
     .join("");
 }
+
+window.toggleStudentActive = async (studentId, nextActive) => {
+  const msg = nextActive
+    ? "Aktifkan kembali akun siswa ini agar dapat login?"
+    : "Nonaktifkan akun siswa ini? Siswa akan langsung keluar dan tidak bisa login sampai diaktifkan kembali.";
+  if (!confirm(msg)) return;
+
+  const { data, error } = await supabaseClient.rpc(
+    "admin_toggle_student_status",
+    {
+      p_username: adminUser,
+      p_token: adminToken,
+      p_student_id: studentId,
+      p_is_active: nextActive,
+    },
+  );
+
+  if (error || (data && data.status === "error")) {
+    alert("Gagal mengubah status akun: " + (data?.message || error?.message));
+    return;
+  }
+
+  loadAdminData();
+};
 
 window.editStudent = (id) => {
   const u = adminData.users.find((x) => x.id === id);
@@ -114,6 +250,8 @@ window.editStudent = (id) => {
   document.getElementById("stuJenjang").value = u.jenjang;
   document.getElementById("stuTier").value = u.tier;
   document.getElementById("stuDays").value = 0;
+  document.getElementById("stuIsActive").value =
+    u.is_active === false ? "false" : "true";
 
   document.getElementById("formStudentTitle").textContent =
     `Edit Akun: ${u.username}`;
@@ -128,6 +266,7 @@ function resetStudentForm() {
   document.getElementById("stuPassword").required = true;
   document.getElementById("stuPassword").placeholder = "Min. 6 karakter";
   document.getElementById("stuDays").value = 90;
+  document.getElementById("stuIsActive").value = "true";
   document.getElementById("formStudentTitle").textContent =
     "Daftarkan Siswa Baru";
   document.getElementById("btnResetStudentForm").style.display = "none";
@@ -477,6 +616,19 @@ function resetTryoutQuestionFormUI() {
 document.addEventListener("DOMContentLoaded", () => {
   loadAdminData();
 
+  // Auto-refresh status online setiap 30 detik
+  setInterval(loadAdminData, 30000);
+
+  document
+    .getElementById("searchStudentInput")
+    .addEventListener("input", renderAdminStudents);
+  document
+    .getElementById("filterStudentStatus")
+    .addEventListener("change", renderAdminStudents);
+  document
+    .getElementById("btnRefreshStudents")
+    .addEventListener("click", loadAdminData);
+
   const allTabs = [
     "tabSiswa",
     "tabMapel",
@@ -525,10 +677,14 @@ document.addEventListener("DOMContentLoaded", () => {
       btn.disabled = true;
       btn.textContent = "Menyimpan...";
 
+      const existingId = document.getElementById("stuId").value || null;
+      const desiredActive =
+        document.getElementById("stuIsActive").value === "true";
+
       const { data, error } = await supabaseClient.rpc("admin_upsert_student", {
         p_admin_user: adminUser,
         p_admin_token: adminToken,
-        p_student_id: document.getElementById("stuId").value || null,
+        p_student_id: existingId,
         p_username: document.getElementById("stuUsername").value,
         p_password: document.getElementById("stuPassword").value || null,
         p_parent_pin: document.getElementById("stuParentPin").value,
@@ -540,13 +696,26 @@ document.addEventListener("DOMContentLoaded", () => {
         ),
       });
 
-      btn.disabled = false;
-      btn.textContent = "Simpan Akun Siswa";
-
       if (error || (data && data.status === "error")) {
+        btn.disabled = false;
+        btn.textContent = "Simpan Akun Siswa";
         alert("Gagal menyimpan siswa: " + (data?.message || error.message));
         return;
       }
+
+      // Sinkronkan status Aktif / Nonaktif jika dipilih di form
+      const targetStudentId = existingId || data?.student_id;
+      if (targetStudentId) {
+        await supabaseClient.rpc("admin_toggle_student_status", {
+          p_username: adminUser,
+          p_token: adminToken,
+          p_student_id: targetStudentId,
+          p_is_active: desiredActive,
+        });
+      }
+
+      btn.disabled = false;
+      btn.textContent = "Simpan Akun Siswa";
 
       alert("Data akun siswa berhasil disimpan!");
       resetStudentForm();
