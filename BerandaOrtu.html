@@ -16,9 +16,9 @@
       }
       .mapel-nav-btn {
         flex-shrink: 0;
-        width: 28px;
-        height: 28px;
-        border-radius: 50%;
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
         border: 1px solid #cbd5e1;
         background: #ffffff;
         color: #0f172a;
@@ -30,14 +30,16 @@
         transition: all 0.15s ease;
       }
       .mapel-nav-btn:hover:not(:disabled) {
-        background: #f1f5f9;
-        border-color: #94a3b8;
+        background: #0f172a;
+        color: #ffffff;
+        border-color: #0f172a;
       }
       .mapel-nav-btn:disabled {
         opacity: 0.35;
         cursor: default;
         box-shadow: none;
       }
+      /* Horizontal bar tetap tampil rapi dan bisa digeser */
       .mapel-tabs-scroll {
         flex: 1;
         min-width: 0;
@@ -45,11 +47,23 @@
         gap: 6px;
         overflow-x: auto;
         scroll-behavior: smooth;
-        padding: 2px 0;
-        scrollbar-width: none;
+        padding: 3px 2px 7px 2px;
+        scrollbar-width: thin;
+        scrollbar-color: #94a3b8 #f1f5f9;
       }
       .mapel-tabs-scroll::-webkit-scrollbar {
-        display: none;
+        height: 5px;
+      }
+      .mapel-tabs-scroll::-webkit-scrollbar-track {
+        background: #f1f5f9;
+        border-radius: 999px;
+      }
+      .mapel-tabs-scroll::-webkit-scrollbar-thumb {
+        background: #94a3b8;
+        border-radius: 999px;
+      }
+      .mapel-tabs-scroll::-webkit-scrollbar-thumb:hover {
+        background: #64748b;
       }
       .mapel-pill {
         flex-shrink: 0;
@@ -91,6 +105,13 @@
         color: #64748b;
         margin-top: 2px;
         line-height: 1.25;
+      }
+      .focus-subbox {
+        background: #ffffff;
+        border: 1px solid #fde68a;
+        border-radius: 8px;
+        padding: 9px 10px;
+        margin-top: 8px;
       }
     </style>
   </head>
@@ -319,13 +340,13 @@
         </div>
       </div>
 
-      <!-- REKOMENDASI PERBAIKAN DARI HASIL SIMULASI -->
+      <!-- DIAGNOSTIK & REKOMENDASI PENDAMPINGAN ORANG TUA -->
       <div
         style="
           background: #fffbeb;
           border: 1px solid #fde68a;
           border-radius: 10px;
-          padding: 12px;
+          padding: 13px;
           margin-bottom: 18px;
         "
       >
@@ -334,32 +355,51 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 8px;
             margin-bottom: 6px;
           "
         >
-          <h3 style="font-size: 0.84rem; color: #b45309">
-            Catatan Fokus Belajar Anak
-          </h3>
+          <div>
+            <h3 style="font-size: 0.86rem; color: #92400e">
+              Diagnostik & Saran Pendampingan
+            </h3>
+            <span
+              id="pReadinessBadge"
+              style="
+                display: inline-block;
+                margin-top: 3px;
+                font-size: 0.67rem;
+                font-weight: 700;
+                padding: 2px 7px;
+                border-radius: 4px;
+                background: #fef3c7;
+                color: #92400e;
+              "
+              >Menganalisis...</span
+            >
+          </div>
           <button
             type="button"
             id="btnShareReportWa"
             style="
+              flex-shrink: 0;
               background: #059669;
               color: #ffffff;
               border: none;
               border-radius: 6px;
-              padding: 4px 9px;
-              font-size: 0.69rem;
+              padding: 6px 10px;
+              font-size: 0.7rem;
               font-weight: 700;
               cursor: pointer;
             "
           >
-            Kirim Ringkasan ke WA
+            Kirim Ringkasan WA
           </button>
         </div>
+
         <div
           id="pWeakRecommendation"
-          style="font-size: 0.79rem; color: #334155; line-height: 1.45"
+          style="font-size: 0.78rem; color: #334155; line-height: 1.5"
         >
           Memuat analisis kelemahan materi...
         </div>
@@ -393,14 +433,14 @@
         </label>
       </div>
 
-      <!-- NAVIGASI HORIZONTAL + TAB MATA PELAJARAN -->
+      <!-- NAVIGASI TOMBOL PINDAH TAB + HORIZONTAL SCROLLBAR -->
       <div class="mapel-nav-wrapper">
         <button
           type="button"
-          id="btnScrollMapelLeft"
+          id="btnPrevMapelTab"
           class="mapel-nav-btn"
-          aria-label="Geser Kiri"
-          title="Geser Kiri"
+          aria-label="Tab Mata Pelajaran Sebelumnya"
+          title="Tab Sebelumnya"
         >
           <svg
             width="14"
@@ -420,10 +460,10 @@
 
         <button
           type="button"
-          id="btnScrollMapelRight"
+          id="btnNextMapelTab"
           class="mapel-nav-btn"
-          aria-label="Geser Kanan"
-          title="Geser Kanan"
+          aria-label="Tab Mata Pelajaran Berikutnya"
+          title="Tab Berikutnya"
         >
           <svg
             width="14"

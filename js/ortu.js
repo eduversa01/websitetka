@@ -12,6 +12,7 @@ let subjectMasteryChart = null;
 let tryoutTrendChart = null;
 let cachedDashboardData = null;
 let activeMapelTab = "ALL";
+let mapelTabsList = [];
 
 function renderSubjectMasteryChart(subjectStats) {
   const ctx = document.getElementById("chartSubjectMastery").getContext("2d");
@@ -75,7 +76,7 @@ function renderTryoutTrendChart(tryouts) {
   }
 
   card.style.display = "block";
-  const ordered = [...tryouts].reverse(); // Urutkan dari ujian terlama ke terbaru
+  const ordered = [...tryouts].reverse();
   const labels = ordered.map((t, i) => {
     const dt = new Date(t.created_at).toLocaleDateString("id-ID", {
       day: "2-digit",
@@ -126,22 +127,53 @@ function renderTryoutTrendChart(tryouts) {
   });
 }
 
+function selectMapelTab(tabId) {
+  activeMapelTab = String(tabId);
+  const container = document.getElementById("mapelTabsContainer");
+
+  container.querySelectorAll(".mapel-pill").forEach((btn) => {
+    const isMatch =
+      String(btn.getAttribute("data-mapel-id")) === activeMapelTab;
+    btn.classList.toggle("active", isMatch);
+    if (isMatch) {
+      btn.scrollIntoView({
+        behavior: "smooth",
+        inline: "center",
+        block: "nearest",
+      });
+    }
+  });
+
+  const currentIndex = mapelTabsList.findIndex(
+    (t) => String(t.id) === activeMapelTab,
+  );
+  const btnPrev = document.getElementById("btnPrevMapelTab");
+  const btnNext = document.getElementById("btnNextMapelTab");
+  if (btnPrev) btnPrev.disabled = currentIndex <= 0;
+  if (btnNext)
+    btnNext.disabled =
+      currentIndex === -1 || currentIndex >= mapelTabsList.length - 1;
+
+  renderFilteredMaterials();
+}
+
 function renderMapelTabs(subjectStats, allMaterials) {
   const container = document.getElementById("mapelTabsContainer");
-  const tabs = [
+
+  mapelTabsList = [
     { id: "ALL", label: `Semua (${allMaterials.length})` },
     ...(subjectStats || []).map((s) => ({
-      id: s.subject_id,
+      id: String(s.subject_id),
       label: `${s.nama_mapel} (${s.tuntas_bab}/${s.total_bab})`,
     })),
   ];
 
-  container.innerHTML = tabs
+  container.innerHTML = mapelTabsList
     .map(
       (t) => `
       <button
         type="button"
-        class="mapel-pill ${activeMapelTab === t.id ? "active" : ""}"
+        class="mapel-pill ${String(activeMapelTab) === String(t.id) ? "active" : ""}"
         data-mapel-id="${t.id}"
       >
         ${t.label}
@@ -152,11 +184,11 @@ function renderMapelTabs(subjectStats, allMaterials) {
 
   container.querySelectorAll(".mapel-pill").forEach((btn) => {
     btn.addEventListener("click", () => {
-      activeMapelTab = btn.getAttribute("data-mapel-id");
-      renderMapelTabs(subjectStats, allMaterials);
-      renderFilteredMaterials();
+      selectMapelTab(btn.getAttribute("data-mapel-id"));
     });
   });
+
+  selectMapelTab(activeMapelTab);
 }
 
 function renderFilteredMaterials() {
@@ -212,6 +244,146 @@ function renderFilteredMaterials() {
       `;
     })
     .join("");
+}
+
+function buildDiagnosticPanel(data, tryouts, avgSkor, activeDaysCount) {
+  const recBox = document.getElementById("pWeakRecommendation");
+  const badge = document.getElementById("pReadinessBadge");
+  const allMaterials = data.all_materials || [];
+  const totalBab = data.progress.total || 0;
+  const selesaiBab = data.progress.selesai || 0;
+
+  // 1. Kumpulkan topik lemah dari Simulasi TKA beserta akurasinya
+  const weakTryoutMap = new Map();
+  tryouts.forEach((t) => {
+    if (Array.isArray(t.weak_topics)) {
+      t.weak_topics.forEach((w) => {
+        if (typeof w === "string") {
+          if (!weakTryoutMap.has(w)) weakTryoutMap.set(w, null);
+        } else if (w?.topik) {
+          const prev = weakTryoutMap.get(w.topik);
+          if (prev === undefined || prev === null || w.akurasi < prev) {
+            weakTryoutMap.set(w.topik, w.akurasi);
+          }
+        }
+      });
+    }
+  });
+
+  // 2. Kumpulkan bab materi yang skornya < 100 (belum tuntas)
+  const incompleteMaterials = allMaterials.filter(
+    (m) => m.status_belajar === "belum_tuntas",
+  );
+  const unstartedCount = allMaterials.filter(
+    (m) => m.status_belajar === "belum_dikerjakan",
+  ).length;
+
+  // 3. Tentukan Status Kesiapan Belajar
+  if (tryouts.length === 0 && selesaiBab === 0) {
+    badge.textContent = "BELUM MEMULAI BELAJAR";
+    badge.style.background = "#FEE2E2";
+    badge.style.color = "#991B1B";
+  } else if (
+    (typeof avgSkor === "number" && avgSkor < 65) ||
+    weakTryoutMap.size >= 3 ||
+    activeDaysCount <= 1
+  ) {
+    badge.textContent = "PERLU PENDAMPINGAN INTENSIF";
+    badge.style.background = "#FEE2E2";
+    badge.style.color = "#991B1B";
+  } else if (weakTryoutMap.size > 0 || incompleteMaterials.length > 0) {
+    badge.textContent = "CUKUP BAIK • PERLU PENGUATAN";
+    badge.style.background = "#FEF3C7";
+    badge.style.color = "#92400E";
+  } else {
+    badge.textContent = "SANGAT BAIK & SIAP TKA";
+    badge.style.background = "#D1FAE5";
+    badge.style.color = "#065F46";
+  }
+
+  // 4. Susun Rincian Diagnostik & Saran Konkret untuk Orang Tua
+  let html = "";
+
+  // Bagian A: Topik Lemah pada Simulasi TKA
+  if (weakTryoutMap.size > 0) {
+    const items = Array.from(weakTryoutMap.entries())
+      .slice(0, 4)
+      .map(([topik, akurasi]) =>
+        akurasi !== null
+          ? `<li><strong>${topik}</strong> (akurasi benar hanya <strong>${akurasi}%</strong>)</li>`
+          : `<li><strong>${topik}</strong></li>`,
+      )
+      .join("");
+    html += `
+      <div class="focus-subbox">
+        <div style="font-size:0.73rem;font-weight:700;color:#B91C1C;margin-bottom:3px;">
+          1. Topik Simulasi TKA yang Masih Lemah (&lt;70%):
+        </div>
+        <ul style="margin:0;padding-left:16px;font-size:0.75rem;color:#334155;">${items}</ul>
+      </div>
+    `;
+  }
+
+  // Bagian B: Evaluasi Bab yang Belum Mencapai Nilai 100
+  if (incompleteMaterials.length > 0) {
+    const matItems = incompleteMaterials
+      .slice(0, 3)
+      .map(
+        (m) =>
+          `<li><strong>${m.nama_mapel}</strong> (${m.bab}: ${m.judul}) — Nilai saat ini: <strong>${m.skor_evaluasi}</strong></li>`,
+      )
+      .join("");
+    html += `
+      <div class="focus-subbox">
+        <div style="font-size:0.73rem;font-weight:700;color:#B45309;margin-bottom:3px;">
+          2. Evaluasi Bab Belum Tuntas (Wajib Nilai 100):
+        </div>
+        <ul style="margin:0;padding-left:16px;font-size:0.75rem;color:#334155;">${matItems}</ul>
+      </div>
+    `;
+  }
+
+  // Bagian C: Saran Langkah Praktis untuk Orang Tua
+  const actionTips = [];
+  if (activeDaysCount <= 2) {
+    actionTips.push(
+      `Keaktifan minggu ini baru <strong>${activeDaysCount} hari</strong>; jadwalkan rutin minimal 30 menit belajar setiap hari.`,
+    );
+  }
+  if (incompleteMaterials.length > 0) {
+    actionTips.push(
+      `Minta anak mengulang kuis evaluasi bab yang nilainya belum 100 agar konsep dasarnya kuat sebelum simulasi.`,
+    );
+  }
+  if (weakTryoutMap.size > 0) {
+    actionTips.push(
+      `Fokuskan latihan soal minggu ini pada topik simulasi yang akurasinya di bawah 70%.`,
+    );
+  }
+  if (unstartedCount > 0 && selesaiBab < totalBab) {
+    actionTips.push(
+      `Masih ada <strong>${unstartedCount} bab</strong> yang belum dibuka; pantau agar dicicil bertahap.`,
+    );
+  }
+  if (actionTips.length === 0) {
+    actionTips.push(
+      `Pertahankan ritme belajar anak dan coba paket Simulasi TKA berikutnya untuk menjaga kecepatan pengerjaan.`,
+    );
+  }
+
+  html += `
+    <div class="focus-subbox" style="background:#FFFBEB;border-style:dashed;">
+      <div style="font-size:0.73rem;font-weight:700;color:#0F172A;margin-bottom:3px;">
+        Saran Langkah untuk Orang Tua Minggu Ini:
+      </div>
+      <ul style="margin:0;padding-left:16px;font-size:0.75rem;color:#334155;">
+        ${actionTips.map((t) => `<li>${t}</li>`).join("")}
+      </ul>
+    </div>
+  `;
+
+  recBox.innerHTML = html;
+  return Array.from(weakTryoutMap.keys());
 }
 
 function shareSummaryToWhatsApp(
@@ -327,28 +499,24 @@ async function loadParentDashboard() {
   renderSubjectMasteryChart(data.subject_stats || []);
   renderTryoutTrendChart(tryouts);
   renderMapelTabs(data.subject_stats || [], data.all_materials || []);
-  renderFilteredMaterials();
 
-  // Render Riwayat Simulasi TKA & Analisis Kelemahan
+  // Render Panel Diagnostik & Saran Pendampingan
+  const weakList = buildDiagnosticPanel(
+    data,
+    tryouts,
+    avgSkor,
+    uniqueDays.size,
+  );
+
+  // Render Riwayat Simulasi TKA
   const tryList = document.getElementById("pTryoutList");
-  const recBox = document.getElementById("pWeakRecommendation");
-  const allWeak = new Set();
-
   if (tryouts.length === 0) {
     tryList.innerHTML =
       '<p style="font-size:0.82rem;color:#64748B;">Belum ada riwayat nilai Simulasi TKA.</p>';
-    recBox.textContent =
-      "Belum ada data kelemahan topik karena anak belum mengikuti ujian Simulasi TKA.";
   } else {
     tryList.innerHTML = tryouts
-      .map((t) => {
-        if (Array.isArray(t.weak_topics)) {
-          t.weak_topics.forEach((w) => {
-            const label = typeof w === "string" ? w : w?.topik;
-            if (label) allWeak.add(label);
-          });
-        }
-        return `
+      .map(
+        (t) => `
           <div class="tryout-item" style="border:1px solid #E2E8F0;border-radius:8px;padding:12px;">
             <div>
               <div style="font-weight:700;font-size:0.86rem;color:#0F172A;">${t.judul_tryout}</div>
@@ -356,20 +524,9 @@ async function loadParentDashboard() {
             </div>
             <div class="tryout-score" style="color:#0F172A;">${t.skor}</div>
           </div>
-        `;
-      })
+        `,
+      )
       .join("");
-
-    if (allWeak.size > 0) {
-      recBox.innerHTML =
-        "Berdasarkan jawaban yang salah pada simulasi TKA, anak disarankan mengulang materi:<br>" +
-        Array.from(allWeak)
-          .map((topic) => `• <strong>${topic}</strong>`)
-          .join("<br>");
-    } else {
-      recBox.textContent =
-        "Hasil simulasi TKA anak sangat baik di seluruh topik yang diujikan.";
-    }
   }
 
   document.getElementById("btnShareReportWa").onclick = () =>
@@ -379,7 +536,7 @@ async function loadParentDashboard() {
       uniqueDays.size,
       selesai,
       total,
-      Array.from(allWeak),
+      weakList,
     );
 
   // Render Log Aktivitas
@@ -404,6 +561,25 @@ async function loadParentDashboard() {
 
 document.addEventListener("DOMContentLoaded", () => {
   loadParentDashboard();
+
+  // Tombol < dan > langsung memindahkan tab aktif ke tab sebelum/sesudahnya
+  document.getElementById("btnPrevMapelTab").addEventListener("click", () => {
+    const idx = mapelTabsList.findIndex(
+      (t) => String(t.id) === String(activeMapelTab),
+    );
+    if (idx > 0) {
+      selectMapelTab(mapelTabsList[idx - 1].id);
+    }
+  });
+
+  document.getElementById("btnNextMapelTab").addEventListener("click", () => {
+    const idx = mapelTabsList.findIndex(
+      (t) => String(t.id) === String(activeMapelTab),
+    );
+    if (idx >= 0 && idx < mapelTabsList.length - 1) {
+      selectMapelTab(mapelTabsList[idx + 1].id);
+    }
+  });
 
   document
     .getElementById("chkOnlyIncomplete")
