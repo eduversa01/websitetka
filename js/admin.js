@@ -17,6 +17,110 @@ let adminData = {
   users: [],
 };
 
+// ==========================================
+// HELPER MULTI-VIDEO YOUTUBE (PORTRAIT / LANDSCAPE)
+// ==========================================
+function parseMaterialVideos(rawVideoUrl) {
+  if (!rawVideoUrl) return [];
+  const trimmed = String(rawVideoUrl).trim();
+  if (!trimmed) return [];
+
+  if (trimmed.startsWith("[")) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed)) {
+        return parsed
+          .filter((item) => item && item.url)
+          .map((item, idx) => ({
+            judul: item.judul || `Video ${idx + 1}`,
+            url: item.url.trim(),
+            orientasi: item.orientasi || "portrait",
+          }));
+      }
+    } catch (_) {}
+  }
+
+  return [
+    {
+      judul: "Video Pembelajaran",
+      url: trimmed,
+      orientasi: "portrait",
+    },
+  ];
+}
+
+function addMaterialVideoRow(data = {}) {
+  const container = document.getElementById("matVideoListContainer");
+  if (!container) return;
+
+  const row = document.createElement("div");
+  row.className = "mat-video-row";
+  row.style.cssText =
+    "background:#F8FAFC;border:1px solid #E2E8F0;border-radius:7px;padding:8px;display:flex;flex-direction:column;gap:6px;";
+
+  const idx = container.children.length + 1;
+  const defaultTitle = data.judul || `Video Bagian ${idx}`;
+  const defaultUrl = data.url || "";
+  const defaultOrient = data.orientasi || "portrait";
+
+  row.innerHTML = `
+    <div style="display:grid;grid-template-columns:1.3fr 1fr auto;gap:6px;align-items:center;">
+      <input
+        type="text"
+        class="form-input mat-vid-title"
+        placeholder="Judul Video (Misal: Part 1)"
+        value="${defaultTitle.replace(/"/g, "&quot;")}"
+        style="font-size:0.74rem;padding:5px 8px;"
+      />
+      <select class="form-input mat-vid-orient" style="font-size:0.74rem;padding:5px 6px;">
+        <option value="portrait" ${defaultOrient === "portrait" ? "selected" : ""}>Portrait 9:16 (Shorts)</option>
+        <option value="landscape" ${defaultOrient === "landscape" ? "selected" : ""}>Landscape 16:9</option>
+      </select>
+      <button
+        type="button"
+        class="btn-remove-vid"
+        title="Hapus Video"
+        style="background:#FEF2F2;border:1px solid #FECACA;color:#DC2626;border-radius:5px;padding:4px 8px;font-size:0.72rem;font-weight:700;cursor:pointer;"
+      >
+        &times;
+      </button>
+    </div>
+    <input
+      type="url"
+      class="form-input mat-vid-url"
+      placeholder="https://youtube.com/shorts/... atau https://youtu.be/..."
+      value="${defaultUrl.replace(/"/g, "&quot;")}"
+      style="font-size:0.75rem;padding:6px 8px;"
+    />
+  `;
+
+  row.querySelector(".btn-remove-vid").addEventListener("click", () => {
+    row.remove();
+  });
+
+  container.appendChild(row);
+}
+
+function collectMaterialVideosJson() {
+  const rows = document.querySelectorAll(
+    "#matVideoListContainer .mat-video-row",
+  );
+  const videos = [];
+
+  rows.forEach((row, idx) => {
+    const url = (row.querySelector(".mat-vid-url")?.value || "").trim();
+    if (!url) return;
+    const judul =
+      (row.querySelector(".mat-vid-title")?.value || "").trim() ||
+      `Video ${idx + 1}`;
+    const orientasi = row.querySelector(".mat-vid-orient")?.value || "portrait";
+    videos.push({ judul, url, orientasi });
+  });
+
+  if (videos.length === 0) return null;
+  return JSON.stringify(videos);
+}
+
 // Helper Upload Gambar Soal/Opsi ke Supabase Storage (Bucket eduversa_media)
 async function uploadQuestionImage(fileInputId, folder) {
   const input = document.getElementById(fileInputId);
@@ -242,7 +346,7 @@ function buildStudentCardHtml(u) {
   `;
 }
 
-// 1. MANAJEMEN SISWA (PENGELOMPOKAN PER JENJANG SD/SMP & PAKET FREE/BASIC/PREMIUM)
+// 1. MANAJEMEN SISWA
 function renderAdminStudents() {
   const list = document.getElementById("listStudentsAdmin");
   const users = adminData.users || [];
@@ -553,7 +657,7 @@ window.deleteSubject = async (id) => {
   loadAdminData();
 };
 
-// 3. MANAJEMEN MATERI MULTIMEDIA (PDF & HTML INTERAKTIF)
+// 3. MANAJEMEN MATERI MULTIMEDIA (MULTI-VIDEO + PDF + HTML INTERAKTIF)
 function renderAdminMaterials() {
   const list = document.getElementById("listMaterialsAdmin");
   const quizMatSelect = document.getElementById("quizMaterialId");
@@ -582,9 +686,10 @@ function renderAdminMaterials() {
   list.innerHTML = adminData.materials
     .map((m) => {
       const isHtmlDoc = m.pdf_path && /\.html?$/i.test(m.pdf_path);
+      const videos = parseMaterialVideos(m.video_url);
       const mediaTags = [
         m.pdf_path ? (isHtmlDoc ? "HTML Interaktif" : "PDF") : "",
-        m.video_url ? "Video" : "",
+        videos.length > 0 ? `${videos.length} Video` : "",
         m.audio_path ? "Audio" : "",
       ]
         .filter(Boolean)
@@ -617,9 +722,17 @@ window.editMaterial = (id) => {
   document.getElementById("matJudul").value = m.judul;
   document.getElementById("matRingkasan").value = m.ringkasan || "";
   document.getElementById("matKonten").value = m.konten_teks || "";
-  document.getElementById("matVideoUrl").value = m.video_url || "";
-  document.getElementById("matExistingPdf").value = m.pdf_path || "";
 
+  const vidContainer = document.getElementById("matVideoListContainer");
+  vidContainer.innerHTML = "";
+  const savedVideos = parseMaterialVideos(m.video_url);
+  if (savedVideos.length > 0) {
+    savedVideos.forEach((v) => addMaterialVideoRow(v));
+  } else {
+    addMaterialVideoRow();
+  }
+
+  document.getElementById("matExistingPdf").value = m.pdf_path || "";
   const isHtmlSaved = m.pdf_path && /\.html?$/i.test(m.pdf_path);
   document.getElementById("pdfStatusText").textContent = m.pdf_path
     ? `File ${isHtmlSaved ? "HTML Interaktif" : "PDF"} tersimpan (upload baru untuk mengganti)`
@@ -644,7 +757,7 @@ window.deleteMaterial = async (id) => {
   loadAdminData();
 };
 
-// 4. MANAJEMEN SOAL EVALUASI BAB (DIKELOMPOKKAN PER MATERI + DUPLIKAT + CSV)
+// 4. MANAJEMEN SOAL EVALUASI BAB
 function renderAdminQuizzes() {
   const groupSelect = document.getElementById("quizExistingGroup");
   groupSelect.innerHTML =
@@ -915,7 +1028,7 @@ function resetQuizFormUI() {
   document.getElementById("tplOptionsCategory").style.display = "none";
 }
 
-// 5. MANAJEMEN BANK SIMULASI TKA (DIKELOMPOKKAN PER BANK + DUPLIKAT + CSV)
+// 5. MANAJEMEN BANK SIMULASI TKA
 function updateTryoutMaterialOptions() {
   const pkgId = document.getElementById("tqPackageId").value;
   const matSelect = document.getElementById("tqMaterialId");
@@ -1413,6 +1526,11 @@ function buildQuestionPayloadFromCsvRow(cols) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  addMaterialVideoRow();
+  document
+    .getElementById("btnAddVideoRow")
+    .addEventListener("click", () => addMaterialVideoRow());
+
   loadAdminData();
   setInterval(loadAdminData, 30000);
 
@@ -1485,7 +1603,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       const text = await file.text();
-      const rows = parseCsvRows(text).slice(1); // lewati header
+      const rows = parseCsvRows(text).slice(1);
       if (rows.length === 0) {
         alert("File CSV kosong atau format tidak sesuai.");
         return;
@@ -1639,6 +1757,9 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("matExistingAudio").value = "";
     document.getElementById("pdfStatusText").textContent = "";
     document.getElementById("audioStatusText").textContent = "";
+    const vidContainer = document.getElementById("matVideoListContainer");
+    vidContainer.innerHTML = "";
+    addMaterialVideoRow();
     document.getElementById("btnResetMatForm").style.display = "none";
   });
 
@@ -1779,6 +1900,8 @@ document.addEventListener("DOMContentLoaded", () => {
         if (data) audioPath = data.path;
       }
 
+      const videoPayload = collectMaterialVideosJson();
+
       const { data: resMat, error: matErr } = await supabaseClient.rpc(
         "admin_upsert_material",
         {
@@ -1791,7 +1914,7 @@ document.addEventListener("DOMContentLoaded", () => {
           p_judul: document.getElementById("matJudul").value,
           p_ringkasan: document.getElementById("matRingkasan").value,
           p_konten_teks: document.getElementById("matKonten").value,
-          p_video_url: document.getElementById("matVideoUrl").value || null,
+          p_video_url: videoPayload,
           p_pdf_path: pdfPath,
           p_audio_path: audioPath,
           p_min_tier: document.getElementById("matTier").value,
@@ -1815,6 +1938,9 @@ document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("matExistingAudio").value = "";
       document.getElementById("pdfStatusText").textContent = "";
       document.getElementById("audioStatusText").textContent = "";
+      const vidContainer = document.getElementById("matVideoListContainer");
+      vidContainer.innerHTML = "";
+      addMaterialVideoRow();
       document.getElementById("btnResetMatForm").style.display = "none";
       alert("Materi berhasil dipublikasikan!");
       loadAdminData();

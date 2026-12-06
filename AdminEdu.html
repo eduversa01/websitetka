@@ -520,7 +520,7 @@
         ></div>
       </div>
 
-      <!-- TAB 3: CRUD MATERI MULTIMEDIA (PDF + HTML INTERAKTIF) -->
+      <!-- TAB 3: CRUD MATERI MULTIMEDIA (MULTI-VIDEO + PDF + HTML INTERAKTIF) -->
       <div id="tabMateri" style="display: none">
         <form
           id="formMaterial"
@@ -604,16 +604,55 @@
             style="margin-bottom: 8px"
           ></textarea>
 
-          <label class="form-label" style="font-size: 0.76rem"
-            >Link Video YouTube (Opsional)</label
+          <!-- DAFTAR MULTI-VIDEO YOUTUBE / SHORTS -->
+          <div
+            style="
+              background: #ffffff;
+              border: 1px solid #cbd5e1;
+              border-radius: 8px;
+              padding: 10px;
+              margin-bottom: 10px;
+            "
           >
-          <input
-            type="url"
-            id="matVideoUrl"
-            class="form-input"
-            placeholder="https://youtu.be/..."
-            style="margin-bottom: 8px"
-          />
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 6px;
+              "
+            >
+              <label
+                class="form-label"
+                style="font-size: 0.76rem; margin: 0; color: #0f172a"
+                >Daftar Video YouTube / Shorts (Opsional)</label
+              >
+              <button
+                type="button"
+                id="btnAddVideoRow"
+                style="
+                  background: #eff6ff;
+                  border: 1px solid #93c5fd;
+                  color: #1d4ed8;
+                  padding: 4px 9px;
+                  border-radius: 6px;
+                  font-size: 0.72rem;
+                  font-weight: 700;
+                  cursor: pointer;
+                "
+              >
+                + Tambah Link Video
+              </button>
+            </div>
+            <div
+              id="matVideoListContainer"
+              style="display: flex; flex-direction: column; gap: 8px"
+            ></div>
+            <div style="font-size: 0.69rem; color: #64748b; margin-top: 6px">
+              Mendukung banyak link YouTube Shorts (mode Portrait 9:16) maupun
+              video reguler.
+            </div>
+          </div>
 
           <label class="form-label" style="font-size: 0.76rem"
             >Upload Modul Dokumen: PDF atau HTML Interaktif (Opsional)</label
@@ -673,7 +712,6 @@
 
       <!-- TAB 4: TEMPLATE PEMBUAT, EDITOR & IMPORT CSV SOAL EVALUASI BAB -->
       <div id="tabSoal" style="display: none">
-        <!-- BOX IMPORT CSV MASSAL EVALUASI BAB -->
         <details
           style="
             background: #eff6ff;
@@ -1272,7 +1310,6 @@
           "
         ></div>
 
-        <!-- BOX IMPORT CSV MASSAL BANK SIMULASI -->
         <details
           style="
             background: #eff6ff;

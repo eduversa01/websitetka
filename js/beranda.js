@@ -134,6 +134,38 @@ async function setupUpgradeLink() {
   }
 }
 
+// ==========================================
+// HELPER MULTI-VIDEO YOUTUBE (PORTRAIT & PROTEKSI)
+// ==========================================
+function parseStudentMaterialVideos(rawVideoUrl) {
+  if (!rawVideoUrl) return [];
+  const trimmed = String(rawVideoUrl).trim();
+  if (!trimmed) return [];
+
+  if (trimmed.startsWith("[")) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed)) {
+        return parsed
+          .filter((v) => v && v.url)
+          .map((v, idx) => ({
+            judul: v.judul || `Video ${idx + 1}`,
+            url: v.url.trim(),
+            orientasi: v.orientasi || "portrait",
+          }));
+      }
+    } catch (_) {}
+  }
+
+  return [
+    {
+      judul: "Video Pembelajaran",
+      url: trimmed,
+      orientasi: "portrait",
+    },
+  ];
+}
+
 function formatCleanYoutubeUrl(url) {
   if (!url) return "";
   const cleanUrl = url.trim();
@@ -142,8 +174,26 @@ function formatCleanYoutubeUrl(url) {
   const match = cleanUrl.match(regExp);
   const videoId = match ? match[1] : null;
   return videoId
-    ? `https://www.youtube-nocookie.com/embed/${videoId}?rel=0&modestbranding=1&playsinline=1`
+    ? `https://www.youtube-nocookie.com/embed/${videoId}?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1&disablekb=1`
     : cleanUrl;
+}
+
+function playSelectedMaterialVideo(videoItem) {
+  const frameContainer = document.getElementById("videoFrameContainer");
+  const videoFrame = document.getElementById("modalVideoFrame");
+  const titleEl = document.getElementById("activeVideoTitle");
+
+  const isPortrait = videoItem.orientasi !== "landscape";
+  if (isPortrait) {
+    frameContainer.style.maxWidth = "295px";
+    frameContainer.style.aspectRatio = "9 / 16";
+  } else {
+    frameContainer.style.maxWidth = "100%";
+    frameContainer.style.aspectRatio = "16 / 9";
+  }
+
+  titleEl.textContent = videoItem.judul || "";
+  videoFrame.src = formatCleanYoutubeUrl(videoItem.url);
 }
 
 async function renderProtectedPDF(signedUrl) {
@@ -234,7 +284,6 @@ function updateSubjectSummaryAndResume() {
   document.getElementById("btnSimulasiLabel").textContent =
     `Simulasi ${activeSub.kode_mapel}`;
 
-  // Tentukan bab rekomendasi berurutan (Soft Guidance: tidak mengunci bab lain)
   const nextMat =
     subMaterials.find((m) => !m.is_locked && !m.is_completed) ||
     subMaterials.find((m) => !m.is_locked) ||
@@ -385,8 +434,9 @@ function renderMaterials() {
     }
 
     const isHtmlFile = mat.pdf_path && /\.html?$/i.test(mat.pdf_path);
+    const matVideos = parseStudentMaterialVideos(mat.video_url);
     const mediaBadges = [
-      mat.video_url ? "Video" : "",
+      matVideos.length > 0 ? `${matVideos.length} Video` : "",
       mat.pdf_path ? (isHtmlFile ? "Modul HTML" : "PDF") : "",
       mat.audio_path ? "Audio" : "",
     ]
@@ -612,15 +662,43 @@ async function openMaterialModal(mat) {
   document.getElementById("modalKonten").textContent = mat.konten_teks || "";
 
   const videoWrap = document.getElementById("videoWrapper");
-  if (mat.video_url) {
-    videoWrap.style.display = "block";
-    const isShort = /(?:www\.|m\.)?youtube\.com\/shorts\//i.test(mat.video_url);
-    videoWrap.style.aspectRatio = isShort ? "9 / 14" : "16 / 9";
-    videoWrap.style.maxHeight = isShort ? "460px" : "none";
+  const videoTabs = document.getElementById("videoSelectorTabs");
+  const videos = parseStudentMaterialVideos(mat.video_url);
 
-    const videoFrame = document.getElementById("modalVideoFrame");
-    videoFrame.referrerPolicy = "strict-origin-when-cross-origin";
-    videoFrame.src = formatCleanYoutubeUrl(mat.video_url);
+  if (videos.length > 0) {
+    videoWrap.style.display = "block";
+    videoTabs.innerHTML = "";
+
+    if (videos.length > 1) {
+      videoTabs.style.display = "flex";
+      videos.forEach((vid, index) => {
+        const tabBtn = document.createElement("button");
+        tabBtn.type = "button";
+        tabBtn.textContent = `${index + 1}. ${vid.judul}`;
+        tabBtn.style.cssText =
+          index === 0
+            ? "background:#2563EB;color:#FFFFFF;border:none;border-radius:999px;padding:5px 11px;font-size:0.72rem;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0;"
+            : "background:#1E293B;color:#CBD5E1;border:1px solid #334155;border-radius:999px;padding:5px 11px;font-size:0.72rem;font-weight:600;cursor:pointer;white-space:nowrap;flex-shrink:0;";
+
+        tabBtn.addEventListener("click", () => {
+          Array.from(videoTabs.children).forEach((b) => {
+            b.style.background = "#1E293B";
+            b.style.color = "#CBD5E1";
+            b.style.border = "1px solid #334155";
+          });
+          tabBtn.style.background = "#2563EB";
+          tabBtn.style.color = "#FFFFFF";
+          tabBtn.style.border = "none";
+          playSelectedMaterialVideo(vid);
+        });
+
+        videoTabs.appendChild(tabBtn);
+      });
+    } else {
+      videoTabs.style.display = "none";
+    }
+
+    playSelectedMaterialVideo(videos[0]);
   } else {
     videoWrap.style.display = "none";
   }
@@ -836,7 +914,6 @@ document.addEventListener("DOMContentLoaded", () => {
       const activeSub = allSubjects.find((s) => s.id === activeSubjectId);
       if (!activeSub) return;
 
-      // Soft guidance: peringatan lembut jika belum ada bab yang tuntas, tetap izinkan lanjut
       const subMats = allMaterials.filter(
         (m) => m.subject_id === activeSubjectId,
       );
