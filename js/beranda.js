@@ -13,10 +13,9 @@ let allSubjects = [];
 let allMaterials = [];
 let allTryouts = [];
 let activeSubjectId = null;
-let expandedMaterialId = null;
+let chartMaterialId = null;
 let currentMaterial = null;
-let chartMateriInstance = null;
-let chartTryoutInstance = null;
+let recommendedMaterial = null;
 let singleMaterialChartInstance = null;
 let dynamicAdminWhatsapp = "";
 
@@ -82,8 +81,7 @@ const ICONS = {
   check: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
   alert: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
   lock: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
-  chevronDown: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="6 9 12 15 18 9"/></svg>`,
-  chevronUp: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="18 15 12 9 6 15"/></svg>`,
+  chart: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>`,
 };
 
 // Muat Pengumuman Broadcast & Nomor WA dari Pengaturan Admin
@@ -210,14 +208,10 @@ async function renderProtectedHTML(signedUrl) {
   }
 }
 
-function renderSubjectAnalytics() {
+// Update Ringkasan Progres Mapel & Kartu Rekomendasi "Lanjutkan Belajar"
+function updateSubjectSummaryAndResume() {
   const activeSub = allSubjects.find((s) => s.id === activeSubjectId);
   if (!activeSub) return;
-
-  document.getElementById("chartSubjectTitle").textContent =
-    `Performa ${activeSub.nama_mapel}`;
-  document.getElementById("btnSimulasiLabel").textContent =
-    `Simulasi ${activeSub.kode_mapel}`;
 
   const subMaterials = allMaterials.filter(
     (m) => m.subject_id === activeSubjectId,
@@ -230,97 +224,42 @@ function renderSubjectAnalytics() {
 
   const totalBab = subMaterials.length;
   const tuntasBab = subMaterials.filter((m) => m.is_completed).length;
+  const pct = totalBab > 0 ? Math.round((tuntasBab / totalBab) * 100) : 0;
+
+  document.getElementById("subjectProgressFill").style.width = `${pct}%`;
   document.getElementById("progressMateriText").textContent =
     `${tuntasBab}/${totalBab} Bab Tuntas`;
   document.getElementById("progressSimulasiText").textContent =
-    `${subTryouts.length} Kali`;
+    `${subTryouts.length}x CAT`;
+  document.getElementById("btnSimulasiLabel").textContent =
+    `Simulasi ${activeSub.kode_mapel}`;
 
-  const ctxMat = document.getElementById("chartMateriCanvas").getContext("2d");
-  if (chartMateriInstance) chartMateriInstance.destroy();
+  // Tentukan bab rekomendasi berurutan (Soft Guidance: tidak mengunci bab lain)
+  const nextMat =
+    subMaterials.find((m) => !m.is_locked && !m.is_completed) ||
+    subMaterials.find((m) => !m.is_locked) ||
+    null;
 
-  const matLabels =
-    subMaterials.length > 0
-      ? subMaterials.map((m) => m.bab)
-      : ["Belum Ada Bab"];
-  const highestScores =
-    subMaterials.length > 0
-      ? subMaterials.map((m) => m.skor_evaluasi || 0)
-      : [0];
-  const barColors = subMaterials.map((m) =>
-    m.is_completed ? "#059669" : "#0F172A",
-  );
+  recommendedMaterial = nextMat;
+  const resumeCard = document.getElementById("resumeLearningCard");
 
-  chartMateriInstance = new Chart(ctxMat, {
-    type: "bar",
-    data: {
-      labels: matLabels,
-      datasets: [
-        {
-          label: "Skor Tertinggi",
-          data: highestScores,
-          backgroundColor: barColors,
-          borderRadius: 4,
-          maxBarThickness: 26,
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
-      scales: {
-        y: { min: 0, max: 100, ticks: { stepSize: 25, font: { size: 10 } } },
-        x: { ticks: { font: { size: 10 } } },
-      },
-    },
-  });
-
-  const ctxTry = document.getElementById("chartTryoutCanvas").getContext("2d");
-  if (chartTryoutInstance) chartTryoutInstance.destroy();
-
-  const tryLabels =
-    subTryouts.length > 0
-      ? subTryouts.map((t, i) => `CAT #${i + 1}`)
-      : ["Belum Simulasi"];
-  const tryScores = subTryouts.length > 0 ? subTryouts.map((t) => t.skor) : [0];
-
-  if (subTryouts.length > 0) {
-    const avg = Math.round(
-      tryScores.reduce((a, b) => a + b, 0) / tryScores.length,
-    );
-    document.getElementById("avgTryoutMapel").textContent = `Rata-rata: ${avg}`;
+  if (nextMat) {
+    resumeCard.style.display = "flex";
+    document.getElementById("resumeBabTitle").textContent =
+      `${nextMat.bab}: ${nextMat.judul}`;
+    if (nextMat.is_completed) {
+      document.getElementById("resumeBabSub").textContent =
+        `Semua bab ${activeSub.nama_mapel} tuntas! Klik untuk mengulang materi.`;
+    } else if (nextMat.has_attempted) {
+      document.getElementById("resumeBabSub").textContent =
+        `Skor terakhir ${nextMat.skor_evaluasi} • Klik untuk ulangi hingga 100`;
+    } else {
+      document.getElementById("resumeBabSub").textContent =
+        `${activeSub.nama_mapel} • Belum dikerjakan`;
+    }
   } else {
-    document.getElementById("avgTryoutMapel").textContent = "Belum ada data";
+    resumeCard.style.display = "none";
   }
-
-  chartTryoutInstance = new Chart(ctxTry, {
-    type: "line",
-    data: {
-      labels: tryLabels,
-      datasets: [
-        {
-          label: "Skor CAT",
-          data: tryScores,
-          borderColor: "#0F172A",
-          backgroundColor: "rgba(15, 23, 42, 0.08)",
-          borderWidth: 2,
-          tension: 0.3,
-          fill: true,
-          pointBackgroundColor: "#0F172A",
-          pointRadius: 3.5,
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
-      scales: {
-        y: { min: 0, max: 100, ticks: { stepSize: 25, font: { size: 10 } } },
-        x: { ticks: { font: { size: 10 } } },
-      },
-    },
-  });
 }
 
 function renderIndividualMaterialChart(mat) {
@@ -344,16 +283,16 @@ function renderIndividualMaterialChart(mat) {
         {
           label: "Skor Evaluasi",
           data: scores,
-          borderColor: mat.is_completed ? "#059669" : "#0F172A",
+          borderColor: mat.is_completed ? "#059669" : "#2563EB",
           backgroundColor: mat.is_completed
             ? "rgba(5, 150, 105, 0.12)"
-            : "rgba(15, 23, 42, 0.08)",
+            : "rgba(37, 99, 235, 0.10)",
           borderWidth: 2.5,
           tension: 0.25,
           fill: true,
-          pointBackgroundColor: mat.is_completed ? "#059669" : "#0F172A",
-          pointRadius: 5,
-          pointHoverRadius: 7,
+          pointBackgroundColor: mat.is_completed ? "#059669" : "#2563EB",
+          pointRadius: 4.5,
+          pointHoverRadius: 6,
         },
       ],
     },
@@ -361,14 +300,10 @@ function renderIndividualMaterialChart(mat) {
       responsive: true,
       maintainAspectRatio: false,
       layout: {
-        padding: { top: 10, right: 12, left: 4, bottom: 2 },
+        padding: { top: 8, right: 10, left: 2, bottom: 2 },
       },
       plugins: {
         legend: { display: false },
-        tooltip: {
-          titleFont: { size: 12 },
-          bodyFont: { size: 12 },
-        },
       },
       scales: {
         y: {
@@ -376,14 +311,14 @@ function renderIndividualMaterialChart(mat) {
           max: 100,
           ticks: {
             stepSize: 25,
-            font: { size: 11, weight: "600" },
+            font: { size: 10, weight: "600" },
             color: "#475569",
           },
           grid: { color: "#E2E8F0" },
         },
         x: {
           ticks: {
-            font: { size: 11, weight: "600" },
+            font: { size: 10, weight: "600" },
             color: "#475569",
           },
           grid: { display: false },
@@ -400,14 +335,14 @@ function renderSubjects() {
   allSubjects.forEach((sub) => {
     const btn = document.createElement("button");
     btn.className = `subject-tab ${sub.id === activeSubjectId ? "active" : ""}`;
-    btn.style.borderRadius = "8px";
+    btn.style.borderRadius = "999px";
     btn.style.fontSize = "0.8rem";
     btn.textContent = sub.nama_mapel;
     btn.onclick = () => {
       activeSubjectId = sub.id;
-      expandedMaterialId = null;
+      chartMaterialId = null;
       renderSubjects();
-      renderSubjectAnalytics();
+      updateSubjectSummaryAndResume();
       renderMaterials();
     };
     tabsContainer.appendChild(btn);
@@ -426,27 +361,27 @@ function renderMaterials() {
 
   listContainer.innerHTML = "";
   filtered.forEach((mat) => {
-    const isExpanded = expandedMaterialId === mat.id;
+    const isChartOpen = chartMaterialId === mat.id;
+    const isRecommended =
+      recommendedMaterial &&
+      recommendedMaterial.id === mat.id &&
+      !mat.is_completed &&
+      !mat.is_locked;
     const attempts = mat.attempts || [];
     const attemptCount = attempts.length;
 
     const card = document.createElement("div");
-    card.style.border = isExpanded
-      ? "1.5px solid #0F172A"
-      : "1px solid #E2E8F0";
-    card.style.borderRadius = "10px";
-    card.style.padding = "14px";
-    card.style.background = mat.is_locked ? "#F8FAFC" : "#FFFFFF";
+    card.className = `bab-card ${isRecommended ? "is-recommended" : ""} ${mat.is_locked ? "is-locked" : ""}`;
 
     let statusBadgeHTML = "";
     if (mat.is_locked) {
-      statusBadgeHTML = `<span style="display:inline-flex;align-items:center;gap:4px;font-size:0.69rem;font-weight:700;color:#64748B;background:#E2E8F0;padding:3px 7px;border-radius:5px;">${ICONS.lock} ${mat.min_tier.toUpperCase()}</span>`;
+      statusBadgeHTML = `<span style="display:inline-flex;align-items:center;gap:4px;font-size:0.69rem;font-weight:700;color:#64748B;background:#E2E8F0;padding:3px 8px;border-radius:999px;">${ICONS.lock} Paket ${mat.min_tier.toUpperCase()}</span>`;
     } else if (mat.is_completed) {
-      statusBadgeHTML = `<span style="display:inline-flex;align-items:center;gap:4px;font-size:0.69rem;font-weight:700;color:#059669;background:#ECFDF5;border:1px solid #A7F3D0;padding:3px 7px;border-radius:5px;">${ICONS.check} Tuntas (100)</span>`;
+      statusBadgeHTML = `<span style="display:inline-flex;align-items:center;gap:4px;font-size:0.69rem;font-weight:700;color:#059669;background:#ECFDF5;border:1px solid #A7F3D0;padding:3px 8px;border-radius:999px;">${ICONS.check} Tuntas 100</span>`;
     } else if (mat.has_attempted) {
-      statusBadgeHTML = `<span style="display:inline-flex;align-items:center;gap:4px;font-size:0.69rem;font-weight:700;color:#D97706;background:#FFFBEB;border:1px solid #FDE68A;padding:3px 7px;border-radius:5px;">${ICONS.alert} Belum Tuntas (${mat.skor_evaluasi})</span>`;
+      statusBadgeHTML = `<span style="display:inline-flex;align-items:center;gap:4px;font-size:0.69rem;font-weight:700;color:#B45309;background:#FFFBEB;border:1px solid #FDE68A;padding:3px 8px;border-radius:999px;">${ICONS.alert} Perlu Diulang (${mat.skor_evaluasi})</span>`;
     } else {
-      statusBadgeHTML = `<span style="font-size:0.69rem;font-weight:600;color:#475569;background:#F1F5F9;padding:3px 7px;border-radius:5px;">Belum Dikerjakan</span>`;
+      statusBadgeHTML = `<span style="font-size:0.69rem;font-weight:600;color:#475569;background:#F1F5F9;padding:3px 8px;border-radius:999px;">Belum Dikerjakan</span>`;
     }
 
     const isHtmlFile = mat.pdf_path && /\.html?$/i.test(mat.pdf_path);
@@ -459,43 +394,50 @@ function renderMaterials() {
       .join(" • ");
 
     card.innerHTML = `
-      <div class="mat-card-header" style="cursor:pointer;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-          <span style="font-size:0.73rem;font-weight:700;color:#334155;">${mat.bab}</span>
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span style="font-size:0.73rem;font-weight:700;color:#334155;">${mat.bab}</span>
+            ${isRecommended ? `<span style="font-size:0.63rem;font-weight:700;background:#DBEAFE;color:#1D4ED8;padding:2px 6px;border-radius:4px;">DISARANKAN</span>` : ""}
+          </div>
           ${statusBadgeHTML}
         </div>
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-          <div style="font-weight:700;font-size:0.92rem;color:#0F172A;line-height:1.35;">${mat.judul}</div>
-          <span style="color:#64748B;margin-top:2px;">${isExpanded ? ICONS.chevronUp : ICONS.chevronDown}</span>
-        </div>
-        <div style="font-size:0.79rem;color:#64748B;margin-top:4px;">${mat.ringkasan || ""}</div>
-        ${mediaBadges ? `<div style="font-size:0.71rem;color:#475569;margin-top:8px;">Media: ${mediaBadges}</div>` : ""}
+        <div style="font-weight:700;font-size:0.93rem;color:#0F172A;line-height:1.35;">${mat.judul}</div>
+        ${mat.ringkasan ? `<div style="font-size:0.78rem;color:#64748B;margin-top:4px;line-height:1.4;">${mat.ringkasan}</div>` : ""}
+        ${mediaBadges ? `<div style="font-size:0.71rem;color:#475569;margin-top:6px;">Media: ${mediaBadges}</div>` : ""}
       </div>
 
-      <div style="display:${isExpanded ? "block" : "none"};margin-top:14px;padding-top:14px;border-top:1px solid #E2E8F0;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <span style="font-size:0.76rem;font-weight:700;color:#0F172A;">Grafik Percobaan Bab Ini (${attemptCount}x)</span>
-          <span style="font-size:0.72rem;font-weight:600;color:#64748B;">Target Tuntas: 100</span>
+      <div class="bab-actions-row">
+        <button
+          type="button"
+          class="btn-open-modul btn ${mat.is_locked ? "btn-outline" : "btn-primary"} btn-sm"
+          style="flex:1;margin:0;padding:9px 12px;font-size:0.8rem;border-radius:8px;background:${mat.is_locked ? "#FFFFFF" : isRecommended ? "#1D4ED8" : "#0F172A"};"
+        >
+          ${mat.is_locked ? "Terkunci • Khusus " + mat.min_tier.toUpperCase() : "Belajar & Evaluasi"}
+        </button>
+
+        <button
+          type="button"
+          class="btn-chart-icon ${isChartOpen ? "active" : ""}"
+          title="Lihat Grafik Percobaan Bab Ini"
+          aria-label="Lihat Grafik Percobaan Bab Ini"
+        >
+          ${ICONS.chart}
+        </button>
+      </div>
+
+      <div style="display:${isChartOpen ? "block" : "none"};margin-top:12px;padding-top:12px;border-top:1px dashed #CBD5E1;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span style="font-size:0.74rem;font-weight:700;color:#0F172A;">Riwayat Skor Bab Ini (${attemptCount}x percobaan)</span>
+          <span style="font-size:0.7rem;color:#64748B;">Target: 100</span>
         </div>
-        <div style="height:200px;width:100%;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:10px;">
+        <div style="height:160px;width:100%;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:8px;">
           <canvas id="matChart_${mat.id}"></canvas>
         </div>
-        <button type="button" class="btn-open-modul btn ${mat.is_locked ? "btn-outline" : "btn-primary"} btn-sm" style="margin-top:12px;background:${mat.is_locked ? "#FFFFFF" : "#0F172A"};">
-          ${mat.is_locked ? "Terkunci - Khusus Paket " + mat.min_tier.toUpperCase() : "Mulai Belajar & Kerjakan Evaluasi"}
-        </button>
       </div>
     `;
 
-    card.querySelector(".mat-card-header").onclick = () => {
-      expandedMaterialId = isExpanded ? null : mat.id;
-      renderMaterials();
-      if (!isExpanded) {
-        setTimeout(() => renderIndividualMaterialChart(mat), 30);
-      }
-    };
-
-    card.querySelector(".btn-open-modul").onclick = (e) => {
-      e.stopPropagation();
+    card.querySelector(".btn-open-modul").onclick = () => {
       if (mat.is_locked) {
         alert(
           `Materi ini khusus paket ${mat.min_tier.toUpperCase()}. Hubungi Admin untuk upgrade paket.`,
@@ -503,6 +445,14 @@ function renderMaterials() {
         return;
       }
       openMaterialModal(mat);
+    };
+
+    card.querySelector(".btn-chart-icon").onclick = () => {
+      chartMaterialId = isChartOpen ? null : mat.id;
+      renderMaterials();
+      if (!isChartOpen) {
+        setTimeout(() => renderIndividualMaterialChart(mat), 30);
+      }
     };
 
     listContainer.appendChild(card);
@@ -831,11 +781,11 @@ async function initBeranda() {
   }
 
   renderSubjects();
-  renderSubjectAnalytics();
+  updateSubjectSummaryAndResume();
   renderMaterials();
 
-  if (expandedMaterialId) {
-    const expMat = allMaterials.find((m) => m.id === expandedMaterialId);
+  if (chartMaterialId) {
+    const expMat = allMaterials.find((m) => m.id === chartMaterialId);
     if (expMat) setTimeout(() => renderIndividualMaterialChart(expMat), 50);
   }
 }
@@ -850,6 +800,15 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  const resumeCard = document.getElementById("resumeLearningCard");
+  if (resumeCard) {
+    resumeCard.addEventListener("click", () => {
+      if (recommendedMaterial && !recommendedMaterial.is_locked) {
+        openMaterialModal(recommendedMaterial);
+      }
+    });
+  }
+
   setInterval(() => {
     if (username && token && deviceId) {
       supabaseClient.rpc("ping_student_online", {
@@ -859,27 +818,6 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
   }, 300000);
-
-  const tabChartMat = document.getElementById("tabChartMateri");
-  const tabChartTry = document.getElementById("tabChartTryout");
-
-  tabChartMat.addEventListener("click", () => {
-    document.getElementById("wrapChartMateri").style.display = "block";
-    document.getElementById("wrapChartTryout").style.display = "none";
-    tabChartMat.style.background = "#FFFFFF";
-    tabChartMat.style.color = "#0F172A";
-    tabChartTry.style.background = "transparent";
-    tabChartTry.style.color = "#475569";
-  });
-
-  tabChartTry.addEventListener("click", () => {
-    document.getElementById("wrapChartTryout").style.display = "block";
-    document.getElementById("wrapChartMateri").style.display = "none";
-    tabChartTry.style.background = "#FFFFFF";
-    tabChartTry.style.color = "#0F172A";
-    tabChartMat.style.background = "transparent";
-    tabChartMat.style.color = "#475569";
-  });
 
   const btnHtmlFull = document.getElementById("btnToggleHtmlFull");
   if (btnHtmlFull) {
@@ -897,6 +835,19 @@ document.addEventListener("DOMContentLoaded", () => {
       stopAllModalMedia();
       const activeSub = allSubjects.find((s) => s.id === activeSubjectId);
       if (!activeSub) return;
+
+      // Soft guidance: peringatan lembut jika belum ada bab yang tuntas, tetap izinkan lanjut
+      const subMats = allMaterials.filter(
+        (m) => m.subject_id === activeSubjectId,
+      );
+      const tuntasCount = subMats.filter((m) => m.is_completed).length;
+      if (subMats.length > 0 && tuntasCount === 0) {
+        const lanjut = confirm(
+          `Kamu belum menuntaskan satu pun bab pada ${activeSub.nama_mapel}.\n\nDisarankan belajar modul bab terlebih dahulu agar hasil simulasi maksimal. Tetap lanjut ke Simulasi TKA sekarang?`,
+        );
+        if (!lanjut) return;
+      }
+
       localStorage.setItem("eduversa_sim_subject_id", activeSub.id);
       localStorage.setItem("eduversa_sim_subject_name", activeSub.nama_mapel);
       window.location.href = "SimulasiLogin.html";
@@ -986,7 +937,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       alert(`Percobaan ke-${data.attempt_number} tercatat.\n${statusMsg}`);
       stopAllModalMedia();
-      expandedMaterialId = currentMaterial.id;
+      chartMaterialId = currentMaterial.id;
       document.getElementById("materialModal").style.display = "none";
       initBeranda();
     });

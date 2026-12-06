@@ -13,6 +13,17 @@ let tryoutTrendChart = null;
 let cachedDashboardData = null;
 let activeMapelTab = "ALL";
 let mapelTabsList = [];
+let adminWhatsappNumber = "6285179838108";
+
+async function loadAdminWhatsappSetting() {
+  try {
+    const { data, error } = await supabaseClient.rpc("get_app_settings");
+    if (!error && data && data.admin_whatsapp) {
+      const cleaned = data.admin_whatsapp.replace(/[^0-9]/g, "");
+      if (cleaned) adminWhatsappNumber = cleaned;
+    }
+  } catch (_) {}
+}
 
 function renderSubjectMasteryChart(subjectStats) {
   const ctx = document.getElementById("chartSubjectMastery").getContext("2d");
@@ -161,7 +172,7 @@ function renderMapelTabs(subjectStats, allMaterials) {
   const container = document.getElementById("mapelTabsContainer");
 
   mapelTabsList = [
-    { id: "ALL", label: `Semua (${allMaterials.length})` },
+    { id: "ALL", label: `Semua Mapel (${allMaterials.length})` },
     ...(subjectStats || []).map((s) => ({
       id: String(s.subject_id),
       label: `${s.nama_mapel} (${s.tuntas_bab}/${s.total_bab})`,
@@ -211,34 +222,45 @@ function renderFilteredMaterials() {
 
   matList.innerHTML = filtered
     .map((m) => {
-      let badgeColor = "#64748B";
-      let badgeText = "BELUM DIKERJAKAN";
-      let scoreDisplay = "-";
+      let badgeBg = "#F1F5F9";
+      let badgeColor = "#475569";
+      let badgeText = "Belum Dikerjakan";
+      let barWidth = 0;
+      let barColor = "#CBD5E1";
       let cardBg = "#F8FAFC";
 
       if (m.status_belajar === "tuntas") {
+        badgeBg = "#ECFDF5";
         badgeColor = "#059669";
-        badgeText = "TUNTAS";
-        scoreDisplay = m.skor_evaluasi;
+        badgeText = "Tuntas 100";
+        barWidth = 100;
+        barColor = "#059669";
         cardBg = "#FFFFFF";
       } else if (m.status_belajar === "belum_tuntas") {
-        badgeColor = "#D97706";
-        badgeText = "BELUM TUNTAS";
-        scoreDisplay = m.skor_evaluasi;
+        const nilai = Number(m.skor_evaluasi) || 0;
+        badgeBg = "#FEF3C7";
+        badgeColor = "#B45309";
+        badgeText = `Perlu Latihan ${nilai}`;
+        barWidth = Math.max(8, Math.min(99, nilai));
+        barColor = "#D97706";
         cardBg = "#FFFBEB";
       }
 
       return `
-        <div class="tryout-item" style="border:1px solid #E2E8F0;border-radius:8px;padding:11px 12px;background:${cardBg};">
-          <div style="min-width:0;padding-right:10px;">
-            <div style="font-size:0.7rem;font-weight:700;color:#475569;">
-              ${activeMapelTab === "ALL" ? `${m.nama_mapel} • ` : ""}${m.bab}
+        <div style="border:1px solid #E2E8F0;border-radius:10px;padding:11px 12px;background:${cardBg};">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+            <div style="min-width:0;">
+              <div style="font-size:0.7rem;font-weight:700;color:#475569;">
+                ${activeMapelTab === "ALL" ? `${m.nama_mapel} • ` : ""}${m.bab}
+              </div>
+              <div style="font-weight:700;font-size:0.86rem;color:#0F172A;margin-top:2px;line-height:1.35;">${m.judul}</div>
             </div>
-            <div style="font-weight:700;font-size:0.85rem;color:#0F172A;margin-top:2px;">${m.judul}</div>
+            <span style="flex-shrink:0;font-size:0.68rem;font-weight:700;color:${badgeColor};background:${badgeBg};padding:3px 8px;border-radius:999px;">
+              ${badgeText}
+            </span>
           </div>
-          <div style="text-align:right;flex-shrink:0;">
-            <span class="tryout-score" style="color:${badgeColor};font-size:0.98rem;">${scoreDisplay}</span>
-            <div style="font-size:0.65rem;font-weight:700;color:${badgeColor};margin-top:1px;">${badgeText}</div>
+          <div class="bab-progress-bar">
+            <div class="bab-progress-fill" style="width:${barWidth}%;background:${barColor};"></div>
           </div>
         </div>
       `;
@@ -491,8 +513,8 @@ async function generateExclusiveReportBlob(summaryObj) {
   const kpiY = 174;
   const kpiW = (W - 56 - 20) / 3;
   const kpis = [
-    { val: String(avgSkor), lbl: "Rata-rata TKA", accent: "#0F172A" },
     { val: `${selesai}/${total}`, lbl: "Bab Tuntas (100)", accent: "#059669" },
+    { val: String(avgSkor), lbl: "Rata-rata TKA", accent: "#0F172A" },
     {
       val: `${activeDaysCount} Hari`,
       lbl: "Aktif 7 Hari Ini",
@@ -710,7 +732,6 @@ async function handleShareReportWithImage(summaryObj, downloadOnly = false) {
       return;
     }
 
-    // Jika dibuka di HP yang mendukung berbagi file gambar langsung ke WhatsApp
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({
         files: [file],
@@ -718,7 +739,6 @@ async function handleShareReportWithImage(summaryObj, downloadOnly = false) {
         text: messageText,
       });
     } else {
-      // Fallback Desktop/PC: Unduh gambar rapor + salin teks + buka WhatsApp Web
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -754,10 +774,13 @@ async function loadParentDashboard() {
     return;
   }
 
-  const { data, error } = await supabaseClient.rpc("get_parent_dashboard", {
-    p_username: username,
-    p_parent_token: parentToken,
-  });
+  const [{ data, error }] = await Promise.all([
+    supabaseClient.rpc("get_parent_dashboard", {
+      p_username: username,
+      p_parent_token: parentToken,
+    }),
+    loadAdminWhatsappSetting(),
+  ]);
 
   if (error || !data || !data.valid) {
     localStorage.removeItem("eduversa_parent_username");
@@ -783,6 +806,12 @@ async function loadParentDashboard() {
     : "Belum pernah login";
   document.getElementById("pLastLogin").textContent = lastLogin;
 
+  const btnContactAdmin = document.getElementById("btnContactAdminWa");
+  if (btnContactAdmin) {
+    const msg = `Halo Admin Eduversa, saya orang tua dari ${anak.nama_siswa} (${username}) ingin berkonsultasi mengenai akun belajar anak saya.`;
+    btnContactAdmin.href = `https://wa.me/${adminWhatsappNumber}?text=${encodeURIComponent(msg)}`;
+  }
+
   const expEl = document.getElementById("pExpiredAt");
   const renewBtn = document.getElementById("btnRenewWa");
   if (anak.tier === "free" || !anak.expired_at) {
@@ -790,7 +819,7 @@ async function loadParentDashboard() {
     if (anak.tier === "free") {
       renewBtn.style.display = "inline-block";
       renewBtn.textContent = "Upgrade Paket";
-      renewBtn.href = `https://wa.me/6285179838108?text=${encodeURIComponent(`Halo Admin Eduversa, saya orang tua dari ${anak.nama_siswa} (${username}) ingin upgrade paket belajar.`)}`;
+      renewBtn.href = `https://wa.me/${adminWhatsappNumber}?text=${encodeURIComponent(`Halo Admin Eduversa, saya orang tua dari ${anak.nama_siswa} (${username}) ingin upgrade paket belajar.`)}`;
     }
   } else {
     const expDate = new Date(anak.expired_at);
@@ -801,7 +830,7 @@ async function loadParentDashboard() {
     if (daysLeft <= 7) {
       expEl.style.color = "#FCA5A5";
       renewBtn.style.display = "inline-block";
-      renewBtn.href = `https://wa.me/6285179838108?text=${encodeURIComponent(`Halo Admin Eduversa, saya orang tua dari ${anak.nama_siswa} (${username}) ingin memperpanjang masa aktif paket belajar.`)}`;
+      renewBtn.href = `https://wa.me/${adminWhatsappNumber}?text=${encodeURIComponent(`Halo Admin Eduversa, saya orang tua dari ${anak.nama_siswa} (${username}) ingin memperpanjang masa aktif paket belajar.`)}`;
     }
   }
 
