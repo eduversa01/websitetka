@@ -7,19 +7,24 @@
     <link rel="stylesheet" href="css/style.css" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   </head>
-  <body style="background: #0f172a">
+  <body style="background: #f8fafc">
     <main
       class="mobile-container"
-      style="max-width: 460px; min-height: 100vh; padding: 20px"
+      style="
+        max-width: 480px;
+        min-height: 100vh;
+        padding: 18px;
+        background: #ffffff;
+      "
     >
-      <!-- Header ala Portal Ujian Pemerintah -->
+      <!-- Header Portal CAT -->
       <div
         style="
-          background: linear-gradient(135deg, #0d47a1 0%, #1565c0 100%);
-          color: white;
-          padding: 18px;
-          border-radius: 14px;
-          margin-bottom: 18px;
+          background: #0f172a;
+          color: #ffffff;
+          padding: 16px 18px;
+          border-radius: 12px;
+          margin-bottom: 14px;
         "
       >
         <div
@@ -27,36 +32,52 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 10px;
           "
         >
           <div>
             <div
               style="
-                font-size: 0.72rem;
-                letter-spacing: 1px;
+                font-size: 0.68rem;
+                letter-spacing: 0.06em;
                 text-transform: uppercase;
-                color: #93c5fd;
+                color: #38bdf8;
+                font-weight: 700;
               "
             >
               Computer Assisted Test (CAT)
             </div>
-            <h1 style="font-size: 1.15rem; margin-top: 2px">
-              SIMULASI UJIAN TKA
+            <h1 style="font-size: 1.12rem; margin-top: 2px; color: #ffffff">
+              Simulasi Ujian TKA
             </h1>
           </div>
           <button
             type="button"
             onclick="window.location.href = 'BerandaEdu.html'"
             style="
-              background: rgba(255, 255, 255, 0.18);
-              border: none;
-              color: white;
-              padding: 6px 10px;
-              border-radius: 8px;
+              display: inline-flex;
+              align-items: center;
+              gap: 4px;
+              background: #1e293b;
+              border: 1px solid #334155;
+              color: #f8fafc;
+              padding: 6px 11px;
+              border-radius: 7px;
               font-size: 0.75rem;
+              font-weight: 600;
               cursor: pointer;
             "
           >
+            <svg
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
             Kembali
           </button>
         </div>
@@ -66,27 +87,28 @@
       <div
         style="
           background: #f8fafc;
-          border: 1px solid #cbd5e1;
+          border: 1px solid #e2e8f0;
           border-radius: 12px;
           padding: 14px;
-          margin-bottom: 16px;
+          margin-bottom: 14px;
         "
       >
         <div
           style="
-            font-size: 0.75rem;
+            font-size: 0.72rem;
             font-weight: 700;
             color: #475569;
             margin-bottom: 8px;
             border-bottom: 1px solid #e2e8f0;
             padding-bottom: 6px;
+            letter-spacing: 0.03em;
           "
         >
           DATA PESERTA SIMULASI
         </div>
-        <table style="width: 100%; font-size: 0.84rem; color: #1e293b">
+        <table style="width: 100%; font-size: 0.82rem; color: #1e293b">
           <tr>
-            <td style="padding: 3px 0; color: #64748b; width: 38%">
+            <td style="padding: 3px 0; color: #64748b; width: 36%">
               Nama Peserta
             </td>
             <td>: <strong id="catNamaSiswa">-</strong></td>
@@ -101,48 +123,127 @@
           </tr>
           <tr>
             <td style="padding: 3px 0; color: #64748b">Mata Uji</td>
-            <td>: <strong id="catMapel" style="color: #1565c0">-</strong></td>
+            <td>: <strong id="catMapel" style="color: #1d4ed8">-</strong></td>
           </tr>
         </table>
       </div>
 
-      <!-- Peringatan Ketat Sebelum Mulai -->
+      <!-- Tata Tertib Simulasi CAT -->
       <div
         style="
-          background: #fef2f2;
-          border: 1px solid #fecaca;
+          background: #fffbeb;
+          border: 1px solid #fde68a;
+          border-left: 4px solid #d97706;
           border-radius: 10px;
-          padding: 12px;
+          padding: 12px 14px;
           margin-bottom: 16px;
-          font-size: 0.78rem;
-          color: #991b1b;
+          font-size: 0.77rem;
+          color: #78350f;
         "
       >
-        <strong>⚠️ TATA TERTIB SIMULASI CAT:</strong>
+        <div
+          style="
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 700;
+            color: #92400e;
+          "
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#B45309"
+            stroke-width="2"
+          >
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+          TATA TERTIB SIMULASI CAT
+        </div>
         <ul style="margin: 6px 0 0 18px; line-height: 1.45">
           <li>Waktu berjalan mundur otomatis sesuai durasi paket soal.</li>
           <li>
-            Anda <strong>tidak dapat keluar</strong> dari layar ujian sebelum
-            menekan tombol Selesai atau waktu habis.
+            Peserta <strong>tidak dapat keluar</strong> dari halaman ujian
+            sebelum menekan tombol Selesai atau waktu berakhir.
           </li>
           <li>
-            Jika waktu habis, sistem otomatis mengumpulkan seluruh jawaban Anda.
+            Jika waktu habis, sistem otomatis mengumpulkan seluruh jawaban yang
+            telah dipilih.
           </li>
         </ul>
       </div>
 
-      <h3 style="font-size: 0.9rem; color: #0f172a; margin-bottom: 10px">
-        Pilih Paket Bank Soal Simulasi:
+      <h3 style="font-size: 0.88rem; color: #0f172a; margin-bottom: 10px">
+        Pilih Paket Bank Soal Simulasi
       </h3>
       <div
         id="packageListContainer"
         style="display: flex; flex-direction: column; gap: 10px"
       >
-        <p style="font-size: 0.85rem; color: #64748b">
+        <p style="font-size: 0.84rem; color: #64748b">
           Memuat daftar bank soal simulasi...
         </p>
       </div>
     </main>
+
+    <!-- Modal Konfirmasi Mulai Ujian -->
+    <div class="modal-overlay" id="confirmStartModal" style="padding: 14px">
+      <div
+        class="modal-box"
+        style="max-width: 400px; padding: 20px; border-radius: 14px"
+      >
+        <h3 style="font-size: 1rem; color: #0f172a; margin-bottom: 6px">
+          Konfirmasi Mulai Ujian
+        </h3>
+        <p
+          id="confirmPkgDesc"
+          style="
+            font-size: 0.82rem;
+            color: #475569;
+            line-height: 1.5;
+            margin-bottom: 14px;
+          "
+        >
+          -
+        </p>
+        <div
+          style="
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-size: 0.76rem;
+            color: #334155;
+            margin-bottom: 16px;
+          "
+        >
+          Pastikan koneksi internet stabil dan baterai perangkat mencukupi
+          sebelum memulai timer ujian.
+        </div>
+        <div style="display: flex; gap: 8px">
+          <button
+            type="button"
+            id="btnCancelStart"
+            class="btn btn-outline btn-sm"
+            style="flex: 1; margin-top: 0"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            id="btnProceedStart"
+            class="btn btn-primary btn-sm"
+            style="flex: 1.4; margin-top: 0; background: #1d4ed8"
+          >
+            Mulai Sekarang
+          </button>
+        </div>
+      </div>
+    </div>
 
     <script src="js/config.js"></script>
     <script>
@@ -156,22 +257,34 @@
       const subjectId = localStorage.getItem("eduversa_sim_subject_id");
       const subjectName = localStorage.getItem("eduversa_sim_subject_name");
 
+      let selectedPkgId = null;
+      let adminWaNumber = "";
+
+      async function loadAdminWa() {
+        try {
+          const { data } = await supabaseClient.rpc("get_app_settings");
+          if (data?.admin_whatsapp) {
+            adminWaNumber = data.admin_whatsapp.replace(/[^0-9]/g, "");
+          }
+        } catch (_) {}
+      }
+
       async function initSimulasiPortal() {
         if (!username || !token || !subjectId) {
           window.location.href = "BerandaEdu.html";
           return;
         }
-        document.getElementById("catMapel").textContent = subjectName;
+        document.getElementById("catMapel").textContent = subjectName || "-";
 
-        const { data, error } = await supabaseClient.rpc(
-          "get_simulasi_packages",
-          {
+        const [{ data, error }] = await Promise.all([
+          supabaseClient.rpc("get_simulasi_packages", {
             p_username: username,
             p_token: token,
             p_device_id: deviceId,
             p_subject_id: subjectId,
-          },
-        );
+          }),
+          loadAdminWa(),
+        ]);
 
         if (error || !data || !data.valid) {
           window.location.href = "BerandaEdu.html";
@@ -185,9 +298,9 @@
           `${u.jenjang} (${u.tier.toUpperCase()})`;
 
         const container = document.getElementById("packageListContainer");
-        if (data.packages.length === 0) {
+        if (!data.packages || data.packages.length === 0) {
           container.innerHTML =
-            '<p style="font-size:0.85rem;color:#64748B;text-align:center;padding:16px;">Belum ada bank soal simulasi untuk mata pelajaran ini.</p>';
+            '<p style="font-size:0.84rem;color:#64748B;text-align:center;padding:20px;background:#F8FAFC;border-radius:10px;border:1px dashed #CBD5E1;">Belum ada bank soal simulasi untuk mata pelajaran ini.</p>';
           return;
         }
 
@@ -198,29 +311,69 @@
                 ? "Unlimited"
                 : `${Math.max(0, pkg.max_attempts - pkg.used_attempts)}x sisa`;
             const habis = pkg.used_attempts >= pkg.max_attempts;
+            const safePkgName = (pkg.nama_paket || "").replace(/'/g, "\\'");
+
             return `
-                    <div style="border:1.5px solid ${pkg.is_locked ? "#E2E8F0" : "#1565C0"};border-radius:12px;padding:14px;background:white;">
-                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-                            <span class="badge badge-${pkg.min_tier}">${pkg.min_tier.toUpperCase()}</span>
-                            <span style="font-size:0.75rem;font-weight:700;color:#475569;">⏱️ ${pkg.durasi_menit} Menit • ${pkg.jumlah_soal} Soal</span>
-                        </div>
-                        <div style="font-weight:700;font-size:0.95rem;color:#0F172A;margin:4px 0;">${pkg.nama_paket}</div>
-                        <div style="font-size:0.75rem;color:#64748B;margin-bottom:10px;">Kuota Pengerjaan: <strong>${sisa}</strong></div>
-                        <button type="button" onclick="mulaiSimulasi('${pkg.id}', ${pkg.is_locked}, ${habis}, '${pkg.min_tier}', ${pkg.jumlah_soal})"
-                            class="btn ${pkg.is_locked ? "btn-gold" : "btn-primary"} btn-sm" ${habis && !pkg.is_locked ? "disabled" : ""}>
-                            ${pkg.is_locked ? "🔒 Khusus Paket " + pkg.min_tier.toUpperCase() : habis ? "Kuota Pengerjaan Habis" : "MULAI KERJAKAN SEKARANG"}
-                        </button>
-                    </div>
-                `;
+              <div style="border:1.5px solid ${pkg.is_locked ? "#E2E8F0" : "#CBD5E1"};border-radius:12px;padding:14px;background:${pkg.is_locked ? "#F8FAFC" : "#FFFFFF"};">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                  <span style="font-size:0.68rem;font-weight:700;padding:3px 8px;border-radius:999px;background:#F1F5F9;color:#334155;border:1px solid #CBD5E1;">PAKET ${pkg.min_tier.toUpperCase()}</span>
+                  <span style="display:inline-flex;align-items:center;gap:4px;font-size:0.74rem;font-weight:700;color:#475569;">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    ${pkg.durasi_menit} Menit • ${pkg.jumlah_soal} Soal
+                  </span>
+                </div>
+                <div style="font-weight:700;font-size:0.95rem;color:#0F172A;margin:4px 0;">${pkg.nama_paket}</div>
+                <div style="font-size:0.75rem;color:#64748B;margin-bottom:12px;">
+                  Kuota Pengerjaan: <strong style="color:#0F172A;">${sisa}</strong>
+                  ${pkg.used_attempts > 0 ? ` • Sudah dikerjakan ${pkg.used_attempts}x` : ""}
+                </div>
+                <button
+                  type="button"
+                  onclick="mulaiSimulasi('${pkg.id}', '${safePkgName}', ${pkg.durasi_menit}, ${pkg.jumlah_soal}, ${pkg.is_locked}, ${habis}, '${pkg.min_tier}')"
+                  class="btn ${pkg.is_locked ? "btn-outline" : "btn-primary"} btn-sm"
+                  style="margin-top:0;background:${pkg.is_locked ? "#FFFFFF" : habis ? "#94A3B8" : "#0F172A"};"
+                  ${habis && !pkg.is_locked ? "disabled" : ""}
+                >
+                  ${
+                    pkg.is_locked
+                      ? "Terkunci • Khusus Paket " + pkg.min_tier.toUpperCase()
+                      : habis
+                        ? "Kuota Pengerjaan Habis"
+                        : "Mulai Kerjakan Simulasi"
+                  }
+                </button>
+              </div>
+            `;
           })
           .join("");
       }
 
-      window.mulaiSimulasi = (pkgId, isLocked, habis, minTier, jmlSoal) => {
+      window.mulaiSimulasi = (
+        pkgId,
+        pkgName,
+        durasi,
+        jmlSoal,
+        isLocked,
+        habis,
+        minTier,
+      ) => {
         if (isLocked) {
-          alert(
-            `Bank soal ini khusus paket ${minTier.toUpperCase()}. Upgrade melalui Admin WhatsApp.`,
-          );
+          if (adminWaNumber) {
+            const goWa = confirm(
+              `Bank soal ini khusus paket ${minTier.toUpperCase()}.\n\nIngin menghubungi Admin WhatsApp untuk upgrade paket sekarang?`,
+            );
+            if (goWa) {
+              const msg = `Halo Admin Eduversa, saya (${username}) ingin upgrade paket untuk mengakses simulasi "${pkgName}".`;
+              window.open(
+                `https://wa.me/${adminWaNumber}?text=${encodeURIComponent(msg)}`,
+                "_blank",
+              );
+            }
+          } else {
+            alert(
+              `Bank soal ini khusus paket ${minTier.toUpperCase()}. Hubungi Admin untuk upgrade paket.`,
+            );
+          }
           return;
         }
         if (jmlSoal === 0) {
@@ -228,18 +381,31 @@
           return;
         }
         if (habis) return;
-        if (
-          !confirm(
-            "Apakah Anda siap memulai Simulasi TKA? Setelah dimulai, waktu berjalan mundur dan Anda tidak dapat keluar sebelum ujian selesai.",
-          )
-        )
-          return;
 
-        localStorage.setItem("eduversa_active_pkg_id", pkgId);
-        window.location.href = "UjianTKA.html";
+        selectedPkgId = pkgId;
+        document.getElementById("confirmPkgDesc").innerHTML =
+          `Anda akan memulai <strong>${pkgName}</strong> (${jmlSoal} soal • durasi <strong>${durasi} menit</strong>). Waktu berjalan mundur segera setelah dimulai.`;
+        document.getElementById("confirmStartModal").style.display = "flex";
       };
 
-      document.addEventListener("DOMContentLoaded", initSimulasiPortal);
+      document.addEventListener("DOMContentLoaded", () => {
+        initSimulasiPortal();
+
+        document
+          .getElementById("btnCancelStart")
+          .addEventListener("click", () => {
+            selectedPkgId = null;
+            document.getElementById("confirmStartModal").style.display = "none";
+          });
+
+        document
+          .getElementById("btnProceedStart")
+          .addEventListener("click", () => {
+            if (!selectedPkgId) return;
+            localStorage.setItem("eduversa_active_pkg_id", selectedPkgId);
+            window.location.href = "UjianTKA.html";
+          });
+      });
     </script>
   </body>
 </html>

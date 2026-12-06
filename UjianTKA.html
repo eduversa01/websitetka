@@ -70,10 +70,22 @@
             SIMULASI TKA
           </div>
           <div
-            id="examQuestionCounter"
-            style="font-size: 0.72rem; color: #94a3b8; margin-top: 2px"
+            style="
+              display: flex;
+              align-items: center;
+              gap: 8px;
+              font-size: 0.72rem;
+              color: #94a3b8;
+              margin-top: 2px;
+            "
           >
-            Soal No. 1 / 0
+            <span id="examQuestionCounter">Soal No. 1 / 0</span>
+            <span>•</span>
+            <span
+              id="examAnsweredCounter"
+              style="color: #38bdf8; font-weight: 600"
+              >Dijawab: 0/0</span
+            >
           </div>
         </div>
 
@@ -308,6 +320,47 @@
       </button>
     </div>
 
+    <!-- MODAL KONFIRMASI SELESAI UJIAN -->
+    <div class="modal-overlay" id="confirmFinishModal" style="padding: 14px">
+      <div
+        class="modal-box"
+        style="max-width: 400px; padding: 20px; border-radius: 14px"
+      >
+        <h3 style="font-size: 1rem; color: #0f172a; margin-bottom: 8px">
+          Kumpulkan Jawaban Ujian?
+        </h3>
+        <div
+          id="finishSummaryWarning"
+          style="
+            font-size: 0.82rem;
+            color: #334155;
+            line-height: 1.5;
+            margin-bottom: 16px;
+          "
+        >
+          -
+        </div>
+        <div style="display: flex; gap: 8px">
+          <button
+            type="button"
+            id="btnCancelFinish"
+            class="btn btn-outline btn-sm"
+            style="flex: 1; margin-top: 0"
+          >
+            Periksa Lagi
+          </button>
+          <button
+            type="button"
+            id="btnConfirmFinish"
+            class="btn btn-success btn-sm"
+            style="flex: 1.3; margin-top: 0; background: #059669"
+          >
+            Ya, Kumpulkan
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- LAYAR HASIL & DIAGNOSTIK KELEMAHAN BAB SETELAH SELESAI -->
     <div
       id="resultOverlay"
@@ -368,7 +421,7 @@
           <div id="weakTopicsContent"></div>
         </div>
 
-        <!-- Kunci & Pembahasan Soal (Khusus Premium) -->
+        <!-- Kunci & Pembahasan Soal -->
         <div
           id="reviewDetailsCard"
           style="
@@ -434,7 +487,6 @@
         });
       }
 
-      // Konversi URL/Path Gambar Bucket Private (eduversa_media) menjadi Signed URL (dengan cache)
       async function resolveMediaImageUrl(rawUrl) {
         if (!rawUrl) return null;
         if (signedImageCache[rawUrl]) return signedImageCache[rawUrl];
@@ -477,13 +529,35 @@
         }
       });
 
-      function saveTempAnswers() {
-        if (sessionId) {
-          localStorage.setItem(
-            `cat_ans_${sessionId}`,
-            JSON.stringify(userAnswers),
+      function isQuestionAnswered(qId) {
+        const ans = userAnswers[qId];
+        if (ans === undefined || ans === null) return false;
+        if (Array.isArray(ans)) {
+          return (
+            ans.length > 0 && ans.every((item) => item !== null && item !== "")
           );
         }
+        return String(ans).trim() !== "";
+      }
+
+      function saveTempState() {
+        if (!sessionId) return;
+        localStorage.setItem(
+          `cat_ans_${sessionId}`,
+          JSON.stringify(userAnswers),
+        );
+        localStorage.setItem(
+          `cat_ragu_${sessionId}`,
+          JSON.stringify(Array.from(raguSet)),
+        );
+      }
+
+      function formatReadableAnswer(val) {
+        if (val === undefined || val === null) return "Tidak Dijawab";
+        if (Array.isArray(val)) {
+          return val.map((v) => (v === null ? "-" : v)).join(", ");
+        }
+        return String(val);
       }
 
       function startServerCountdown() {
@@ -504,7 +578,7 @@
               alert(
                 "Waktu pengerjaan telah habis! Jawaban Anda otomatis dikumpulkan.",
               );
-              finishExam(true);
+              executeSubmitExam();
             }
           }
         };
@@ -514,10 +588,16 @@
       }
 
       function renderNavGrid() {
+        const answeredCount = questions.filter((q) =>
+          isQuestionAnswered(q.id),
+        ).length;
+        document.getElementById("examAnsweredCounter").textContent =
+          `Dijawab: ${answeredCount}/${questions.length}`;
+
         const grid = document.getElementById("navGrid");
         grid.innerHTML = questions
           .map((q, idx) => {
-            const answered = userAnswers[q.id] !== undefined;
+            const answered = isQuestionAnswered(q.id);
             const isRagu = raguSet.has(q.id);
             let bg = "#FFFFFF";
             let color = "#0F172A";
@@ -555,6 +635,17 @@
         document.getElementById("examQuestionCounter").textContent =
           `Soal No. ${currentIdx + 1} / ${questions.length}`;
         document.getElementById("btnPrevQ").disabled = currentIdx === 0;
+
+        const btnRagu = document.getElementById("btnRaguQ");
+        if (raguSet.has(q.id)) {
+          btnRagu.style.background = "#F59E0B";
+          btnRagu.style.color = "#FFFFFF";
+          btnRagu.textContent = "Ditandai Ragu";
+        } else {
+          btnRagu.style.background = "#FFFBEB";
+          btnRagu.style.color = "#B45309";
+          btnRagu.textContent = "Ragu-ragu";
+        }
 
         if (currentIdx === questions.length - 1) {
           document.getElementById("btnNextQ").style.display = "none";
@@ -605,7 +696,7 @@
           optionsHTML = keys
             .map(
               (k) => `
-              <label onclick="selectSingle('${q.id}', '${k}')" style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid ${saved === k ? "#0F172A" : "#E2E8F0"};background:${saved === k ? "#F8FAFC" : "#FFFFFF"};border-radius:8px;margin-bottom:8px;cursor:pointer;font-size:0.88rem;">
+              <label onclick="selectSingle('${q.id}', '${k}')" style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1.5px solid ${saved === k ? "#0F172A" : "#E2E8F0"};background:${saved === k ? "#F8FAFC" : "#FFFFFF"};border-radius:8px;margin-bottom:8px;cursor:pointer;font-size:0.88rem;">
                 <input type="radio" name="opt_${q.id}" ${saved === k ? "checked" : ""} style="margin-top:3px;">
                 <div style="flex:1;">
                   <div><strong>${k}.</strong> ${opts[k] || ""}</div>
@@ -626,7 +717,7 @@
               .map((k) => {
                 const isChk = arrSaved.includes(k);
                 return `
-                  <label onchange="toggleMcma('${q.id}', '${k}', this.querySelector('input').checked)" style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid ${isChk ? "#0F172A" : "#E2E8F0"};background:${isChk ? "#F8FAFC" : "#FFFFFF"};border-radius:8px;margin-bottom:8px;cursor:pointer;font-size:0.88rem;">
+                  <label onchange="toggleMcma('${q.id}', '${k}', this.querySelector('input').checked)" style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1.5px solid ${isChk ? "#0F172A" : "#E2E8F0"};background:${isChk ? "#F8FAFC" : "#FFFFFF"};border-radius:8px;margin-bottom:8px;cursor:pointer;font-size:0.88rem;">
                     <input type="checkbox" ${isChk ? "checked" : ""} style="margin-top:3px;">
                     <div style="flex:1;">
                       <div><strong>${k}.</strong> ${opts[k] || ""}</div>
@@ -681,7 +772,7 @@
 
       window.selectSingle = (qId, val) => {
         userAnswers[qId] = val;
-        saveTempAnswers();
+        saveTempState();
         renderCurrentQuestion();
         renderNavGrid();
       };
@@ -693,7 +784,7 @@
         arr.sort();
         if (arr.length > 0) userAnswers[qId] = arr;
         else delete userAnswers[qId];
-        saveTempAnswers();
+        saveTempState();
         renderCurrentQuestion();
         renderNavGrid();
       };
@@ -704,21 +795,43 @@
           : new Array(totalRows).fill(null);
         arr[rowIdx] = val;
         userAnswers[qId] = arr;
-        saveTempAnswers();
+        saveTempState();
         renderNavGrid();
       };
 
-      async function finishExam(isAuto = false) {
-        if (
-          !isAuto &&
-          !confirm(
-            "Yakin ingin mengakhiri simulasi dan mengumpulkan seluruh jawaban?",
-          )
-        )
-          return;
+      function openFinishConfirmation() {
+        const answeredCount = questions.filter((q) =>
+          isQuestionAnswered(q.id),
+        ).length;
+        const unansweredCount = questions.length - answeredCount;
+        const raguCount = raguSet.size;
 
+        let warningHtml = `Anda telah menjawab <strong>${answeredCount} dari ${questions.length}</strong> soal.`;
+        if (unansweredCount > 0 || raguCount > 0) {
+          warningHtml += `<div style="margin-top:8px;padding:8px 10px;background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;color:#92400E;font-size:0.78rem;">`;
+          if (unansweredCount > 0) {
+            warningHtml += `• Masih ada <strong>${unansweredCount} soal</strong> belum dijawab.<br>`;
+          }
+          if (raguCount > 0) {
+            warningHtml += `• Masih ada <strong>${raguCount} soal</strong> ditandai ragu-ragu.`;
+          }
+          warningHtml += `</div>`;
+        } else {
+          warningHtml += `<div style="margin-top:6px;color:#059669;font-weight:600;font-size:0.78rem;">Seluruh soal sudah terisi dengan lengkap.</div>`;
+        }
+
+        document.getElementById("finishSummaryWarning").innerHTML = warningHtml;
+        document.getElementById("confirmFinishModal").style.display = "flex";
+      }
+
+      async function executeSubmitExam() {
+        document.getElementById("confirmFinishModal").style.display = "none";
         examSubmitted = true;
         clearInterval(timerInterval);
+
+        const btnFinish = document.getElementById("btnFinishExam");
+        btnFinish.disabled = true;
+        btnFinish.textContent = "Mengumpulkan...";
 
         const { data, error } = await supabaseClient.rpc("submit_cat_exam", {
           p_username: username,
@@ -729,22 +842,26 @@
         });
 
         if (error || !data || data.status !== "success") {
-          alert("Terjadi gangguan saat mengirim jawaban. Mencoba ulang...");
+          alert("Terjadi gangguan saat mengirim jawaban. Silakan coba lagi.");
           examSubmitted = false;
+          btnFinish.disabled = false;
+          btnFinish.textContent = "Selesai Ujian";
           return;
         }
 
         localStorage.removeItem(`cat_ans_${sessionId}`);
+        localStorage.removeItem(`cat_ragu_${sessionId}`);
+
         document.getElementById("resScoreBig").textContent = data.skor;
         document.getElementById("resCorrectSummary").textContent =
           `Benar ${data.benar} dari ${data.total} butir soal`;
 
-        // Tampilkan Diagnostik Kelemahan Bab
+        // Diagnostik Kelemahan Bab
         const weakBox = document.getElementById("weakTopicsContent");
         if (data.tier === "free") {
           weakBox.innerHTML = `<p style="font-size:0.8rem;color:#92400E;background:#FFFBEB;border:1px solid #FDE68A;padding:10px;border-radius:8px;">Analisis kelemahan per materi hanya tersedia untuk paket <strong>BASIC</strong> & <strong>PREMIUM</strong>.</p>`;
         } else if (!data.weak_topics || data.weak_topics.length === 0) {
-          weakBox.innerHTML = `<p style="font-size:0.82rem;color:#059669;font-weight:600;">Luar biasa! Seluruh bab pada simulasi ini sudah dikuasai di atas 70%.</p>`;
+          weakBox.innerHTML = `<p style="font-size:0.82rem;color:#059669;font-weight:600;">Luar biasa! Seluruh topik pada simulasi ini sudah dikuasai di atas 70%.</p>`;
         } else {
           weakBox.innerHTML =
             `<p style="font-size:0.78rem;color:#475569;margin-bottom:8px;">Berdasarkan hasil ujian, Anda disarankan mengulang materi berikut:</p>` +
@@ -759,21 +876,21 @@
               .join("");
         }
 
-        // Tampilkan Pembahasan Soal
+        // Pembahasan Soal dengan format jawaban bersih
         const revBox = document.getElementById("reviewDetailsContent");
         revBox.innerHTML = data.details
           .map(
             (d, idx) => `
-              <div style="border:1px solid #E2E8F0;border-radius:8px;padding:10px;font-size:0.8rem;">
+              <div style="border:1px solid ${d.benar ? "#A7F3D0" : "#FECACA"};background:${d.benar ? "#ECFDF5" : "#FEF2F2"};border-radius:8px;padding:10px;font-size:0.8rem;">
                 <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
                   <strong>Soal #${idx + 1} (${d.topik})</strong>
                   <span style="font-weight:700;color:${d.benar ? "#059669" : "#DC2626"};">${d.benar ? "Benar" : "Salah"}</span>
                 </div>
-                <div style="color:#334155;margin-bottom:6px;">${d.pertanyaan}</div>
-                <div style="background:#F8FAFC;padding:8px;border-radius:6px;font-size:0.76rem;color:#475569;">
-                  <div>Jawaban Anda: <strong>${JSON.stringify(d.jawaban_siswa)}</strong></div>
-                  <div>Kunci Jawaban: <strong>${JSON.stringify(d.kunci)}</strong></div>
-                  <div style="margin-top:4px;color:#0F172A;"><strong>Pembahasan:</strong> ${d.pembahasan}</div>
+                <div style="color:#0F172A;margin-bottom:6px;line-height:1.45;">${d.pertanyaan}</div>
+                <div style="background:#FFFFFF;padding:8px 10px;border-radius:6px;font-size:0.76rem;color:#475569;border:1px solid #E2E8F0;">
+                  <div>Jawaban Anda: <strong>${formatReadableAnswer(d.jawaban_siswa)}</strong></div>
+                  <div>Kunci Jawaban: <strong>${formatReadableAnswer(d.kunci)}</strong></div>
+                  <div style="margin-top:4px;padding-top:4px;border-top:1px dashed #E2E8F0;color:#0F172A;"><strong>Pembahasan:</strong> ${d.pembahasan || "-"}</div>
                 </div>
               </div>
             `,
@@ -817,8 +934,12 @@
           return;
         }
 
-        const savedTemp = localStorage.getItem(`cat_ans_${sessionId}`);
-        if (savedTemp) userAnswers = JSON.parse(savedTemp);
+        try {
+          const savedTemp = localStorage.getItem(`cat_ans_${sessionId}`);
+          if (savedTemp) userAnswers = JSON.parse(savedTemp);
+          const savedRagu = localStorage.getItem(`cat_ragu_${sessionId}`);
+          if (savedRagu) raguSet = new Set(JSON.parse(savedRagu));
+        } catch (_) {}
 
         document.getElementById("examPkgTitle").textContent = data.package_name;
         renderNavGrid();
@@ -849,12 +970,25 @@
           if (!q) return;
           if (raguSet.has(q.id)) raguSet.delete(q.id);
           else raguSet.add(q.id);
+          saveTempState();
+          renderCurrentQuestion();
           renderNavGrid();
         });
 
         document
           .getElementById("btnFinishExam")
-          .addEventListener("click", () => finishExam(false));
+          .addEventListener("click", openFinishConfirmation);
+
+        document
+          .getElementById("btnCancelFinish")
+          .addEventListener("click", () => {
+            document.getElementById("confirmFinishModal").style.display =
+              "none";
+          });
+
+        document
+          .getElementById("btnConfirmFinish")
+          .addEventListener("click", executeSubmitExam);
       });
     </script>
   </body>
