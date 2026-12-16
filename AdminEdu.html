@@ -296,6 +296,9 @@
               <select id="stuJenjang" class="form-input">
                 <option value="SD">SD</option>
                 <option value="SMP">SMP</option>
+                <option value="SMA">SMA</option>
+                <option value="SMK">SMK</option>
+                <option value="Umum">Umum</option>
               </select>
             </div>
           </div>
@@ -405,6 +408,9 @@
             <option value="ALL">Semua Jenjang</option>
             <option value="SD">Jenjang SD</option>
             <option value="SMP">Jenjang SMP</option>
+            <option value="SMA">Jenjang SMA</option>
+            <option value="SMK">Jenjang SMK</option>
+            <option value="Umum">Jenjang Umum</option>
           </select>
           <select
             id="filterStudentTier"
@@ -500,9 +506,12 @@
           </div>
           <div style="margin-bottom: 10px">
             <select id="subJenjang" class="form-input">
-              <option value="ALL">Semua Jenjang (SD & SMP)</option>
+              <option value="ALL">Semua Jenjang</option>
               <option value="SD">Khusus SD</option>
               <option value="SMP">Khusus SMP</option>
+              <option value="SMA">Khusus SMA</option>
+              <option value="SMK">Khusus SMK</option>
+              <option value="Umum">Khusus Umum</option>
             </select>
             <input type="hidden" id="subIkon" value="MAPEL" />
           </div>
@@ -571,6 +580,9 @@
             <select id="matJenjang" class="form-input">
               <option value="SD">Jenjang SD</option>
               <option value="SMP">Jenjang SMP</option>
+              <option value="SMA">Jenjang SMA</option>
+              <option value="SMK">Jenjang SMK</option>
+              <option value="Umum">Jenjang Umum</option>
             </select>
           </div>
           <input
@@ -704,9 +716,128 @@
             Publish Materi
           </button>
         </form>
+
+        <!-- FILTER, PENCARIAN & AKSI HAPUS BANYAK MATERI -->
+        <div
+          style="
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 10px;
+            margin-bottom: 10px;
+          "
+        >
+          <div
+            style="
+              display: grid;
+              grid-template-columns: 1fr 1fr;
+              gap: 6px;
+              margin-bottom: 6px;
+            "
+          >
+            <select
+              id="filterMaterialJenjang"
+              class="form-input"
+              style="font-size: 0.74rem; padding: 6px 8px"
+            >
+              <option value="ALL">Semua Jenjang</option>
+              <option value="SD">Jenjang SD</option>
+              <option value="SMP">Jenjang SMP</option>
+              <option value="SMA">Jenjang SMA</option>
+              <option value="SMK">Jenjang SMK</option>
+              <option value="Umum">Jenjang Umum</option>
+            </select>
+            <select
+              id="filterMaterialSubject"
+              class="form-input"
+              style="font-size: 0.74rem; padding: 6px 8px"
+            >
+              <option value="ALL">Semua Mata Pelajaran</option>
+            </select>
+          </div>
+          <input
+            type="text"
+            id="searchMaterialInput"
+            class="form-input"
+            placeholder="Cari judul materi, bab, atau ringkasan..."
+            style="font-size: 0.75rem; padding: 6px 10px"
+          />
+
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              flex-wrap: wrap;
+              gap: 6px;
+              margin-top: 8px;
+              padding-top: 8px;
+              border-top: 1px solid #e2e8f0;
+            "
+          >
+            <label
+              style="
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                font-size: 0.74rem;
+                font-weight: 600;
+                color: #334155;
+                cursor: pointer;
+              "
+            >
+              <input type="checkbox" id="chkSelectAllMaterials" />
+              <span>Pilih Semua Materi Tampil</span>
+            </label>
+
+            <div
+              id="bulkMaterialActions"
+              style="display: none; align-items: center; gap: 6px"
+            >
+              <span
+                id="selectedMaterialCountBadge"
+                style="font-size: 0.72rem; font-weight: 700; color: #0f172a"
+                >0 dipilih</span
+              >
+              <button
+                type="button"
+                id="btnClearMaterialSelection"
+                style="
+                  background: #ffffff;
+                  border: 1px solid #cbd5e1;
+                  color: #475569;
+                  padding: 4px 8px;
+                  border-radius: 6px;
+                  font-size: 0.71rem;
+                  font-weight: 600;
+                  cursor: pointer;
+                "
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                id="btnBulkDeleteMaterials"
+                style="
+                  background: #dc2626;
+                  border: 1px solid #b91c1c;
+                  color: #ffffff;
+                  padding: 4px 10px;
+                  border-radius: 6px;
+                  font-size: 0.72rem;
+                  font-weight: 700;
+                  cursor: pointer;
+                "
+              >
+                Hapus Terpilih (0)
+              </button>
+            </div>
+          </div>
+        </div>
+
         <div
           id="listMaterialsAdmin"
-          style="display: flex; flex-direction: column; gap: 8px"
+          style="display: flex; flex-direction: column; gap: 10px"
         ></div>
       </div>
 
@@ -1248,6 +1379,9 @@
             <select id="pkgJenjang" class="form-input">
               <option value="SD">Jenjang SD</option>
               <option value="SMP">Jenjang SMP</option>
+              <option value="SMA">Jenjang SMA</option>
+              <option value="SMK">Jenjang SMK</option>
+              <option value="Umum">Jenjang Umum</option>
             </select>
           </div>
           <input

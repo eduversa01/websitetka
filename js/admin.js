@@ -6,6 +6,12 @@ const supabaseClient = supabase.createClient(
 const adminUser = localStorage.getItem("eduversa_username");
 const adminToken = localStorage.getItem("eduversa_admin_token");
 
+// Daftar urutan tingkatan pendidikan (mudah ditambah kapan saja)
+const JENJANG_LIST = ["SD", "SMP", "SMA", "SMK", "Umum"];
+
+// State penyimpanan ID materi yang dicentang untuk Hapus Banyak (Bulk Delete)
+let selectedMaterialIds = new Set();
+
 let adminData = {
   subjects: [],
   materials: [],
@@ -157,6 +163,17 @@ async function loadAdminData() {
   }
 
   adminData = data;
+
+  // Bersihkan ID materi terpilih yang sudah tidak ada di database
+  const validMaterialIds = new Set(
+    (adminData.materials || []).map((m) => String(m.id)),
+  );
+  selectedMaterialIds.forEach((id) => {
+    if (!validMaterialIds.has(String(id))) {
+      selectedMaterialIds.delete(id);
+    }
+  });
+
   renderAdminStudents();
   renderAdminSubjects();
   renderAdminMaterials();
@@ -413,7 +430,6 @@ function renderAdminStudents() {
     return;
   }
 
-  const jenjangOrder = ["SD", "SMP"];
   const tierOrder = [
     {
       key: "premium",
@@ -434,7 +450,7 @@ function renderAdminStudents() {
 
   const groupedSections = [];
 
-  jenjangOrder.forEach((jenjang) => {
+  JENJANG_LIST.forEach((jenjang) => {
     const jenjangUsers = filtered.filter((u) => u.jenjang === jenjang);
     if (jenjangUsers.length === 0) return;
 
@@ -488,7 +504,7 @@ function renderAdminStudents() {
     `);
   });
 
-  const otherUsers = filtered.filter((u) => !jenjangOrder.includes(u.jenjang));
+  const otherUsers = filtered.filter((u) => !JENJANG_LIST.includes(u.jenjang));
   if (otherUsers.length > 0) {
     groupedSections.push(otherUsers.map(buildStudentCardHtml).join(""));
   }
@@ -614,11 +630,25 @@ window.toggleReset = async (studentId, allow) => {
 function renderAdminSubjects() {
   const list = document.getElementById("listSubjectsAdmin");
   const select = document.getElementById("matSubjectId");
+  const filterMatSubSelect = document.getElementById("filterMaterialSubject");
+
+  const prevMatSubVal = select.value;
+  const prevFilterSubVal = filterMatSubSelect
+    ? filterMatSubSelect.value
+    : "ALL";
+
   list.innerHTML = "";
   select.innerHTML = "";
+  if (filterMatSubSelect) {
+    filterMatSubSelect.innerHTML =
+      '<option value="ALL">Semua Mata Pelajaran</option>';
+  }
 
-  adminData.subjects.forEach((s) => {
+  (adminData.subjects || []).forEach((s) => {
     select.innerHTML += `<option value="${s.id}">${s.nama_mapel} (${s.jenjang})</option>`;
+    if (filterMatSubSelect) {
+      filterMatSubSelect.innerHTML += `<option value="${s.id}">${s.nama_mapel} (${s.jenjang})</option>`;
+    }
     list.innerHTML += `
       <div class="tryout-item" style="border:1px solid #E2E8F0;border-radius:8px;padding:12px;">
         <div>
@@ -633,6 +663,25 @@ function renderAdminSubjects() {
       </div>
     `;
   });
+
+  if (
+    prevMatSubVal &&
+    (adminData.subjects || []).some(
+      (s) => String(s.id) === String(prevMatSubVal),
+    )
+  ) {
+    select.value = prevMatSubVal;
+  }
+
+  if (
+    filterMatSubSelect &&
+    (prevFilterSubVal === "ALL" ||
+      (adminData.subjects || []).some(
+        (s) => String(s.id) === String(prevFilterSubVal),
+      ))
+  ) {
+    filterMatSubSelect.value = prevFilterSubVal;
+  }
 }
 
 window.editSubject = (id) => {
@@ -657,63 +706,297 @@ window.deleteSubject = async (id) => {
   loadAdminData();
 };
 
-// 3. MANAJEMEN MATERI MULTIMEDIA (MULTI-VIDEO + PDF + HTML INTERAKTIF)
+// 3. MANAJEMEN MATERI MULTIMEDIA (TERKLASIFIKASI PER JENJANG -> MAPEL + HAPUS BANYAK)
+function getFilteredMaterials() {
+  const materials = adminData.materials || [];
+  const jenjangFilter =
+    document.getElementById("filterMaterialJenjang")?.value || "ALL";
+  const subjectFilter =
+    document.getElementById("filterMaterialSubject")?.value || "ALL";
+  const keyword = (document.getElementById("searchMaterialInput")?.value || "")
+    .toLowerCase()
+    .trim();
+
+  return materials.filter((m) => {
+    if (jenjangFilter !== "ALL" && m.jenjang !== jenjangFilter) return false;
+    if (
+      subjectFilter !== "ALL" &&
+      String(m.subject_id) !== String(subjectFilter)
+    )
+      return false;
+    if (keyword) {
+      const hay =
+        `${m.judul || ""} ${m.bab || ""} ${m.ringkasan || ""}`.toLowerCase();
+      if (!hay.includes(keyword)) return false;
+    }
+    return true;
+  });
+}
+
+function updateMaterialBulkToolbar(filteredList = null) {
+  const visibleMaterials = filteredList || getFilteredMaterials();
+  const visibleIds = visibleMaterials.map((m) => String(m.id));
+  const selectedCount = selectedMaterialIds.size;
+
+  const bulkBar = document.getElementById("bulkMaterialActions");
+  const countBadge = document.getElementById("selectedMaterialCountBadge");
+  const bulkDeleteBtn = document.getElementById("btnBulkDeleteMaterials");
+  const selectAllChk = document.getElementById("chkSelectAllMaterials");
+
+  if (bulkBar) {
+    bulkBar.style.display = selectedCount > 0 ? "inline-flex" : "none";
+  }
+  if (countBadge) {
+    countBadge.textContent = `${selectedCount} dipilih`;
+  }
+  if (bulkDeleteBtn) {
+    bulkDeleteBtn.textContent = `Hapus Terpilih (${selectedCount})`;
+  }
+  if (selectAllChk) {
+    selectAllChk.checked =
+      visibleIds.length > 0 &&
+      visibleIds.every((id) => selectedMaterialIds.has(id));
+  }
+}
+
+function buildMaterialCardHtml(m) {
+  const idStr = String(m.id);
+  const isChecked = selectedMaterialIds.has(idStr);
+  const isHtmlDoc = m.pdf_path && /\.html?$/i.test(m.pdf_path);
+  const videos = parseMaterialVideos(m.video_url);
+  const mediaTags = [
+    m.pdf_path ? (isHtmlDoc ? "HTML Interaktif" : "PDF") : "",
+    videos.length > 0 ? `${videos.length} Video` : "",
+    m.audio_path ? "Audio" : "",
+  ]
+    .filter(Boolean)
+    .join(" • ");
+
+  const cardBg = isChecked ? "#FEF2F2" : "#FFFFFF";
+  const borderCol = isChecked ? "#FCA5A5" : "#E2E8F0";
+
+  return `
+    <div style="border:1px solid ${borderCol};background:${cardBg};border-radius:7px;padding:9px 10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+      <div style="display:flex;align-items:flex-start;gap:8px;flex:1;min-width:0;">
+        <input
+          type="checkbox"
+          class="mat-item-checkbox"
+          data-mat-id="${idStr}"
+          ${isChecked ? "checked" : ""}
+          onchange="toggleSelectMaterial('${idStr}', this.checked)"
+          style="margin-top:3px;cursor:pointer;flex-shrink:0;"
+        />
+        <div style="flex:1;min-width:0;">
+          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+            <span class="badge badge-${m.min_tier}" style="font-size:0.64rem;">${m.min_tier.toUpperCase()}</span>
+            <span style="font-size:0.71rem;font-weight:700;color:#475569;">${m.bab}</span>
+          </div>
+          <div style="font-weight:700;font-size:0.84rem;color:#0F172A;margin-top:3px;line-height:1.35;">${m.judul}</div>
+          ${mediaTags ? `<div style="font-size:0.69rem;color:#64748B;margin-top:2px;">${mediaTags}</div>` : ""}
+        </div>
+      </div>
+      <div style="display:flex;gap:5px;flex-shrink:0;">
+        <button type="button" onclick="editMaterial('${idStr}')" style="padding:4px 8px;border-radius:5px;border:1px solid #CBD5E1;background:white;color:#0F172A;font-size:0.71rem;font-weight:600;cursor:pointer;">Edit</button>
+        <button type="button" onclick="deleteMaterial('${idStr}')" style="padding:4px 8px;border-radius:5px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.71rem;font-weight:600;cursor:pointer;">Hapus</button>
+      </div>
+    </div>
+  `;
+}
+
 function renderAdminMaterials() {
   const list = document.getElementById("listMaterialsAdmin");
   const quizMatSelect = document.getElementById("quizMaterialId");
   const prevSelectedQuizMat = quizMatSelect.value;
   quizMatSelect.innerHTML = "";
 
-  if (adminData.materials.length === 0) {
+  const allMaterials = adminData.materials || [];
+  const subjects = adminData.subjects || [];
+
+  if (allMaterials.length === 0) {
     quizMatSelect.innerHTML =
       '<option value="">-- Belum ada materi (buat di tab Materi dulu) --</option>';
     list.innerHTML =
-      '<p style="text-align:center;color:#64748B;font-size:0.84rem;">Belum ada materi yang dibuat.</p>';
+      '<p style="text-align:center;color:#64748B;font-size:0.84rem;padding:12px;">Belum ada materi yang dibuat.</p>';
+    updateMaterialBulkToolbar([]);
     return;
   }
 
-  adminData.materials.forEach((m) => {
+  allMaterials.forEach((m) => {
     quizMatSelect.innerHTML += `<option value="${m.id}">[${m.jenjang}] ${m.bab} - ${m.judul}</option>`;
   });
 
   if (
     prevSelectedQuizMat &&
-    adminData.materials.some((m) => m.id === prevSelectedQuizMat)
+    allMaterials.some((m) => String(m.id) === String(prevSelectedQuizMat))
   ) {
     quizMatSelect.value = prevSelectedQuizMat;
   }
 
-  list.innerHTML = adminData.materials
-    .map((m) => {
-      const isHtmlDoc = m.pdf_path && /\.html?$/i.test(m.pdf_path);
-      const videos = parseMaterialVideos(m.video_url);
-      const mediaTags = [
-        m.pdf_path ? (isHtmlDoc ? "HTML Interaktif" : "PDF") : "",
-        videos.length > 0 ? `${videos.length} Video` : "",
-        m.audio_path ? "Audio" : "",
-      ]
-        .filter(Boolean)
-        .join(" • ");
+  const filtered = getFilteredMaterials();
+  updateMaterialBulkToolbar(filtered);
+
+  if (filtered.length === 0) {
+    list.innerHTML =
+      '<p style="text-align:center;color:#64748B;font-size:0.84rem;padding:12px;">Tidak ada materi yang cocok dengan filter / pencarian.</p>';
+    return;
+  }
+
+  // Kumpulkan semua jenjang yang ada (urut sesuai JENJANG_LIST, lalu sisanya jika ada)
+  const existingJenjangs = Array.from(
+    new Set(filtered.map((m) => m.jenjang || "Lainnya")),
+  );
+  const orderedJenjangs = [
+    ...JENJANG_LIST.filter((j) => existingJenjangs.includes(j)),
+    ...existingJenjangs.filter((j) => !JENJANG_LIST.includes(j)),
+  ];
+
+  const jenjangSectionsHtml = orderedJenjangs
+    .map((jenjang) => {
+      const jenjangMaterials = filtered.filter(
+        (m) => (m.jenjang || "Lainnya") === jenjang,
+      );
+      if (jenjangMaterials.length === 0) return "";
+
+      const jenjangIds = jenjangMaterials.map((m) => String(m.id));
+      const allJenjangSelected =
+        jenjangIds.length > 0 &&
+        jenjangIds.every((id) => selectedMaterialIds.has(id));
+
+      // Kelompokkan per Mata Pelajaran di dalam Jenjang ini
+      const subjectGroups = [];
+      const seenSubjectIds = new Set();
+
+      subjects.forEach((sub) => {
+        const subMats = jenjangMaterials.filter(
+          (m) => String(m.subject_id) === String(sub.id),
+        );
+        if (subMats.length > 0) {
+          seenSubjectIds.add(String(sub.id));
+          subjectGroups.push({
+            key: `${jenjang}_${sub.id}`,
+            label: sub.nama_mapel,
+            kode: sub.kode_mapel,
+            items: subMats,
+          });
+        }
+      });
+
+      // Cadangan jika ada materi dengan subject_id tidak ditemukan di daftar mapel
+      const orphanMats = jenjangMaterials.filter(
+        (m) => !seenSubjectIds.has(String(m.subject_id)),
+      );
+      if (orphanMats.length > 0) {
+        subjectGroups.push({
+          key: `${jenjang}_other`,
+          label: "Mata Pelajaran Lainnya",
+          kode: "UMUM",
+          items: orphanMats,
+        });
+      }
+
+      const subjectHtml = subjectGroups
+        .map((grp) => {
+          // Urutkan materi berdasarkan Bab & Judul secara natural (Bab 1, Bab 2, dst.)
+          const sortedItems = [...grp.items].sort((a, b) =>
+            `${a.bab || ""} ${a.judul || ""}`.localeCompare(
+              `${b.bab || ""} ${b.judul || ""}`,
+              "id",
+              { numeric: true, sensitivity: "base" },
+            ),
+          );
+
+          const grpIds = sortedItems.map((m) => String(m.id));
+          const allGrpSelected =
+            grpIds.length > 0 &&
+            grpIds.every((id) => selectedMaterialIds.has(id));
+
+          return `
+            <details open style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;padding:8px 10px;">
+              <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <input
+                    type="checkbox"
+                    ${allGrpSelected ? "checked" : ""}
+                    onclick="event.stopPropagation()"
+                    onchange="toggleSelectMaterialGroup(${JSON.stringify(grpIds).replace(/"/g, "&quot;")}, this.checked)"
+                    title="Pilih semua materi pada mapel ${grp.label}"
+                    style="cursor:pointer;"
+                  />
+                  <span style="background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE;font-size:0.66rem;font-weight:700;padding:1px 6px;border-radius:4px;">
+                    ${grp.kode}
+                  </span>
+                  <strong style="font-size:0.82rem;color:#0F172A;">${grp.label}</strong>
+                </div>
+                <span style="font-size:0.7rem;font-weight:700;color:#475569;background:#F1F5F9;padding:2px 8px;border-radius:999px;">
+                  ${sortedItems.length} Materi
+                </span>
+              </summary>
+              <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">
+                ${sortedItems.map(buildMaterialCardHtml).join("")}
+              </div>
+            </details>
+          `;
+        })
+        .join("");
 
       return `
-        <div class="tryout-item" style="border:1px solid #E2E8F0;border-radius:8px;padding:12px;">
-          <div>
-            <span class="badge badge-${m.min_tier}">${m.jenjang} • ${m.min_tier.toUpperCase()}</span>
-            <div style="font-weight:700;font-size:0.88rem;color:#0F172A;margin-top:4px;">${m.judul}</div>
-            <div style="font-size:0.73rem;color:#64748B;margin-top:2px;">${m.bab} ${mediaTags ? `• ${mediaTags}` : ""}</div>
+        <details open style="background:#F8FAFC;border:1px solid #CBD5E1;border-radius:10px;padding:10px 12px;">
+          <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div style="display:flex;align-items:center;gap:7px;">
+              <input
+                type="checkbox"
+                ${allJenjangSelected ? "checked" : ""}
+                onclick="event.stopPropagation()"
+                onchange="toggleSelectMaterialGroup(${JSON.stringify(jenjangIds).replace(/"/g, "&quot;")}, this.checked)"
+                title="Pilih semua materi Jenjang ${jenjang}"
+                style="cursor:pointer;"
+              />
+              <span style="background:#0F172A;color:#FFFFFF;font-size:0.72rem;font-weight:800;padding:3px 8px;border-radius:5px;">
+                JENJANG ${jenjang}
+              </span>
+              <span style="font-size:0.74rem;color:#475569;font-weight:600;">
+                ${subjectGroups.length} Mapel
+              </span>
+            </div>
+            <span style="background:#E2E8F0;color:#0F172A;font-size:0.71rem;font-weight:700;padding:2px 8px;border-radius:999px;">
+              ${jenjangMaterials.length} Total
+            </span>
+          </summary>
+          <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
+            ${subjectHtml}
           </div>
-          <div style="display:flex;gap:6px;">
-            <button type="button" onclick="editMaterial('${m.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #CBD5E1;background:white;color:#0F172A;font-size:0.73rem;font-weight:600;cursor:pointer;">Edit</button>
-            <button type="button" onclick="deleteMaterial('${m.id}')" style="padding:5px 9px;border-radius:6px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.73rem;font-weight:600;cursor:pointer;">Hapus</button>
-          </div>
-        </div>
+        </details>
       `;
     })
-    .join("");
+    .filter(Boolean);
+
+  list.innerHTML = jenjangSectionsHtml.join("");
 }
 
+window.toggleSelectMaterial = (id, checked) => {
+  const idStr = String(id);
+  if (checked) {
+    selectedMaterialIds.add(idStr);
+  } else {
+    selectedMaterialIds.delete(idStr);
+  }
+  renderAdminMaterials();
+};
+
+window.toggleSelectMaterialGroup = (ids, checked) => {
+  (ids || []).forEach((id) => {
+    const idStr = String(id);
+    if (checked) {
+      selectedMaterialIds.add(idStr);
+    } else {
+      selectedMaterialIds.delete(idStr);
+    }
+  });
+  renderAdminMaterials();
+};
+
 window.editMaterial = (id) => {
-  const m = adminData.materials.find((x) => x.id === id);
+  const m = adminData.materials.find((x) => String(x.id) === String(id));
   if (!m) return;
   document.getElementById("matId").value = m.id;
   document.getElementById("matSubjectId").value = m.subject_id;
@@ -754,6 +1037,7 @@ window.deleteMaterial = async (id) => {
     p_token: adminToken,
     p_id: id,
   });
+  selectedMaterialIds.delete(String(id));
   loadAdminData();
 };
 
@@ -1549,6 +1833,83 @@ document.addEventListener("DOMContentLoaded", () => {
   document
     .getElementById("btnRefreshStudents")
     .addEventListener("click", loadAdminData);
+
+  // Listener Filter, Pencarian & Hapus Banyak pada Tab Materi
+  document
+    .getElementById("filterMaterialJenjang")
+    .addEventListener("change", renderAdminMaterials);
+  document
+    .getElementById("filterMaterialSubject")
+    .addEventListener("change", renderAdminMaterials);
+  document
+    .getElementById("searchMaterialInput")
+    .addEventListener("input", renderAdminMaterials);
+
+  document
+    .getElementById("chkSelectAllMaterials")
+    .addEventListener("change", function () {
+      const visibleMaterials = getFilteredMaterials();
+      visibleMaterials.forEach((m) => {
+        const idStr = String(m.id);
+        if (this.checked) {
+          selectedMaterialIds.add(idStr);
+        } else {
+          selectedMaterialIds.delete(idStr);
+        }
+      });
+      renderAdminMaterials();
+    });
+
+  document
+    .getElementById("btnClearMaterialSelection")
+    .addEventListener("click", () => {
+      selectedMaterialIds.clear();
+      renderAdminMaterials();
+    });
+
+  document
+    .getElementById("btnBulkDeleteMaterials")
+    .addEventListener("click", async () => {
+      const idsToDelete = Array.from(selectedMaterialIds);
+      if (idsToDelete.length === 0) return;
+
+      if (
+        !confirm(
+          `Yakin ingin menghapus ${idsToDelete.length} materi yang dipilih secara permanen?`,
+        )
+      ) {
+        return;
+      }
+
+      const btn = document.getElementById("btnBulkDeleteMaterials");
+      btn.disabled = true;
+      btn.textContent = `Menghapus (${idsToDelete.length})...`;
+
+      let failedCount = 0;
+      for (const id of idsToDelete) {
+        const { error } = await supabaseClient.rpc("admin_delete_material", {
+          p_username: adminUser,
+          p_token: adminToken,
+          p_id: id,
+        });
+        if (error) {
+          failedCount++;
+        } else {
+          selectedMaterialIds.delete(String(id));
+        }
+      }
+
+      btn.disabled = false;
+      if (failedCount > 0) {
+        alert(
+          `${idsToDelete.length - failedCount} materi berhasil dihapus, ${failedCount} materi gagal dihapus.`,
+        );
+      } else {
+        alert(`${idsToDelete.length} materi berhasil dihapus!`);
+      }
+
+      loadAdminData();
+    });
 
   document
     .getElementById("filterQuizMaterial")
