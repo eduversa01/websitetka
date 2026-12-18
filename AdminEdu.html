@@ -1322,28 +1322,62 @@
           </button>
         </form>
 
+        <!-- FILTER BERTINGKAT EVAL BAB: JENJANG -> MAPEL -> BAB -->
         <div
           style="
-            display: grid;
-            grid-template-columns: 1.5fr 1fr;
-            gap: 6px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 10px;
             margin-bottom: 10px;
           "
         >
-          <select
-            id="filterQuizMaterial"
-            class="form-input"
-            style="font-size: 0.76rem; padding: 6px 8px"
+          <div
+            style="
+              display: grid;
+              grid-template-columns: 1fr 1fr;
+              gap: 6px;
+              margin-bottom: 6px;
+            "
           >
-            <option value="ALL">Semua Materi (Dikelompokkan per Bab)</option>
-          </select>
-          <input
-            type="text"
-            id="searchQuizInput"
-            class="form-input"
-            placeholder="Cari teks pertanyaan..."
-            style="font-size: 0.76rem; padding: 6px 10px"
-          />
+            <select
+              id="filterQuizJenjang"
+              class="form-input"
+              style="font-size: 0.74rem; padding: 6px 8px"
+            >
+              <option value="ALL">Semua Jenjang</option>
+              <option value="SD">Jenjang SD</option>
+              <option value="SMP">Jenjang SMP</option>
+              <option value="SMA">Jenjang SMA</option>
+              <option value="SMK">Jenjang SMK</option>
+              <option value="Umum">Jenjang Umum</option>
+            </select>
+            <select
+              id="filterQuizSubject"
+              class="form-input"
+              style="font-size: 0.74rem; padding: 6px 8px"
+            >
+              <option value="ALL">Semua Mata Pelajaran</option>
+            </select>
+          </div>
+          <div
+            style="display: grid; grid-template-columns: 1.4fr 1fr; gap: 6px"
+          >
+            <select
+              id="filterQuizMaterial"
+              class="form-input"
+              style="font-size: 0.74rem; padding: 6px 8px"
+            >
+              <option value="ALL">Semua Bab / Materi</option>
+            </select>
+            <input
+              type="text"
+              id="searchQuizInput"
+              class="form-input"
+              placeholder="Cari teks pertanyaan..."
+              style="font-size: 0.74rem; padding: 6px 10px"
+            />
+          </div>
         </div>
 
         <div
