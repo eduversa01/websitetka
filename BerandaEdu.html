@@ -89,6 +89,152 @@
         transition: width 0.3s ease;
       }
 
+      /* TOOLBAR FILTER & PENCARIAN BAB */
+      .bab-toolbar {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      .bab-search-wrap {
+        position: relative;
+        width: 100%;
+      }
+      .bab-search-icon {
+        position: absolute;
+        left: 11px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #64748b;
+        pointer-events: none;
+        display: flex;
+      }
+      .bab-search-input {
+        width: 100%;
+        padding: 9px 34px 9px 34px;
+        font-size: 0.82rem;
+        color: #0f172a;
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        outline: none;
+        box-sizing: border-box;
+        transition:
+          border-color 0.15s ease,
+          background 0.15s ease,
+          box-shadow 0.15s ease;
+      }
+      .bab-search-input:focus {
+        background: #ffffff;
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+      }
+      .bab-search-clear {
+        position: absolute;
+        right: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: #e2e8f0;
+        color: #334155;
+        border: none;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        font-size: 0.85rem;
+        line-height: 1;
+        cursor: pointer;
+        display: none;
+        align-items: center;
+        justify-content: center;
+      }
+      .bab-filter-chips {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        padding-bottom: 2px;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+      }
+      .bab-filter-chips::-webkit-scrollbar {
+        display: none;
+      }
+      .filter-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 11px;
+        border-radius: 999px;
+        font-size: 0.74rem;
+        font-weight: 600;
+        background: #f8fafc;
+        color: #475569;
+        border: 1px solid #e2e8f0;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition:
+          background 0.15s ease,
+          color 0.15s ease,
+          border-color 0.15s ease;
+      }
+      .filter-chip:hover {
+        background: #f1f5f9;
+        color: #0f172a;
+      }
+      .filter-chip .chip-count {
+        font-size: 0.68rem;
+        font-weight: 700;
+        padding: 1px 6px;
+        border-radius: 999px;
+        background: #e2e8f0;
+        color: #334155;
+      }
+      .filter-chip.active[data-filter="all"] {
+        background: #0f172a;
+        color: #ffffff;
+        border-color: #0f172a;
+      }
+      .filter-chip.active[data-filter="all"] .chip-count {
+        background: rgba(255, 255, 255, 0.18);
+        color: #ffffff;
+      }
+      .filter-chip.active[data-filter="unstudied"] {
+        background: #334155;
+        color: #ffffff;
+        border-color: #334155;
+      }
+      .filter-chip.active[data-filter="unstudied"] .chip-count {
+        background: rgba(255, 255, 255, 0.2);
+        color: #ffffff;
+      }
+      .filter-chip.active[data-filter="ready"] {
+        background: #eff6ff;
+        color: #1d4ed8;
+        border-color: #93c5fd;
+      }
+      .filter-chip.active[data-filter="ready"] .chip-count {
+        background: #2563eb;
+        color: #ffffff;
+      }
+      .filter-chip.active[data-filter="incomplete"] {
+        background: #fffbeb;
+        color: #b45309;
+        border-color: #fcd34d;
+      }
+      .filter-chip.active[data-filter="incomplete"] .chip-count {
+        background: #d97706;
+        color: #ffffff;
+      }
+      .filter-chip.active[data-filter="completed"] {
+        background: #ecfdf5;
+        color: #047857;
+        border-color: #6ee7b7;
+      }
+      .filter-chip.active[data-filter="completed"] .chip-count {
+        background: #059669;
+        color: #ffffff;
+      }
+
       /* 5 VARIASI STATUS KARTU BAB */
       .bab-card {
         background: #ffffff;
@@ -133,6 +279,15 @@
       }
       .bab-card.is-recommended {
         box-shadow: 0 4px 14px rgba(37, 99, 235, 0.12);
+      }
+
+      .bab-empty-state {
+        grid-column: 1 / -1;
+        text-align: center;
+        padding: 28px 18px;
+        background: #f8fafc;
+        border: 1px dashed #cbd5e1;
+        border-radius: 12px;
       }
 
       .bab-actions-row {
@@ -418,6 +573,17 @@
           max-width: 1120px;
           padding: 26px 34px 52px;
           margin: 24px auto;
+        }
+
+        .bab-toolbar {
+          flex-direction: row;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+        }
+        .bab-search-wrap {
+          max-width: 280px;
+          flex-shrink: 0;
         }
 
         .student-card {
@@ -787,6 +953,91 @@
         <span style="font-size: 0.69rem; color: #64748b"
           >Target Tuntas: Skor 100</span
         >
+      </div>
+
+      <!-- TOOLBAR FILTER & PENCARIAN BAB (UNTUK 50+ BAB) -->
+      <div class="bab-toolbar">
+        <div
+          class="bab-filter-chips"
+          id="babFilterChips"
+          role="tablist"
+          aria-label="Filter status bab"
+        >
+          <button
+            type="button"
+            class="filter-chip active"
+            data-filter="all"
+            role="tab"
+          >
+            Semua <span class="chip-count" id="countAll">0</span>
+          </button>
+          <button
+            type="button"
+            class="filter-chip"
+            data-filter="unstudied"
+            role="tab"
+          >
+            Belum Dipelajari
+            <span class="chip-count" id="countUnstudied">0</span>
+          </button>
+          <button
+            type="button"
+            class="filter-chip"
+            data-filter="ready"
+            role="tab"
+          >
+            Siap Evaluasi <span class="chip-count" id="countReady">0</span>
+          </button>
+          <button
+            type="button"
+            class="filter-chip"
+            data-filter="incomplete"
+            role="tab"
+          >
+            Belum Tuntas <span class="chip-count" id="countIncomplete">0</span>
+          </button>
+          <button
+            type="button"
+            class="filter-chip"
+            data-filter="completed"
+            role="tab"
+          >
+            Tuntas <span class="chip-count" id="countCompleted">0</span>
+          </button>
+        </div>
+
+        <div class="bab-search-wrap">
+          <span class="bab-search-icon">
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+          </span>
+          <input
+            type="text"
+            id="babSearchInput"
+            class="bab-search-input"
+            placeholder="Cari bab atau judul materi..."
+            autocomplete="off"
+          />
+          <button
+            type="button"
+            id="babSearchClear"
+            class="bab-search-clear"
+            aria-label="Hapus pencarian"
+          >
+            &times;
+          </button>
+        </div>
       </div>
 
       <div class="material-list" id="materialList">

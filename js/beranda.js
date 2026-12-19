@@ -14,6 +14,8 @@ let allMaterials = [];
 let allTryouts = [];
 let studiedMaterialIds = new Set();
 let activeSubjectId = null;
+let activeStatusFilter = "all";
+let searchQuery = "";
 let chartMaterialId = null;
 let currentMaterial = null;
 let recommendedMaterial = null;
@@ -570,6 +572,48 @@ function isMaterialStudied(mat) {
   );
 }
 
+function getMaterialStatusKey(mat) {
+  if (mat.is_locked) return "locked";
+  if (mat.is_completed) return "completed";
+  if (mat.has_attempted) return "incomplete";
+  if (isMaterialStudied(mat)) return "ready";
+  return "unstudied";
+}
+
+function updateFilterChipsAndCounts() {
+  const subMaterials = allMaterials.filter(
+    (m) => m.subject_id === activeSubjectId,
+  );
+  const counts = {
+    all: subMaterials.length,
+    unstudied: 0,
+    ready: 0,
+    incomplete: 0,
+    completed: 0,
+  };
+
+  subMaterials.forEach((m) => {
+    const key = getMaterialStatusKey(m);
+    if (key in counts) counts[key]++;
+  });
+
+  const elAll = document.getElementById("countAll");
+  const elUnstudied = document.getElementById("countUnstudied");
+  const elReady = document.getElementById("countReady");
+  const elIncomplete = document.getElementById("countIncomplete");
+  const elCompleted = document.getElementById("countCompleted");
+
+  if (elAll) elAll.textContent = counts.all;
+  if (elUnstudied) elUnstudied.textContent = counts.unstudied;
+  if (elReady) elReady.textContent = counts.ready;
+  if (elIncomplete) elIncomplete.textContent = counts.incomplete;
+  if (elCompleted) elCompleted.textContent = counts.completed;
+
+  document.querySelectorAll("#babFilterChips .filter-chip").forEach((chip) => {
+    chip.classList.toggle("active", chip.dataset.filter === activeStatusFilter);
+  });
+}
+
 // Update Ringkasan Progres Mapel & Kartu Rekomendasi "Lanjutkan Belajar"
 function updateSubjectSummaryAndResume() {
   const activeSub = allSubjects.find((s) => s.id === activeSubjectId);
@@ -697,6 +741,12 @@ function renderSubjects() {
     btn.textContent = sub.nama_mapel;
     btn.onclick = () => {
       activeSubjectId = sub.id;
+      activeStatusFilter = "all";
+      searchQuery = "";
+      const sInput = document.getElementById("babSearchInput");
+      const sClear = document.getElementById("babSearchClear");
+      if (sInput) sInput.value = "";
+      if (sClear) sClear.style.display = "none";
       chartMaterialId = null;
       renderSubjects();
       updateSubjectSummaryAndResume();
@@ -708,11 +758,62 @@ function renderSubjects() {
 
 function renderMaterials() {
   const listContainer = document.getElementById("materialList");
-  const filtered = allMaterials.filter((m) => m.subject_id === activeSubjectId);
+  const subMaterials = allMaterials.filter(
+    (m) => m.subject_id === activeSubjectId,
+  );
 
-  if (filtered.length === 0) {
+  updateFilterChipsAndCounts();
+
+  if (subMaterials.length === 0) {
     listContainer.innerHTML =
       '<p style="text-align:center;color:#64748B;font-size:0.84rem;padding:20px;grid-column:1/-1;">Belum ada materi untuk mata pelajaran ini.</p>';
+    return;
+  }
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filtered = subMaterials.filter((mat) => {
+    if (
+      activeStatusFilter !== "all" &&
+      getMaterialStatusKey(mat) !== activeStatusFilter
+    ) {
+      return false;
+    }
+    if (normalizedQuery) {
+      const hay =
+        `${mat.bab || ""} ${mat.judul || ""} ${mat.ringkasan || ""}`.toLowerCase();
+      if (!hay.includes(normalizedQuery)) return false;
+    }
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    const emptyMsg = normalizedQuery
+      ? `Tidak ada bab yang cocok dengan pencarian "${escapeHtmlSafe(searchQuery)}".`
+      : "Tidak ada bab pada filter status ini.";
+    listContainer.innerHTML = `
+      <div class="bab-empty-state">
+        <p style="font-size:0.85rem;color:#475569;margin-bottom:10px;">${emptyMsg}</p>
+        <button
+          type="button"
+          id="btnResetBabFilter"
+          style="background:#0F172A;color:#FFFFFF;border:none;border-radius:8px;padding:7px 14px;font-size:0.78rem;font-weight:600;cursor:pointer;"
+        >
+          Tampilkan Semua Bab
+        </button>
+      </div>
+    `;
+    const btnReset = document.getElementById("btnResetBabFilter");
+    if (btnReset) {
+      btnReset.onclick = () => {
+        activeStatusFilter = "all";
+        searchQuery = "";
+        const sInput = document.getElementById("babSearchInput");
+        const sClear = document.getElementById("babSearchClear");
+        if (sInput) sInput.value = "";
+        if (sClear) sClear.style.display = "none";
+        renderMaterials();
+      };
+    }
     return;
   }
 
@@ -727,19 +828,20 @@ function renderMaterials() {
     const attempts = mat.attempts || [];
     const attemptCount = attempts.length;
     const studied = isMaterialStudied(mat);
+    const statusKey = getMaterialStatusKey(mat);
 
     let statusClass = "status-unstudied";
     let statusBadgeHTML = "";
-    if (mat.is_locked) {
+    if (statusKey === "locked") {
       statusClass = "status-locked";
       statusBadgeHTML = `<span style="display:inline-flex;align-items:center;gap:4px;font-size:0.69rem;font-weight:700;color:#64748B;background:#E2E8F0;padding:3px 8px;border-radius:999px;">${ICONS.lock} Paket ${mat.min_tier.toUpperCase()}</span>`;
-    } else if (mat.is_completed) {
+    } else if (statusKey === "completed") {
       statusClass = "status-completed";
       statusBadgeHTML = `<span style="display:inline-flex;align-items:center;gap:4px;font-size:0.69rem;font-weight:700;color:#059669;background:#ECFDF5;border:1px solid #A7F3D0;padding:3px 8px;border-radius:999px;">${ICONS.check} Tuntas 100</span>`;
-    } else if (mat.has_attempted) {
+    } else if (statusKey === "incomplete") {
       statusClass = "status-incomplete";
       statusBadgeHTML = `<span style="display:inline-flex;align-items:center;gap:4px;font-size:0.69rem;font-weight:700;color:#B45309;background:#FFFBEB;border:1px solid #FDE68A;padding:3px 8px;border-radius:999px;">${ICONS.alert} Belum Tuntas (${mat.skor_evaluasi})</span>`;
-    } else if (studied) {
+    } else if (statusKey === "ready") {
       statusClass = "status-ready";
       statusBadgeHTML = `<span style="display:inline-flex;align-items:center;gap:4px;font-size:0.69rem;font-weight:700;color:#1D4ED8;background:#EFF6FF;border:1px solid #BFDBFE;padding:3px 8px;border-radius:999px;">Siap Evaluasi</span>`;
     } else {
@@ -1271,6 +1373,36 @@ async function initBeranda() {
 
 document.addEventListener("DOMContentLoaded", () => {
   initBeranda();
+
+  // Event Listener Chip Filter Status Bab
+  document.querySelectorAll("#babFilterChips .filter-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      activeStatusFilter = chip.dataset.filter || "all";
+      renderMaterials();
+    });
+  });
+
+  // Event Listener Pencarian Bab Real-Time
+  const searchInput = document.getElementById("babSearchInput");
+  const searchClear = document.getElementById("babSearchClear");
+  if (searchInput) {
+    searchInput.addEventListener("input", () => {
+      searchQuery = searchInput.value;
+      if (searchClear) {
+        searchClear.style.display = searchQuery ? "inline-flex" : "none";
+      }
+      renderMaterials();
+    });
+  }
+  if (searchClear && searchInput) {
+    searchClear.addEventListener("click", () => {
+      searchQuery = "";
+      searchInput.value = "";
+      searchClear.style.display = "none";
+      searchInput.focus();
+      renderMaterials();
+    });
+  }
 
   const resumeCard = document.getElementById("resumeLearningCard");
   if (resumeCard) {
