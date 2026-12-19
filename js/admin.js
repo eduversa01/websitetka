@@ -12,6 +12,10 @@ const JENJANG_LIST = ["SD", "SMP", "SMA", "SMK", "Umum"];
 // State penyimpanan ID materi yang dicentang untuk Hapus Banyak (Bulk Delete)
 let selectedMaterialIds = new Set();
 
+// State ID siswa yang dipilih untuk pengumuman personal
+let selectedAnnouncementUserIds = new Set();
+let adminAnnouncements = [];
+
 let adminData = {
   subjects: [],
   materials: [],
@@ -179,6 +183,8 @@ async function loadAdminData() {
   renderAdminMaterials();
   renderAdminQuizzes();
   renderAdminTryouts();
+  renderAnnouncementStudentPicker();
+  loadAdminAnnouncements();
 
   if (settingsData && typeof settingsData === "object") {
     const bcActiveEl = document.getElementById("bcActive");
@@ -200,6 +206,154 @@ async function loadAdminData() {
     }
   }
 }
+
+// ==========================================
+// 0. PENGUMUMAN MASSAL & PERSONAL (TARGETED)
+// ==========================================
+function getFilteredAnnouncementStudents() {
+  const users = adminData.users || [];
+  const keyword = (document.getElementById("annSearchStudent")?.value || "")
+    .toLowerCase()
+    .trim();
+  const jenjang = document.getElementById("annFilterJenjang")?.value || "ALL";
+
+  return users.filter((u) => {
+    if (u.role && u.role !== "student") return false;
+    if (jenjang !== "ALL" && u.jenjang !== jenjang) return false;
+    if (keyword) {
+      const hay = `${u.nama_siswa || ""} ${u.username || ""}`.toLowerCase();
+      if (!hay.includes(keyword)) return false;
+    }
+    return true;
+  });
+}
+
+function renderAnnouncementStudentPicker() {
+  const listEl = document.getElementById("annStudentChecklist");
+  const countEl = document.getElementById("annSelectedCount");
+  const selectAllEl = document.getElementById("annSelectAllVisible");
+  if (!listEl) return;
+
+  const filtered = getFilteredAnnouncementStudents();
+  const visibleIds = filtered.map((u) => String(u.id));
+
+  if (countEl) {
+    countEl.textContent = `${selectedAnnouncementUserIds.size} siswa dipilih`;
+  }
+  if (selectAllEl) {
+    selectAllEl.checked =
+      visibleIds.length > 0 &&
+      visibleIds.every((id) => selectedAnnouncementUserIds.has(id));
+  }
+
+  if (filtered.length === 0) {
+    listEl.innerHTML =
+      '<p style="font-size:0.76rem;color:#64748B;text-align:center;padding:8px;">Tidak ada siswa yang sesuai.</p>';
+    return;
+  }
+
+  listEl.innerHTML = filtered
+    .map((u) => {
+      const idStr = String(u.id);
+      const checked = selectedAnnouncementUserIds.has(idStr);
+      return `
+        <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#FFFFFF;border:1px solid ${checked ? "#93C5FD" : "#E2E8F0"};border-radius:7px;padding:7px 9px;cursor:pointer;font-size:0.78rem;">
+          <span style="display:flex;align-items:center;gap:8px;min-width:0;">
+            <input
+              type="checkbox"
+              ${checked ? "checked" : ""}
+              onchange="toggleAnnouncementStudent('${idStr}', this.checked)"
+            />
+            <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+              <strong>${u.nama_siswa || u.username}</strong>
+              <span style="color:#64748B;">(@${u.username})</span>
+            </span>
+          </span>
+          <span style="font-size:0.65rem;font-weight:700;padding:2px 6px;border-radius:4px;background:#F1F5F9;color:#334155;flex-shrink:0;">
+            ${u.jenjang || "-"} • ${(u.tier || "free").toUpperCase()}
+          </span>
+        </label>
+      `;
+    })
+    .join("");
+}
+
+window.toggleAnnouncementStudent = (id, checked) => {
+  const idStr = String(id);
+  if (checked) selectedAnnouncementUserIds.add(idStr);
+  else selectedAnnouncementUserIds.delete(idStr);
+  renderAnnouncementStudentPicker();
+};
+
+async function loadAdminAnnouncements() {
+  const container = document.getElementById("listAnnouncementsAdmin");
+  if (!container) return;
+
+  const { data, error } = await supabaseClient.rpc("admin_get_announcements", {
+    p_username: adminUser,
+    p_token: adminToken,
+  });
+
+  if (error || !data || data.status !== "success") {
+    container.innerHTML =
+      '<p style="font-size:0.78rem;color:#DC2626;text-align:center;">Gagal memuat riwayat pengumuman.</p>';
+    return;
+  }
+
+  adminAnnouncements = data.items || [];
+  if (adminAnnouncements.length === 0) {
+    container.innerHTML =
+      '<p style="font-size:0.78rem;color:#64748B;text-align:center;padding:8px;">Belum ada pengumuman yang dikirim.</p>';
+    return;
+  }
+
+  container.innerHTML = adminAnnouncements
+    .map((a) => {
+      const targetBadge =
+        a.target_type === "all"
+          ? `<span style="background:#DBEAFE;color:#1D4ED8;font-size:0.65rem;font-weight:700;padding:2px 7px;border-radius:999px;">SEMUA SISWA</span>`
+          : `<span style="background:#FEF3C7;color:#92400E;font-size:0.65rem;font-weight:700;padding:2px 7px;border-radius:999px;">${(a.target_user_ids || []).length} SISWA TERPILIH</span>`;
+      const tgl = new Date(a.created_at).toLocaleString("id-ID", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+      return `
+        <div style="border:1px solid #E2E8F0;border-radius:8px;padding:10px;background:#FFFFFF;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+            <div style="flex:1;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+                ${targetBadge}
+                <span style="font-size:0.68rem;color:#64748B;">${tgl}</span>
+              </div>
+              <div style="font-weight:700;font-size:0.86rem;color:#0F172A;">${a.title}</div>
+              <div style="font-size:0.78rem;color:#475569;margin-top:3px;line-height:1.4;white-space:pre-line;">${a.message}</div>
+            </div>
+            <button
+              type="button"
+              onclick="deleteAdminAnnouncement('${a.id}')"
+              style="padding:4px 8px;border-radius:5px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.7rem;font-weight:600;cursor:pointer;flex-shrink:0;"
+            >
+              Hapus
+            </button>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+window.deleteAdminAnnouncement = async (id) => {
+  if (!confirm("Hapus pengumuman ini?")) return;
+  await supabaseClient.rpc("admin_delete_announcement", {
+    p_username: adminUser,
+    p_token: adminToken,
+    p_id: id,
+  });
+  loadAdminAnnouncements();
+};
 
 // Helper Menghitung Status Online / Terakhir Aktif Siswa
 function getStudentPresenceInfo(u) {
@@ -1129,7 +1283,6 @@ function renderAdminQuizzes() {
           (m) => String(m.id) === String(selectedMatFilter),
         );
 
-  // Otomatis buka accordion jika user sedang memakai filter atau pencarian
   const autoOpen =
     jenjangFilter !== "ALL" ||
     subjectFilter !== "ALL" ||
@@ -1979,6 +2132,84 @@ document.addEventListener("DOMContentLoaded", () => {
   document
     .getElementById("btnRefreshStudents")
     .addEventListener("click", loadAdminData);
+
+  // Listener Pengumuman Massal & Targeted
+  const annTargetType = document.getElementById("annTargetType");
+  if (annTargetType) {
+    annTargetType.addEventListener("change", function () {
+      document.getElementById("annStudentPickerBox").style.display =
+        this.value === "selected" ? "block" : "none";
+      renderAnnouncementStudentPicker();
+    });
+  }
+
+  document
+    .getElementById("annSearchStudent")
+    ?.addEventListener("input", renderAnnouncementStudentPicker);
+
+  document
+    .getElementById("annFilterJenjang")
+    ?.addEventListener("change", renderAnnouncementStudentPicker);
+
+  document
+    .getElementById("annSelectAllVisible")
+    ?.addEventListener("change", function () {
+      const visible = getFilteredAnnouncementStudents();
+      visible.forEach((u) => {
+        const idStr = String(u.id);
+        if (this.checked) selectedAnnouncementUserIds.add(idStr);
+        else selectedAnnouncementUserIds.delete(idStr);
+      });
+      renderAnnouncementStudentPicker();
+    });
+
+  document
+    .getElementById("formSendAnnouncement")
+    ?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const targetType = document.getElementById("annTargetType").value;
+      const targetIds =
+        targetType === "selected"
+          ? Array.from(selectedAnnouncementUserIds)
+          : [];
+
+      if (targetType === "selected" && targetIds.length === 0) {
+        alert("Pilih minimal 1 siswa penerima pengumuman.");
+        return;
+      }
+
+      const btn = document.getElementById("btnSendAnnouncement");
+      btn.disabled = true;
+      btn.textContent = "Mengirim...";
+
+      const { data, error } = await supabaseClient.rpc(
+        "admin_create_announcement",
+        {
+          p_username: adminUser,
+          p_token: adminToken,
+          p_title: document.getElementById("annTitle").value.trim(),
+          p_message: document.getElementById("annMessage").value.trim(),
+          p_target_type: targetType,
+          p_target_user_ids: targetIds,
+        },
+      );
+
+      btn.disabled = false;
+      btn.textContent = "Kirim Pengumuman Sekarang";
+
+      if (error || !data || data.status !== "success") {
+        alert(
+          "Gagal mengirim pengumuman: " + (data?.message || error?.message),
+        );
+        return;
+      }
+
+      e.target.reset();
+      selectedAnnouncementUserIds.clear();
+      document.getElementById("annStudentPickerBox").style.display = "none";
+      alert("Pengumuman berhasil dikirim!");
+      loadAdminAnnouncements();
+    });
 
   // Listener Filter, Pencarian & Hapus Banyak pada Tab Materi
   document

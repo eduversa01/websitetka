@@ -84,28 +84,63 @@ const ICONS = {
   chart: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>`,
 };
 
-// Muat Pengumuman Broadcast & Nomor WA dari Pengaturan Admin
+// Muat Pengumuman (Targeted/Global) & Nomor WA dari Pengaturan Admin
 async function loadBroadcastAndSettings() {
   try {
-    const { data, error } = await supabaseClient.rpc("get_app_settings");
-    if (error || !data) return;
+    const [{ data: settingsData }, { data: annData }] = await Promise.all([
+      supabaseClient.rpc("get_app_settings"),
+      supabaseClient.rpc("get_student_announcements", {
+        p_username: username,
+        p_token: token,
+        p_device_id: deviceId,
+      }),
+    ]);
 
-    if (data.admin_whatsapp) {
-      dynamicAdminWhatsapp = data.admin_whatsapp.replace(/[^0-9]/g, "");
+    if (settingsData && settingsData.admin_whatsapp) {
+      dynamicAdminWhatsapp = settingsData.admin_whatsapp.replace(/[^0-9]/g, "");
     }
 
     const banner = document.getElementById("broadcastBanner");
+    if (!banner) return;
+
+    const latestAnn =
+      annData &&
+      annData.status === "success" &&
+      (annData.items || []).length > 0
+        ? annData.items[0]
+        : null;
+
+    if (latestAnn) {
+      const dismissedId = localStorage.getItem(
+        `eduversa_dismissed_ann_${username}`,
+      );
+      if (dismissedId === String(latestAnn.id)) {
+        banner.style.display = "none";
+        return;
+      }
+
+      document.getElementById("broadcastBannerTitle").textContent =
+        latestAnn.target_type === "selected"
+          ? `Pesan Khusus: ${latestAnn.title}`
+          : latestAnn.title;
+      document.getElementById("broadcastBannerMsg").textContent =
+        latestAnn.message || "";
+      banner.dataset.annId = latestAnn.id;
+      banner.style.display = "block";
+      return;
+    }
+
     if (
-      banner &&
-      data.broadcast_active === "true" &&
-      (data.broadcast_title || data.broadcast_message)
+      settingsData &&
+      settingsData.broadcast_active === "true" &&
+      (settingsData.broadcast_title || settingsData.broadcast_message)
     ) {
       document.getElementById("broadcastBannerTitle").textContent =
-        data.broadcast_title || "Informasi Terbaru";
+        settingsData.broadcast_title || "Informasi Terbaru";
       document.getElementById("broadcastBannerMsg").textContent =
-        data.broadcast_message || "";
+        settingsData.broadcast_message || "";
       banner.style.display = "block";
-    } else if (banner) {
+    } else {
       banner.style.display = "none";
     }
   } catch (_) {}
@@ -874,7 +909,14 @@ document.addEventListener("DOMContentLoaded", () => {
   const btnCloseBc = document.getElementById("btnCloseBroadcast");
   if (btnCloseBc) {
     btnCloseBc.addEventListener("click", () => {
-      document.getElementById("broadcastBanner").style.display = "none";
+      const banner = document.getElementById("broadcastBanner");
+      if (banner?.dataset?.annId) {
+        localStorage.setItem(
+          `eduversa_dismissed_ann_${username}`,
+          banner.dataset.annId,
+        );
+      }
+      banner.style.display = "none";
     });
   }
 
