@@ -84,6 +84,52 @@ const ICONS = {
   chart: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>`,
 };
 
+// ==========================================
+// HELPER PENGUMUMAN MULTI-ITEM (TIDAK SALING MENIMPA)
+// ==========================================
+function getDismissedAnnouncementIds() {
+  const key = `eduversa_dismissed_anns_${username}`;
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return new Set(parsed.map(String));
+    }
+  } catch (_) {}
+
+  // Migrasi otomatis dari format lama (1 ID string)
+  const oldId = localStorage.getItem(`eduversa_dismissed_ann_${username}`);
+  return oldId ? new Set([String(oldId)]) : new Set();
+}
+
+function dismissAnnouncementById(annId) {
+  const set = getDismissedAnnouncementIds();
+  set.add(String(annId));
+  localStorage.setItem(
+    `eduversa_dismissed_anns_${username}`,
+    JSON.stringify(Array.from(set)),
+  );
+  const card = document.getElementById(`annCard_${annId}`);
+  if (card) card.remove();
+
+  const listWrap = document.getElementById("multiAnnouncementsContainer");
+  if (listWrap && listWrap.children.length === 0) {
+    const banner = document.getElementById("broadcastBanner");
+    if (banner) banner.style.display = "none";
+  }
+}
+
+window.dismissAnnouncementById = dismissAnnouncementById;
+
+function escapeHtmlSafe(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 // Muat Pengumuman (Targeted/Global) & Nomor WA dari Pengaturan Admin
 async function loadBroadcastAndSettings() {
   try {
@@ -103,42 +149,102 @@ async function loadBroadcastAndSettings() {
     const banner = document.getElementById("broadcastBanner");
     if (!banner) return;
 
-    const latestAnn =
-      annData &&
-      annData.status === "success" &&
-      (annData.items || []).length > 0
-        ? annData.items[0]
-        : null;
+    const allAnns =
+      annData && annData.status === "success" && Array.isArray(annData.items)
+        ? annData.items
+        : [];
+    const dismissedSet = getDismissedAnnouncementIds();
+    const visibleAnns = allAnns.filter((a) => !dismissedSet.has(String(a.id)));
 
-    if (latestAnn) {
-      const dismissedId = localStorage.getItem(
-        `eduversa_dismissed_ann_${username}`,
-      );
-      if (dismissedId === String(latestAnn.id)) {
-        banner.style.display = "none";
-        return;
+    if (visibleAnns.length > 0) {
+      // Gunakan container khusus agar tidak merusak styling asli BerandaEdu.html
+      let listWrap = document.getElementById("multiAnnouncementsContainer");
+      if (!listWrap) {
+        listWrap = document.createElement("div");
+        listWrap.id = "multiAnnouncementsContainer";
+        listWrap.style.cssText =
+          "display:flex;flex-direction:column;gap:8px;width:100%;";
+        banner.innerHTML = "";
+        banner.style.background = "transparent";
+        banner.style.border = "none";
+        banner.style.padding = "0";
+        banner.style.boxShadow = "none";
+        banner.appendChild(listWrap);
       }
 
-      document.getElementById("broadcastBannerTitle").textContent =
-        latestAnn.target_type === "selected"
-          ? `Pesan Khusus: ${latestAnn.title}`
-          : latestAnn.title;
-      document.getElementById("broadcastBannerMsg").textContent =
-        latestAnn.message || "";
-      banner.dataset.annId = latestAnn.id;
+      listWrap.innerHTML = visibleAnns
+        .map((ann) => {
+          const isSpecial = ann.target_type === "selected";
+          const bg = isSpecial ? "#FFFBEB" : "#EFF6FF";
+          const border = isSpecial ? "#FDE68A" : "#BFDBFE";
+          const titleColor = isSpecial ? "#92400E" : "#1E40AF";
+          const badge = isSpecial
+            ? `<span style="background:#FEF3C7;color:#92400E;border:1px solid #FCD34D;font-size:0.62rem;font-weight:700;padding:1px 6px;border-radius:999px;margin-right:6px;">PESAN KHUSUS</span>`
+            : `<span style="background:#DBEAFE;color:#1D4ED8;font-size:0.62rem;font-weight:700;padding:1px 6px;border-radius:999px;margin-right:6px;">INFO</span>`;
+
+          const tgl = ann.created_at
+            ? new Date(ann.created_at).toLocaleString("id-ID", {
+                day: "2-digit",
+                month: "short",
+                hour: "2-digit",
+                minute: "2-digit",
+              })
+            : "";
+
+          return `
+            <div
+              id="annCard_${escapeHtmlSafe(ann.id)}"
+              style="background:${bg};border:1px solid ${border};border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;"
+            >
+              <div style="flex:1;min-width:0;">
+                <div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-bottom:3px;">
+                  ${badge}
+                  <strong style="font-size:0.84rem;color:${titleColor};">${escapeHtmlSafe(ann.title)}</strong>
+                  ${tgl ? `<span style="font-size:0.66rem;color:#64748B;margin-left:auto;">${tgl}</span>` : ""}
+                </div>
+                <div style="font-size:0.78rem;color:#334155;line-height:1.45;white-space:pre-line;">${escapeHtmlSafe(ann.message)}</div>
+              </div>
+              <button
+                type="button"
+                onclick="dismissAnnouncementById('${escapeHtmlSafe(ann.id)}')"
+                title="Tutup pengumuman ini"
+                style="background:transparent;border:none;color:#64748B;font-size:1.1rem;line-height:1;cursor:pointer;padding:0 2px;flex-shrink:0;"
+              >
+                &times;
+              </button>
+            </div>
+          `;
+        })
+        .join("");
+
       banner.style.display = "block";
       return;
     }
 
+    // Fallback ke app_settings lama jika tidak ada pengumuman aktif dari tabel announcements
     if (
       settingsData &&
       settingsData.broadcast_active === "true" &&
       (settingsData.broadcast_title || settingsData.broadcast_message)
     ) {
-      document.getElementById("broadcastBannerTitle").textContent =
-        settingsData.broadcast_title || "Informasi Terbaru";
-      document.getElementById("broadcastBannerMsg").textContent =
-        settingsData.broadcast_message || "";
+      banner.style.background = "";
+      banner.style.border = "";
+      banner.style.padding = "";
+      banner.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+          <div style="flex:1;">
+            <strong id="broadcastBannerTitle" style="display:block;font-size:0.85rem;">${escapeHtmlSafe(settingsData.broadcast_title || "Informasi Terbaru")}</strong>
+            <div id="broadcastBannerMsg" style="font-size:0.78rem;margin-top:2px;white-space:pre-line;">${escapeHtmlSafe(settingsData.broadcast_message || "")}</div>
+          </div>
+          <button
+            type="button"
+            onclick="document.getElementById('broadcastBanner').style.display='none'"
+            style="background:transparent;border:none;font-size:1.1rem;cursor:pointer;line-height:1;"
+          >
+            &times;
+          </button>
+        </div>
+      `;
       banner.style.display = "block";
     } else {
       banner.style.display = "none";
@@ -905,20 +1011,6 @@ async function initBeranda() {
 
 document.addEventListener("DOMContentLoaded", () => {
   initBeranda();
-
-  const btnCloseBc = document.getElementById("btnCloseBroadcast");
-  if (btnCloseBc) {
-    btnCloseBc.addEventListener("click", () => {
-      const banner = document.getElementById("broadcastBanner");
-      if (banner?.dataset?.annId) {
-        localStorage.setItem(
-          `eduversa_dismissed_ann_${username}`,
-          banner.dataset.annId,
-        );
-      }
-      banner.style.display = "none";
-    });
-  }
 
   const resumeCard = document.getElementById("resumeLearningCard");
   if (resumeCard) {
