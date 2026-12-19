@@ -88,24 +88,53 @@
         border-radius: 999px;
         transition: width 0.3s ease;
       }
+
+      /* 5 VARIASI STATUS KARTU BAB */
       .bab-card {
         background: #ffffff;
         border: 1px solid #e2e8f0;
+        border-left: 4px solid #cbd5e1;
         border-radius: 12px;
         padding: 14px;
         transition:
           border-color 0.15s ease,
-          box-shadow 0.15s ease;
+          box-shadow 0.15s ease,
+          transform 0.15s ease;
       }
       .bab-card:hover {
-        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.07);
+        transform: translateY(-1px);
+      }
+      .bab-card.status-unstudied {
+        background: #ffffff;
+        border-color: #e2e8f0;
+        border-left-color: #cbd5e1;
+      }
+      .bab-card.status-ready {
+        background: #f8fbff;
+        border-color: #bfdbfe;
+        border-left-color: #2563eb;
+      }
+      .bab-card.status-incomplete {
+        background: #fffdf5;
+        border-color: #fde68a;
+        border-left-color: #d97706;
+      }
+      .bab-card.status-completed {
+        background: #f4fcf8;
+        border-color: #a7f3d0;
+        border-left-color: #059669;
+      }
+      .bab-card.status-locked {
+        background: #f8fafc;
+        border-color: #e2e8f0;
+        border-left-color: #94a3b8;
+        opacity: 0.9;
       }
       .bab-card.is-recommended {
-        border: 1.5px solid #2563eb;
+        box-shadow: 0 4px 14px rgba(37, 99, 235, 0.12);
       }
-      .bab-card.is-locked {
-        background: #f8fafc;
-      }
+
       .bab-actions-row {
         display: flex;
         align-items: center;
@@ -132,6 +161,177 @@
         background: #0f172a;
         color: #ffffff;
         border-color: #0f172a;
+      }
+
+      /* SISTEM NOTIFIKASI CUSTOM EDUVERSA (TOAST & DIALOG) */
+      #eduToastContainer {
+        position: fixed;
+        top: 16px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 12000;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        width: calc(100% - 24px);
+        max-width: 420px;
+        pointer-events: none;
+      }
+      .edu-toast {
+        pointer-events: auto;
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: #0f172a;
+        color: #ffffff;
+        font-size: 0.82rem;
+        line-height: 1.45;
+        box-shadow: 0 12px 28px rgba(15, 23, 42, 0.25);
+        border-left: 4px solid #3b82f6;
+        animation: toastIn 0.22s ease forwards;
+      }
+      .edu-toast.success {
+        background: #ecfdf5;
+        color: #065f46;
+        border: 1px solid #a7f3d0;
+        border-left: 4px solid #059669;
+      }
+      .edu-toast.warning {
+        background: #fffbeb;
+        color: #92400e;
+        border: 1px solid #fde68a;
+        border-left: 4px solid #d97706;
+      }
+      .edu-toast.error {
+        background: #fef2f2;
+        color: #991b1b;
+        border: 1px solid #fecaca;
+        border-left: 4px solid #dc2626;
+      }
+      .edu-toast.info {
+        background: #eff6ff;
+        color: #1e40af;
+        border: 1px solid #bfdbfe;
+        border-left: 4px solid #2563eb;
+      }
+      .edu-toast.hide {
+        animation: toastOut 0.2s ease forwards;
+      }
+      @keyframes toastIn {
+        from {
+          opacity: 0;
+          transform: translateY(-10px) scale(0.98);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+      @keyframes toastOut {
+        from {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+        to {
+          opacity: 0;
+          transform: translateY(-10px) scale(0.98);
+        }
+      }
+
+      #eduDialogOverlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.55);
+        backdrop-filter: blur(2px);
+        z-index: 11000;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+      .edu-dialog-box {
+        background: #ffffff;
+        width: 100%;
+        max-width: 390px;
+        border-radius: 16px;
+        padding: 22px 20px 18px;
+        box-shadow: 0 20px 45px rgba(15, 23, 42, 0.28);
+        text-align: center;
+        animation: toastIn 0.2s ease;
+      }
+      .edu-dialog-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        margin: 0 auto 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #eff6ff;
+        color: #1d4ed8;
+      }
+      .edu-dialog-icon.success {
+        background: #ecfdf5;
+        color: #059669;
+      }
+      .edu-dialog-icon.warning {
+        background: #fffbeb;
+        color: #d97706;
+      }
+      .edu-dialog-icon.error {
+        background: #fef2f2;
+        color: #dc2626;
+      }
+      .edu-dialog-title {
+        font-size: 1rem;
+        font-weight: 800;
+        color: #0f172a;
+        margin-bottom: 6px;
+      }
+      .edu-dialog-message {
+        font-size: 0.84rem;
+        color: #475569;
+        line-height: 1.5;
+        white-space: pre-line;
+        margin-bottom: 18px;
+      }
+      .edu-dialog-actions {
+        display: flex;
+        gap: 8px;
+        justify-content: center;
+      }
+      .edu-dialog-btn {
+        flex: 1;
+        padding: 10px 14px;
+        border-radius: 10px;
+        font-size: 0.84rem;
+        font-weight: 700;
+        cursor: pointer;
+        border: none;
+        transition: opacity 0.15s ease;
+      }
+      .edu-dialog-btn:hover {
+        opacity: 0.92;
+      }
+      .edu-dialog-btn.cancel {
+        background: #f1f5f9;
+        color: #334155;
+        border: 1px solid #cbd5e1;
+      }
+      .edu-dialog-btn.confirm {
+        background: #0f172a;
+        color: #ffffff;
+      }
+      .edu-dialog-btn.confirm.success {
+        background: #059669;
+      }
+      .edu-dialog-btn.confirm.warning {
+        background: #d97706;
+      }
+      .edu-dialog-btn.confirm.error {
+        background: #dc2626;
       }
 
       /* MODE RESPONSIVE MODAL & HTML FULLSCREEN */
@@ -163,7 +363,7 @@
         width: 100% !important;
       }
 
-      /* Mobile kecil: rapikan progress strip & modal */
+      /* Mobile kecil */
       @media (max-width: 480px) {
         #btnStartSimulasiMapel {
           width: 100%;
@@ -250,6 +450,33 @@
     </style>
   </head>
   <body oncontextmenu="return false;" style="background: #f8fafc">
+    <!-- WADAH TOAST & DIALOG CUSTOM EDUVERSA -->
+    <div id="eduToastContainer" aria-live="polite"></div>
+    <div id="eduDialogOverlay" role="dialog" aria-modal="true">
+      <div class="edu-dialog-box">
+        <div id="eduDialogIcon" class="edu-dialog-icon"></div>
+        <h3 id="eduDialogTitle" class="edu-dialog-title">Informasi</h3>
+        <p id="eduDialogMessage" class="edu-dialog-message">-</p>
+        <div class="edu-dialog-actions">
+          <button
+            type="button"
+            id="eduDialogBtnCancel"
+            class="edu-dialog-btn cancel"
+            style="display: none"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            id="eduDialogBtnConfirm"
+            class="edu-dialog-btn confirm"
+          >
+            Mengerti
+          </button>
+        </div>
+      </div>
+    </div>
+
     <main class="mobile-container beranda-container">
       <!-- TOP BAR -->
       <div
@@ -682,7 +909,6 @@
 
         <!-- AREA KHUSUS MODE BELAJAR -->
         <div id="learningSection">
-          <!-- PEMUTAR MULTI-VIDEO TERPROTEKSI -->
           <div
             id="videoWrapper"
             oncontextmenu="return false;"
@@ -811,7 +1037,6 @@
             ></audio>
           </div>
 
-          <!-- WADAH PDF ANTI-DOWNLOAD -->
           <div
             id="pdfWrapper"
             style="
@@ -858,7 +1083,6 @@
             ></div>
           </div>
 
-          <!-- WADAH HTML INTERAKTIF TERISOLASI & RESPONSIF -->
           <div
             id="htmlWrapper"
             style="
@@ -921,7 +1145,6 @@
             -
           </div>
 
-          <!-- TOMBOL SELESAI BELAJAR / LANJUT EVALUASI -->
           <div
             id="finishStudyBox"
             style="
@@ -1063,7 +1286,15 @@
           });
 
           if (data && data.status === "inactive") {
-            alert(data.message || "Akun Anda dinonaktifkan oleh Admin.");
+            const msg = data.message || "Akun Anda dinonaktifkan oleh Admin.";
+            if (typeof window.showEduAlert === "function") {
+              await window.showEduAlert({
+                title: "Akun Dinonaktifkan",
+                message: msg,
+                type: "error",
+                confirmText: "Kembali ke Login",
+              });
+            }
             localStorage.removeItem("eduversa_token");
             localStorage.removeItem("eduversa_session_token");
             localStorage.removeItem("eduversa_student_token");

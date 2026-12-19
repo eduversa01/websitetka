@@ -20,6 +20,113 @@ let recommendedMaterial = null;
 let singleMaterialChartInstance = null;
 let dynamicAdminWhatsapp = "";
 
+// ==========================================
+// SISTEM NOTIFIKASI CUSTOM EDUVERSA (TOAST, ALERT, CONFIRM)
+// ==========================================
+const NOTIF_ICONS = {
+  success: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`,
+  warning: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+  error: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>`,
+  info: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`,
+};
+
+function showEduToast(message, type = "info", duration = 3500) {
+  const container = document.getElementById("eduToastContainer");
+  if (!container) return;
+
+  const toast = document.createElement("div");
+  toast.className = `edu-toast ${type}`;
+  toast.innerHTML = `
+    <span style="flex-shrink:0;display:flex;margin-top:1px;">${NOTIF_ICONS[type] || NOTIF_ICONS.info}</span>
+    <span style="flex:1;font-weight:600;">${escapeHtmlSafe(message)}</span>
+  `;
+
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.classList.add("hide");
+    setTimeout(() => toast.remove(), 220);
+  }, duration);
+}
+
+function showEduAlert({
+  title = "Informasi",
+  message = "",
+  type = "info",
+  confirmText = "Mengerti",
+} = {}) {
+  return new Promise((resolve) => {
+    const overlay = document.getElementById("eduDialogOverlay");
+    const iconEl = document.getElementById("eduDialogIcon");
+    const titleEl = document.getElementById("eduDialogTitle");
+    const msgEl = document.getElementById("eduDialogMessage");
+    const btnCancel = document.getElementById("eduDialogBtnCancel");
+    const btnConfirm = document.getElementById("eduDialogBtnConfirm");
+
+    if (!overlay) return resolve();
+
+    iconEl.className = `edu-dialog-icon ${type}`;
+    iconEl.innerHTML = NOTIF_ICONS[type] || NOTIF_ICONS.info;
+    titleEl.textContent = title;
+    msgEl.textContent = message;
+
+    btnCancel.style.display = "none";
+    btnConfirm.className = `edu-dialog-btn confirm ${type}`;
+    btnConfirm.textContent = confirmText;
+
+    overlay.style.display = "flex";
+
+    btnConfirm.onclick = () => {
+      overlay.style.display = "none";
+      resolve();
+    };
+  });
+}
+
+function showEduConfirm({
+  title = "Konfirmasi",
+  message = "",
+  type = "warning",
+  confirmText = "Lanjutkan",
+  cancelText = "Batal",
+} = {}) {
+  return new Promise((resolve) => {
+    const overlay = document.getElementById("eduDialogOverlay");
+    const iconEl = document.getElementById("eduDialogIcon");
+    const titleEl = document.getElementById("eduDialogTitle");
+    const msgEl = document.getElementById("eduDialogMessage");
+    const btnCancel = document.getElementById("eduDialogBtnCancel");
+    const btnConfirm = document.getElementById("eduDialogBtnConfirm");
+
+    if (!overlay) return resolve(false);
+
+    iconEl.className = `edu-dialog-icon ${type}`;
+    iconEl.innerHTML = NOTIF_ICONS[type] || NOTIF_ICONS.warning;
+    titleEl.textContent = title;
+    msgEl.textContent = message;
+
+    btnCancel.style.display = "inline-block";
+    btnCancel.textContent = cancelText;
+    btnConfirm.className = `edu-dialog-btn confirm ${type}`;
+    btnConfirm.textContent = confirmText;
+
+    overlay.style.display = "flex";
+
+    btnCancel.onclick = () => {
+      overlay.style.display = "none";
+      resolve(false);
+    };
+    btnConfirm.onclick = () => {
+      overlay.style.display = "none";
+      resolve(true);
+    };
+  });
+}
+
+window.showEduToast = showEduToast;
+window.showEduAlert = showEduAlert;
+window.showEduConfirm = showEduConfirm;
+
 // Helper Render Notasi Matematika (KaTeX)
 function applyMathNotation(element) {
   if (!element || typeof renderMathInElement !== "function") return;
@@ -605,7 +712,7 @@ function renderMaterials() {
 
   if (filtered.length === 0) {
     listContainer.innerHTML =
-      '<p style="text-align:center;color:#64748B;font-size:0.84rem;padding:20px;">Belum ada materi untuk mata pelajaran ini.</p>';
+      '<p style="text-align:center;color:#64748B;font-size:0.84rem;padding:20px;grid-column:1/-1;">Belum ada materi untuk mata pelajaran ini.</p>';
     return;
   }
 
@@ -621,21 +728,27 @@ function renderMaterials() {
     const attemptCount = attempts.length;
     const studied = isMaterialStudied(mat);
 
-    const card = document.createElement("div");
-    card.className = `bab-card ${isRecommended ? "is-recommended" : ""} ${mat.is_locked ? "is-locked" : ""}`;
-
+    let statusClass = "status-unstudied";
     let statusBadgeHTML = "";
     if (mat.is_locked) {
+      statusClass = "status-locked";
       statusBadgeHTML = `<span style="display:inline-flex;align-items:center;gap:4px;font-size:0.69rem;font-weight:700;color:#64748B;background:#E2E8F0;padding:3px 8px;border-radius:999px;">${ICONS.lock} Paket ${mat.min_tier.toUpperCase()}</span>`;
     } else if (mat.is_completed) {
+      statusClass = "status-completed";
       statusBadgeHTML = `<span style="display:inline-flex;align-items:center;gap:4px;font-size:0.69rem;font-weight:700;color:#059669;background:#ECFDF5;border:1px solid #A7F3D0;padding:3px 8px;border-radius:999px;">${ICONS.check} Tuntas 100</span>`;
     } else if (mat.has_attempted) {
-      statusBadgeHTML = `<span style="display:inline-flex;align-items:center;gap:4px;font-size:0.69rem;font-weight:700;color:#B45309;background:#FFFBEB;border:1px solid #FDE68A;padding:3px 8px;border-radius:999px;">${ICONS.alert} Perlu Diulang (${mat.skor_evaluasi})</span>`;
+      statusClass = "status-incomplete";
+      statusBadgeHTML = `<span style="display:inline-flex;align-items:center;gap:4px;font-size:0.69rem;font-weight:700;color:#B45309;background:#FFFBEB;border:1px solid #FDE68A;padding:3px 8px;border-radius:999px;">${ICONS.alert} Belum Tuntas (${mat.skor_evaluasi})</span>`;
     } else if (studied) {
+      statusClass = "status-ready";
       statusBadgeHTML = `<span style="display:inline-flex;align-items:center;gap:4px;font-size:0.69rem;font-weight:700;color:#1D4ED8;background:#EFF6FF;border:1px solid #BFDBFE;padding:3px 8px;border-radius:999px;">Siap Evaluasi</span>`;
     } else {
+      statusClass = "status-unstudied";
       statusBadgeHTML = `<span style="font-size:0.69rem;font-weight:600;color:#475569;background:#F1F5F9;padding:3px 8px;border-radius:999px;">Belum Dipelajari</span>`;
     }
+
+    const card = document.createElement("div");
+    card.className = `bab-card ${statusClass} ${isRecommended ? "is-recommended" : ""}`;
 
     const isHtmlFile = mat.pdf_path && /\.html?$/i.test(mat.pdf_path);
     const matVideos = parseStudentMaterialVideos(mat.video_url);
@@ -677,7 +790,7 @@ function renderMaterials() {
 
     card.innerHTML = `
       <div>
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
           <div style="display:flex;align-items:center;gap:6px;">
             <span style="font-size:0.73rem;font-weight:700;color:#334155;">${mat.bab}</span>
             ${isRecommended ? `<span style="font-size:0.63rem;font-weight:700;background:#DBEAFE;color:#1D4ED8;padding:2px 6px;border-radius:4px;">DISARANKAN</span>` : ""}
@@ -706,7 +819,7 @@ function renderMaterials() {
           <span style="font-size:0.74rem;font-weight:700;color:#0F172A;">Riwayat Skor Bab Ini (${attemptCount}x percobaan)</span>
           <span style="font-size:0.7rem;color:#64748B;">Target: 100</span>
         </div>
-        <div style="height:160px;width:100%;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:8px;">
+        <div style="height:160px;width:100%;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;padding:8px;">
           <canvas id="matChart_${mat.id}"></canvas>
         </div>
       </div>
@@ -714,9 +827,12 @@ function renderMaterials() {
 
     card.querySelector(".btn-open-study").onclick = () => {
       if (mat.is_locked) {
-        alert(
-          `Materi ini khusus paket ${mat.min_tier.toUpperCase()}. Hubungi Admin untuk upgrade paket.`,
-        );
+        showEduAlert({
+          title: "Materi Terkunci",
+          message: `Materi ini khusus paket ${mat.min_tier.toUpperCase()}. Silakan hubungi Admin untuk upgrade paket.`,
+          type: "warning",
+          confirmText: "Tutup",
+        });
         return;
       }
       openMaterialModal(mat, "study");
@@ -726,8 +842,10 @@ function renderMaterials() {
     if (btnEval) {
       btnEval.onclick = () => {
         if (!isMaterialStudied(mat)) {
-          alert(
-            'Silakan buka tombol "Belajar" terlebih dahulu dan klik "Selesai Belajar / Lanjut Evaluasi" di bagian bawah materi.',
+          showEduToast(
+            'Buka tombol "Belajar" dulu, lalu tekan "Selesai Belajar / Lanjut Evaluasi".',
+            "warning",
+            4000,
           );
           return;
         }
@@ -1185,13 +1303,20 @@ document.addEventListener("DOMContentLoaded", () => {
       btnFinishStudy.disabled = false;
       if (error || !data || data.status !== "success") {
         btnFinishStudy.textContent = "Selesai Belajar / Lanjut Evaluasi";
-        alert("Gagal menyimpan status belajar. Pastikan koneksi stabil.");
+        showEduToast(
+          "Gagal menyimpan status belajar. Pastikan koneksi stabil.",
+          "error",
+        );
         return;
       }
 
       studiedMaterialIds.add(String(currentMaterial.id));
       renderMaterials();
       updateSubjectSummaryAndResume();
+      showEduToast(
+        "Progres belajar tersimpan! Evaluasi sudah dibuka.",
+        "success",
+      );
       openMaterialModal(currentMaterial, "eval");
     });
   }
@@ -1227,7 +1352,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document
     .getElementById("btnStartSimulasiMapel")
-    .addEventListener("click", () => {
+    .addEventListener("click", async () => {
       stopAllModalMedia();
       const activeSub = allSubjects.find((s) => s.id === activeSubjectId);
       if (!activeSub) return;
@@ -1237,9 +1362,13 @@ document.addEventListener("DOMContentLoaded", () => {
       );
       const tuntasCount = subMats.filter((m) => m.is_completed).length;
       if (subMats.length > 0 && tuntasCount === 0) {
-        const lanjut = confirm(
-          `Kamu belum menuntaskan satu pun bab pada ${activeSub.nama_mapel}.\n\nDisarankan belajar modul bab terlebih dahulu agar hasil simulasi maksimal. Tetap lanjut ke Simulasi TKA sekarang?`,
-        );
+        const lanjut = await showEduConfirm({
+          title: "Belum Ada Bab Tuntas",
+          message: `Kamu belum menuntaskan satu pun bab pada ${activeSub.nama_mapel}.\n\nDisarankan belajar modul bab terlebih dahulu agar hasil simulasi maksimal. Tetap lanjut ke Simulasi TKA sekarang?`,
+          type: "warning",
+          confirmText: "Ya, Lanjut Simulasi",
+          cancelText: "Belajar Dulu",
+        });
         if (!lanjut) return;
       }
 
@@ -1267,7 +1396,10 @@ document.addEventListener("DOMContentLoaded", () => {
               `input[name="q_${q.id}"]:checked`,
             );
             if (!sel) {
-              alert("Harap lengkapi semua jawaban.");
+              showEduToast(
+                "Harap lengkapi semua jawaban terlebih dahulu.",
+                "warning",
+              );
               return;
             }
             if (sel.value === q.answer_key) benar++;
@@ -1278,8 +1410,9 @@ document.addEventListener("DOMContentLoaded", () => {
               .map((el) => el.value)
               .sort();
             if (checked.length === 0) {
-              alert(
+              showEduToast(
                 "Pilih minimal satu jawaban pada soal pilihan ganda kompleks.",
+                "warning",
               );
               return;
             }
@@ -1293,7 +1426,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 `input[name="q_${q.id}_row_${i}"]:checked`,
               );
               if (!rowSel) {
-                alert("Harap isi semua pernyataan pada soal kategori.");
+                showEduToast(
+                  "Harap isi semua pernyataan pada soal kategori.",
+                  "warning",
+                );
                 return;
               }
               userAns.push(rowSel.value);
@@ -1319,18 +1455,29 @@ document.addEventListener("DOMContentLoaded", () => {
 
       btn.disabled = false;
       if (data && data.status === "limit_reached") {
-        alert(data.message);
+        await showEduAlert({
+          title: "Batas Percobaan Tercapai",
+          message:
+            data.message ||
+            "Anda telah mencapai batas maksimum percobaan untuk bab ini.",
+          type: "warning",
+          confirmText: "Mengerti",
+        });
         return;
       }
 
       clearQuizDraft(currentMaterial.id);
 
-      const statusMsg =
-        skor === 100
-          ? "SELAMAT! Nilai Anda 100 (MATERI TUNTAS)."
-          : `Skor Anda: ${skor}. Status: BELUM TUNTAS (Wajib meraih nilai 100 untuk tuntas).`;
+      const isTuntas = skor === 100;
+      await showEduAlert({
+        title: isTuntas ? "Selamat! Bab Tuntas" : "Evaluasi Selesai",
+        message: isTuntas
+          ? `Percobaan ke-${data.attempt_number} tercatat.\n\nSkor Anda: 100 (TUNTAS).\nPertahankan prestasi belajar Anda!`
+          : `Percobaan ke-${data.attempt_number} tercatat.\n\nSkor Anda: ${skor} (BELUM TUNTAS).\nPelajari kembali materi untuk meraih skor 100.`,
+        type: isTuntas ? "success" : "warning",
+        confirmText: isTuntas ? "Mantap!" : "Siap Belajar Lagi",
+      });
 
-      alert(`Percobaan ke-${data.attempt_number} tercatat.\n${statusMsg}`);
       stopAllModalMedia();
       chartMaterialId = currentMaterial.id;
       document.getElementById("materialModal").style.display = "none";
