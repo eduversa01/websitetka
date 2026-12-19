@@ -126,7 +126,8 @@
         #formQuiz,
         #formTryoutPkg,
         #formTryoutQuestion,
-        #formBroadcast {
+        #formBroadcast,
+        #formSendAnnouncement {
           padding: 20px !important;
         }
 
@@ -1886,8 +1887,169 @@
         ></div>
       </div>
 
-      <!-- TAB 6: PENGUMUMAN BROADCAST & WHATSAPP ADMIN -->
+      <!-- TAB 6: PENGUMUMAN MASSAL / TARGETED & WHATSAPP ADMIN -->
       <div id="tabBroadcast" style="display: none">
+        <!-- 1. FORM KIRIM PENGUMUMAN BARU (ALL / SELECTED STUDENTS) -->
+        <form
+          id="formSendAnnouncement"
+          style="
+            background: #f8fafc;
+            padding: 14px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 14px;
+          "
+        >
+          <h3 style="font-size: 0.9rem; color: #0f172a; margin-bottom: 10px">
+            Kirim Pengumuman ke Siswa
+          </h3>
+
+          <div style="margin-bottom: 10px">
+            <label class="form-label" style="font-size: 0.75rem"
+              >Judul Pengumuman</label
+            >
+            <input
+              type="text"
+              id="annTitle"
+              class="form-input"
+              placeholder="Misal: Jadwal Tryout TKA Minggu Ini"
+              required
+            />
+          </div>
+
+          <div style="margin-bottom: 10px">
+            <label class="form-label" style="font-size: 0.75rem"
+              >Isi Pesan Pengumuman</label
+            >
+            <textarea
+              id="annMessage"
+              class="form-input"
+              rows="3"
+              placeholder="Tulis isi pengumuman untuk siswa..."
+              required
+            ></textarea>
+          </div>
+
+          <div style="margin-bottom: 10px">
+            <label class="form-label" style="font-size: 0.75rem"
+              >Target Penerima</label
+            >
+            <select id="annTargetType" class="form-input">
+              <option value="all">Seluruh Siswa (Broadcast Global)</option>
+              <option value="selected">Pilih Siswa Tertentu (Targeted)</option>
+            </select>
+          </div>
+
+          <!-- PANEL PEMILIHAN SISWA (MUNCUL JIKA TARGET = selected) -->
+          <div
+            id="annStudentPickerBox"
+            style="
+              display: none;
+              background: #ffffff;
+              border: 1px solid #cbd5e1;
+              border-radius: 10px;
+              padding: 12px;
+              margin-bottom: 12px;
+            "
+          >
+            <div class="grid-2" style="margin-bottom: 8px">
+              <input
+                type="text"
+                id="annSearchStudent"
+                class="form-input"
+                placeholder="Cari nama / username..."
+                style="font-size: 0.78rem; padding: 6px 8px"
+              />
+              <select
+                id="annFilterJenjang"
+                class="form-input"
+                style="font-size: 0.78rem; padding: 6px 8px"
+              >
+                <option value="ALL">Semua Jenjang</option>
+                <option value="SD">SD</option>
+                <option value="SMP">SMP</option>
+                <option value="SMA">SMA</option>
+                <option value="SMK">SMK</option>
+                <option value="Umum">Umum</option>
+              </select>
+            </div>
+
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 8px;
+                font-size: 0.75rem;
+              "
+            >
+              <label
+                style="
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 6px;
+                  cursor: pointer;
+                  font-weight: 700;
+                  color: #0f172a;
+                "
+              >
+                <input type="checkbox" id="annSelectAllVisible" />
+                Pilih Semua yang Tampil
+              </label>
+              <span
+                id="annSelectedCount"
+                style="color: #1d4ed8; font-weight: 700"
+                >0 siswa dipilih</span
+              >
+            </div>
+
+            <div
+              id="annStudentChecklist"
+              style="
+                max-height: 220px;
+                overflow-y: auto;
+                display: flex;
+                flex-direction: column;
+                gap: 5px;
+                padding-right: 4px;
+              "
+            ></div>
+          </div>
+
+          <button
+            type="submit"
+            id="btnSendAnnouncement"
+            class="btn btn-primary btn-sm"
+            style="width: 100%; background: #0f172a"
+          >
+            Kirim Pengumuman Sekarang
+          </button>
+        </form>
+
+        <!-- 2. RIWAYAT PENGUMUMAN TERKIRIM -->
+        <div
+          style="
+            background: #ffffff;
+            padding: 14px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 14px;
+          "
+        >
+          <h3 style="font-size: 0.88rem; color: #0f172a; margin-bottom: 10px">
+            Riwayat Pengumuman Terkirim
+          </h3>
+          <div
+            id="listAnnouncementsAdmin"
+            style="display: flex; flex-direction: column; gap: 8px"
+          >
+            <p style="font-size: 0.8rem; color: #64748b; text-align: center">
+              Memuat riwayat pengumuman...
+            </p>
+          </div>
+        </div>
+
+        <!-- 3. PENGATURAN BANNER CADANGAN & WHATSAPP ADMIN -->
         <form
           id="formBroadcast"
           style="
@@ -1898,11 +2060,11 @@
           "
         >
           <h3 style="font-size: 0.88rem; color: #0f172a; margin-bottom: 10px">
-            Pengumuman Dasbor & Kontak Admin
+            Pengaturan Banner Fallback & Kontak WhatsApp Admin
           </h3>
 
           <label class="form-label" style="font-size: 0.75rem"
-            >Status Banner Pengumuman di Dasbor Siswa</label
+            >Status Banner Fallback di Dasbor Siswa</label
           >
           <select id="bcActive" class="form-input" style="margin-bottom: 10px">
             <option value="false">Nonaktif (Disembunyikan)</option>
@@ -1910,7 +2072,7 @@
           </select>
 
           <label class="form-label" style="font-size: 0.75rem"
-            >Judul Pengumuman</label
+            >Judul Pengumuman Fallback</label
           >
           <input
             type="text"
@@ -1921,7 +2083,7 @@
           />
 
           <label class="form-label" style="font-size: 0.75rem"
-            >Isi Pesan Pengumuman</label
+            >Isi Pesan Pengumuman Fallback</label
           >
           <textarea
             id="bcMessage"
@@ -1948,7 +2110,7 @@
             class="btn btn-primary btn-sm"
             style="background: #0f172a"
           >
-            Simpan Pengaturan & Pengumuman
+            Simpan Pengaturan & Kontak WA
           </button>
         </form>
       </div>
