@@ -454,31 +454,42 @@ function getStudentExpiryInfo(u) {
 }
 
 function buildStudentCardHtml(u) {
-  const cardBg = !u.isActive
-    ? "#FEF2F2"
-    : u.expiry.isExpiringSoon
-      ? "#FFFBEB"
-      : "#FFFFFF";
-  const borderColor = !u.isActive
-    ? "#FECACA"
-    : u.expiry.isExpiringSoon
-      ? "#FDE68A"
-      : "#E2E8F0";
+  const isOnlineNow = u.isActive && u.presence && u.presence.isOnline;
+
+  let cardStateClass = "student-card-offline";
+  if (!u.isActive) {
+    cardStateClass = "student-card-inactive";
+  } else if (isOnlineNow) {
+    cardStateClass = "student-card-online";
+  } else if (u.expiry.isExpiringSoon) {
+    cardStateClass = "student-card-expiring";
+  }
+
   const activeBadge = u.isActive
     ? `<span style="background:#DCFCE7;color:#166534;font-size:0.65rem;font-weight:700;padding:2px 6px;border-radius:4px;">AKTIF</span>`
     : `<span style="background:#FEE2E2;color:#991B1B;font-size:0.65rem;font-weight:700;padding:2px 6px;border-radius:4px;">NONAKTIF</span>`;
+
+  const onlineBadge = isOnlineNow
+    ? `<span style="display:inline-flex;align-items:center;gap:4px;background:#16A34A;color:#FFFFFF;font-size:0.63rem;font-weight:800;padding:2px 7px;border-radius:999px;letter-spacing:0.03em;">
+         <span class="online-dot-pulse" style="width:6px;height:6px;border-radius:50%;background:#FFFFFF;display:inline-block;"></span>
+         ONLINE
+       </span>`
+    : "";
 
   const toggleStyle = u.isActive
     ? "border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;"
     : "border:1px solid #A7F3D0;background:#ECFDF5;color:#059669;";
   const toggleLabel = u.isActive ? "Nonaktifkan" : "Aktifkan";
 
+  const dividerColor = isOnlineNow ? "#BBF7D0" : "#F1F5F9";
+
   return `
-    <div class="tryout-item" style="flex-direction:column;align-items:stretch;gap:8px;border:1px solid ${borderColor};background:${cardBg};border-radius:8px;padding:11px;">
+    <div class="tryout-item ${cardStateClass}" style="flex-direction:column;align-items:stretch;gap:8px;border-radius:8px;padding:11px;">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
         <div>
           <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
             <strong style="font-size:0.88rem;color:#0F172A;">${u.nama_siswa || u.username}</strong>
+            ${onlineBadge}
             ${activeBadge}
             <span class="badge badge-${u.tier}">${u.jenjang} • ${u.tier.toUpperCase()}</span>
           </div>
@@ -486,13 +497,13 @@ function buildStudentCardHtml(u) {
           <div style="font-size:0.71rem;color:#64748B;margin-top:2px;">
             Paket s.d.: <strong>${u.expiry.text}</strong>${u.expiry.badgeHtml}
           </div>
-          <div style="display:inline-flex;align-items:center;gap:5px;margin-top:4px;font-size:0.71rem;font-weight:600;color:${u.presence.textColor};">
-            <span style="width:7px;height:7px;border-radius:50%;background:${u.presence.dotColor};display:inline-block;"></span>
+          <div style="display:inline-flex;align-items:center;gap:5px;margin-top:4px;font-size:0.71rem;font-weight:${isOnlineNow ? "700" : "600"};color:${isOnlineNow ? "#15803D" : u.presence.textColor};">
+            <span class="${isOnlineNow ? "online-dot-pulse" : ""}" style="width:7px;height:7px;border-radius:50%;background:${isOnlineNow ? "#16A34A" : u.presence.dotColor};display:inline-block;"></span>
             ${u.presence.label}
           </div>
         </div>
       </div>
-      <div style="display:flex;gap:5px;flex-wrap:wrap;border-top:1px solid #F1F5F9;padding-top:8px;">
+      <div style="display:flex;gap:5px;flex-wrap:wrap;border-top:1px solid ${dividerColor};padding-top:8px;">
         <button type="button" onclick="extendStudentExpiry('${u.id}', '${u.username}', 30)"
           style="padding:5px 8px;border-radius:6px;border:1px solid #BFDBFE;background:#EFF6FF;color:#1D4ED8;font-size:0.71rem;font-weight:700;cursor:pointer;">
           +30 Hr
@@ -517,7 +528,7 @@ function buildStudentCardHtml(u) {
   `;
 }
 
-// 1. MANAJEMEN SISWA
+// 1. MANAJEMEN SISWA (SISWA ONLINE OTOMATIS DIURUTKAN PALING ATAS)
 function renderAdminStudents() {
   const list = document.getElementById("listStudentsAdmin");
   const users = adminData.users || [];
@@ -610,9 +621,17 @@ function renderAdminStudents() {
 
     const tierGroupsHtml = tierOrder
       .map((t) => {
-        const tierUsers = jenjangUsers.filter(
-          (u) => (u.tier || "free").toLowerCase() === t.key,
-        );
+        const tierUsers = jenjangUsers
+          .filter((u) => (u.tier || "free").toLowerCase() === t.key)
+          .sort((a, b) => {
+            const aOnline = a.isActive && a.presence.isOnline ? 1 : 0;
+            const bOnline = b.isActive && b.presence.isOnline ? 1 : 0;
+            if (aOnline !== bOnline) return bOnline - aOnline;
+            return (a.nama_siswa || a.username || "").localeCompare(
+              b.nama_siswa || b.username || "",
+              "id",
+            );
+          });
         if (tierUsers.length === 0) return "";
 
         return `

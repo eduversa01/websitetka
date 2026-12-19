@@ -63,6 +63,47 @@
         grid-template-columns: 1.8fr 1fr;
       }
 
+      /* Indikator denyut halus untuk siswa yang sedang online */
+      @keyframes eduPulseOnline {
+        0% {
+          box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.55);
+        }
+        70% {
+          box-shadow: 0 0 0 6px rgba(22, 163, 74, 0);
+        }
+        100% {
+          box-shadow: 0 0 0 0 rgba(22, 163, 74, 0);
+        }
+      }
+
+      .online-dot-pulse {
+        animation: eduPulseOnline 1.8s infinite;
+      }
+
+      .student-card-online {
+        background: #f0fdf4 !important;
+        border: 1px solid #86efac !important;
+        border-left: 4px solid #16a34a !important;
+      }
+
+      .student-card-expiring {
+        background: #fffbeb !important;
+        border: 1px solid #fde68a !important;
+        border-left: 4px solid #d97706 !important;
+      }
+
+      .student-card-inactive {
+        background: #fef2f2 !important;
+        border: 1px solid #fecaca !important;
+        border-left: 4px solid #dc2626 !important;
+      }
+
+      .student-card-offline {
+        background: #ffffff !important;
+        border: 1px solid #e2e8f0 !important;
+        border-left: 4px solid #cbd5e1 !important;
+      }
+
       /* Tablet (layar >= 640px) */
       @media (min-width: 640px) {
         .admin-container {
@@ -248,19 +289,30 @@
           <div
             style="
               background: #ecfdf5;
-              border: 1px solid #a7f3d0;
+              border: 1px solid #86efac;
               border-radius: 8px;
               padding: 7px 4px;
               text-align: center;
+              cursor: pointer;
+            "
+            title="Klik untuk filter siswa yang sedang online"
+            onclick="
+              const sel = document.getElementById('filterStudentStatus');
+              if (sel) {
+                sel.value = 'ONLINE';
+                sel.dispatchEvent(new Event('change'));
+              }
             "
           >
             <div
               id="statOnlineSiswa"
-              style="font-size: 0.92rem; font-weight: 800; color: #059669"
+              style="font-size: 0.92rem; font-weight: 800; color: #16a34a"
             >
               0
             </div>
-            <div style="font-size: 0.62rem; color: #065f46">Online</div>
+            <div style="font-size: 0.62rem; color: #166534; font-weight: 700">
+              Online
+            </div>
           </div>
           <div
             style="
