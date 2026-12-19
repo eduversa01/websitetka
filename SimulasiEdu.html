@@ -18,33 +18,149 @@
       defer
       src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
     ></script>
+
+    <!-- RESPONSIVE OVERRIDE UNTUK HALAMAN SIMULASI CAT -->
+    <style>
+      .sim-container {
+        width: 100%;
+        max-width: 520px;
+        margin: 0 auto;
+        padding-top: 0 !important;
+        padding-bottom: 32px !important;
+        background: #ffffff;
+        box-sizing: border-box;
+      }
+
+      .sim-header {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: #0f172a;
+        color: #ffffff;
+        margin: 0 -16px 14px -16px;
+        padding: 12px 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid #1e293b;
+      }
+
+      .sim-nav-wrap {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 14px;
+      }
+
+      .sim-action-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 16px;
+      }
+
+      /* Tablet (layar >= 640px) */
+      @media (min-width: 640px) {
+        .sim-container {
+          max-width: 780px;
+          margin: 16px auto;
+          padding: 0 24px 36px !important;
+          border-radius: 14px;
+          border: 1px solid #e2e8f0;
+          box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+          overflow: clip;
+        }
+
+        .sim-header {
+          margin: 0 -24px 18px -24px;
+          padding: 14px 24px;
+        }
+
+        #simTitle {
+          font-size: 1.05rem !important;
+        }
+
+        #simQText {
+          font-size: 1rem !important;
+          line-height: 1.6 !important;
+        }
+
+        #simQuestionBox {
+          padding: 20px !important;
+        }
+
+        #simResultModal .modal-box {
+          max-width: 680px !important;
+          padding: 24px 26px !important;
+        }
+      }
+
+      /* Desktop (layar >= 1024px) - Layout CAT 2 Kolom */
+      @media (min-width: 1024px) {
+        .sim-container {
+          max-width: 1120px;
+          margin: 24px auto;
+          padding: 0 32px 40px !important;
+          display: grid;
+          grid-template-columns: 1fr 300px;
+          grid-template-rows: auto auto auto auto auto;
+          column-gap: 24px;
+          align-items: start;
+        }
+
+        .sim-header {
+          grid-column: 1 / -1;
+          margin: 0 -32px 22px -32px;
+          padding: 16px 32px;
+        }
+
+        /* Kolom Kiri: Stimulus, Soal, Navigasi Prev/Next */
+        #simStimulusBox {
+          grid-column: 1;
+        }
+
+        #simQuestionBox {
+          grid-column: 1;
+          padding: 24px !important;
+        }
+
+        .sim-action-row {
+          grid-column: 1;
+          margin-top: 18px;
+        }
+
+        /* Kolom Kanan: Panel Nomor Soal & Tombol Selesai */
+        #simQuestionNav {
+          grid-column: 2;
+          grid-row: 2 / span 2;
+          background: #f8fafc;
+          border: 1px solid #e2e8f0;
+          border-radius: 12px;
+          padding: 16px;
+          margin-bottom: 12px !important;
+          position: sticky;
+          top: 84px;
+          align-content: flex-start;
+        }
+
+        #btnFinishSim {
+          grid-column: 2;
+          margin-top: 0 !important;
+          position: sticky;
+          top: 84px;
+        }
+
+        #simResultModal .modal-box {
+          max-width: 820px !important;
+          padding: 28px 32px !important;
+        }
+      }
+    </style>
   </head>
   <body oncontextmenu="return false;" style="background: #f8fafc">
-    <main
-      class="mobile-container"
-      style="
-        max-width: 520px;
-        padding-top: 0;
-        padding-bottom: 32px;
-        background: #ffffff;
-      "
-    >
+    <main class="mobile-container sim-container">
       <!-- Sticky Header Timer Presisi -->
-      <div
-        style="
-          position: sticky;
-          top: 0;
-          z-index: 20;
-          background: #0f172a;
-          color: #ffffff;
-          margin: 0 -16px 14px -16px;
-          padding: 12px 16px;
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          border-bottom: 1px solid #1e293b;
-        "
-      >
+      <div class="sim-header">
         <div style="min-width: 0; padding-right: 10px">
           <h1
             id="simTitle"
@@ -102,10 +218,7 @@
         </div>
       </div>
 
-      <div
-        id="simQuestionNav"
-        style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px"
-      ></div>
+      <div id="simQuestionNav" class="sim-nav-wrap"></div>
 
       <div
         id="simStimulusBox"
@@ -180,14 +293,7 @@
         <div id="simOptionsArea"></div>
       </div>
 
-      <div
-        style="
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 10px;
-          margin-top: 16px;
-        "
-      >
+      <div class="sim-action-row">
         <button type="button" id="btnPrevQ" class="btn btn-outline btn-sm">
           Sebelumnya
         </button>

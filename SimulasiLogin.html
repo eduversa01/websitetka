@@ -6,17 +6,79 @@
     <title>Portal Simulasi CAT TKA - Eduversa</title>
     <link rel="stylesheet" href="css/style.css" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  </head>
-  <body style="background: #f8fafc">
-    <main
-      class="mobile-container"
-      style="
+
+    <!-- RESPONSIVE OVERRIDE UNTUK PORTAL SIMULASI CAT -->
+    <style>
+      .cat-portal-container {
+        width: 100%;
         max-width: 480px;
         min-height: 100vh;
+        margin: 0 auto;
         padding: 18px;
         background: #ffffff;
-      "
-    >
+        box-sizing: border-box;
+      }
+
+      .cat-info-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 14px;
+        margin-bottom: 16px;
+      }
+
+      .cat-package-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      /* Tablet (layar >= 640px) */
+      @media (min-width: 640px) {
+        .cat-portal-container {
+          max-width: 760px;
+          min-height: auto;
+          margin: 24px auto;
+          padding: 26px 28px 34px;
+          border-radius: 16px;
+          border: 1px solid #e2e8f0;
+          box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+        }
+
+        .cat-info-grid {
+          grid-template-columns: 1fr 1fr;
+          align-items: stretch;
+          gap: 16px;
+          margin-bottom: 20px;
+        }
+
+        .cat-info-grid > div {
+          margin-bottom: 0 !important;
+        }
+
+        .cat-package-list {
+          display: grid;
+          grid-template-columns: repeat(2, 1fr);
+          gap: 14px;
+        }
+
+        #confirmStartModal .modal-box {
+          max-width: 460px !important;
+          padding: 24px !important;
+        }
+      }
+
+      /* Desktop (layar >= 1024px) */
+      @media (min-width: 1024px) {
+        .cat-portal-container {
+          max-width: 980px;
+          margin: 32px auto;
+          padding: 32px 36px 40px;
+        }
+      }
+    </style>
+  </head>
+  <body style="background: #f8fafc">
+    <main class="mobile-container cat-portal-container">
       <!-- Header Portal CAT -->
       <div
         style="
@@ -83,108 +145,108 @@
         </div>
       </div>
 
-      <!-- Kartu Konfirmasi Data Peserta -->
-      <div
-        style="
-          background: #f8fafc;
-          border: 1px solid #e2e8f0;
-          border-radius: 12px;
-          padding: 14px;
-          margin-bottom: 14px;
-        "
-      >
+      <!-- Grid Info Peserta & Tata Tertib -->
+      <div class="cat-info-grid">
+        <!-- Kartu Konfirmasi Data Peserta -->
         <div
           style="
-            font-size: 0.72rem;
-            font-weight: 700;
-            color: #475569;
-            margin-bottom: 8px;
-            border-bottom: 1px solid #e2e8f0;
-            padding-bottom: 6px;
-            letter-spacing: 0.03em;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 14px;
           "
         >
-          DATA PESERTA SIMULASI
-        </div>
-        <table style="width: 100%; font-size: 0.82rem; color: #1e293b">
-          <tr>
-            <td style="padding: 3px 0; color: #64748b; width: 36%">
-              Nama Peserta
-            </td>
-            <td>: <strong id="catNamaSiswa">-</strong></td>
-          </tr>
-          <tr>
-            <td style="padding: 3px 0; color: #64748b">Asal Sekolah</td>
-            <td>: <strong id="catSekolah">-</strong></td>
-          </tr>
-          <tr>
-            <td style="padding: 3px 0; color: #64748b">Jenjang / Paket</td>
-            <td>: <strong id="catJenjangTier">-</strong></td>
-          </tr>
-          <tr>
-            <td style="padding: 3px 0; color: #64748b">Mata Uji</td>
-            <td>: <strong id="catMapel" style="color: #1d4ed8">-</strong></td>
-          </tr>
-        </table>
-      </div>
-
-      <!-- Tata Tertib Simulasi CAT -->
-      <div
-        style="
-          background: #fffbeb;
-          border: 1px solid #fde68a;
-          border-left: 4px solid #d97706;
-          border-radius: 10px;
-          padding: 12px 14px;
-          margin-bottom: 16px;
-          font-size: 0.77rem;
-          color: #78350f;
-        "
-      >
-        <div
-          style="
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            font-weight: 700;
-            color: #92400e;
-          "
-        >
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="#B45309"
-            stroke-width="2"
+          <div
+            style="
+              font-size: 0.72rem;
+              font-weight: 700;
+              color: #475569;
+              margin-bottom: 8px;
+              border-bottom: 1px solid #e2e8f0;
+              padding-bottom: 6px;
+              letter-spacing: 0.03em;
+            "
           >
-            <circle cx="12" cy="12" r="10" />
-            <line x1="12" y1="8" x2="12" y2="12" />
-            <line x1="12" y1="16" x2="12.01" y2="16" />
-          </svg>
-          TATA TERTIB SIMULASI CAT
+            DATA PESERTA SIMULASI
+          </div>
+          <table style="width: 100%; font-size: 0.82rem; color: #1e293b">
+            <tr>
+              <td style="padding: 3px 0; color: #64748b; width: 36%">
+                Nama Peserta
+              </td>
+              <td>: <strong id="catNamaSiswa">-</strong></td>
+            </tr>
+            <tr>
+              <td style="padding: 3px 0; color: #64748b">Asal Sekolah</td>
+              <td>: <strong id="catSekolah">-</strong></td>
+            </tr>
+            <tr>
+              <td style="padding: 3px 0; color: #64748b">Jenjang / Paket</td>
+              <td>: <strong id="catJenjangTier">-</strong></td>
+            </tr>
+            <tr>
+              <td style="padding: 3px 0; color: #64748b">Mata Uji</td>
+              <td>: <strong id="catMapel" style="color: #1d4ed8">-</strong></td>
+            </tr>
+          </table>
         </div>
-        <ul style="margin: 6px 0 0 18px; line-height: 1.45">
-          <li>Waktu berjalan mundur otomatis sesuai durasi paket soal.</li>
-          <li>
-            Peserta <strong>tidak dapat keluar</strong> dari halaman ujian
-            sebelum menekan tombol Selesai atau waktu berakhir.
-          </li>
-          <li>
-            Jika waktu habis, sistem otomatis mengumpulkan seluruh jawaban yang
-            telah dipilih.
-          </li>
-        </ul>
+
+        <!-- Tata Tertib Simulasi CAT -->
+        <div
+          style="
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            border-left: 4px solid #d97706;
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-bottom: 16px;
+            font-size: 0.77rem;
+            color: #78350f;
+          "
+        >
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              gap: 6px;
+              font-weight: 700;
+              color: #92400e;
+            "
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#B45309"
+              stroke-width="2"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            TATA TERTIB SIMULASI CAT
+          </div>
+          <ul style="margin: 6px 0 0 18px; line-height: 1.45">
+            <li>Waktu berjalan mundur otomatis sesuai durasi paket soal.</li>
+            <li>
+              Peserta <strong>tidak dapat keluar</strong> dari halaman ujian
+              sebelum menekan tombol Selesai atau waktu berakhir.
+            </li>
+            <li>
+              Jika waktu habis, sistem otomatis mengumpulkan seluruh jawaban
+              yang telah dipilih.
+            </li>
+          </ul>
+        </div>
       </div>
 
       <h3 style="font-size: 0.88rem; color: #0f172a; margin-bottom: 10px">
         Pilih Paket Bank Soal Simulasi
       </h3>
-      <div
-        id="packageListContainer"
-        style="display: flex; flex-direction: column; gap: 10px"
-      >
-        <p style="font-size: 0.84rem; color: #64748b">
+      <div id="packageListContainer" class="cat-package-list">
+        <p style="font-size: 0.84rem; color: #64748b; grid-column: 1 / -1">
           Memuat daftar bank soal simulasi...
         </p>
       </div>
@@ -300,7 +362,7 @@
         const container = document.getElementById("packageListContainer");
         if (!data.packages || data.packages.length === 0) {
           container.innerHTML =
-            '<p style="font-size:0.84rem;color:#64748B;text-align:center;padding:20px;background:#F8FAFC;border-radius:10px;border:1px dashed #CBD5E1;">Belum ada bank soal simulasi untuk mata pelajaran ini.</p>';
+            '<p style="font-size:0.84rem;color:#64748B;text-align:center;padding:20px;background:#F8FAFC;border-radius:10px;border:1px dashed #CBD5E1;grid-column:1 / -1;">Belum ada bank soal simulasi untuk mata pelajaran ini.</p>';
           return;
         }
 
@@ -315,7 +377,7 @@
 
             return `
               <div style="border:1.5px solid ${pkg.is_locked ? "#E2E8F0" : "#CBD5E1"};border-radius:12px;padding:14px;background:${pkg.is_locked ? "#F8FAFC" : "#FFFFFF"};">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;flex-wrap:wrap;">
                   <span style="font-size:0.68rem;font-weight:700;padding:3px 8px;border-radius:999px;background:#F1F5F9;color:#334155;border:1px solid #CBD5E1;">PAKET ${pkg.min_tier.toUpperCase()}</span>
                   <span style="display:inline-flex;align-items:center;gap:4px;font-size:0.74rem;font-weight:700;color:#475569;">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>

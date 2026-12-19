@@ -6,9 +6,64 @@
     <title>Lengkapi Biodata - Eduversa TKA</title>
     <link rel="stylesheet" href="css/style.css" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- RESPONSIVE OVERRIDE UNTUK HALAMAN BIODATA -->
+    <style>
+      body {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #f8fafc;
+        margin: 0;
+        padding: 16px;
+        box-sizing: border-box;
+      }
+
+      .bio-container {
+        width: 100%;
+        max-width: 420px;
+        margin: 0 auto;
+        background: #ffffff;
+        box-sizing: border-box;
+      }
+
+      /* Tablet (layar >= 640px) */
+      @media (min-width: 640px) {
+        .bio-container {
+          max-width: 480px;
+          padding: 36px 32px;
+          border-radius: 16px;
+          border: 1px solid #e2e8f0;
+          box-shadow: 0 10px 25px rgba(15, 23, 42, 0.06);
+        }
+
+        .bio-container .brand-title {
+          font-size: 1.5rem;
+        }
+
+        .bio-container .form-input {
+          padding: 12px 14px;
+          font-size: 0.95rem;
+        }
+
+        .bio-container .btn {
+          padding: 12px 16px;
+          font-size: 0.95rem;
+        }
+      }
+
+      /* Desktop (layar >= 1024px) */
+      @media (min-width: 1024px) {
+        .bio-container {
+          max-width: 500px;
+          padding: 40px 36px;
+        }
+      }
+    </style>
   </head>
   <body>
-    <main class="mobile-container">
+    <main class="mobile-container bio-container">
       <div class="brand-header">
         <img
           src="assets/Eduversa.png"
