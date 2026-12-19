@@ -12,6 +12,7 @@ const deviceId = localStorage.getItem("eduversa_device_id");
 let allSubjects = [];
 let allMaterials = [];
 let allTryouts = [];
+let studiedMaterialIds = new Set();
 let activeSubjectId = null;
 let chartMaterialId = null;
 let currentMaterial = null;
@@ -366,9 +367,7 @@ async function renderProtectedPDF(signedUrl) {
   }
 }
 
-// ==========================================
 // RENDER HTML TERPROTEKSI & RESPONSIF OTOMATIS
-// ==========================================
 async function renderProtectedHTML(signedUrl) {
   const iframe = document.getElementById("modalHtmlFrame");
   iframe.srcdoc =
@@ -455,6 +454,15 @@ async function renderProtectedHTML(signedUrl) {
   }
 }
 
+function isMaterialStudied(mat) {
+  if (!mat) return false;
+  return (
+    studiedMaterialIds.has(String(mat.id)) ||
+    (mat.attempts && mat.attempts.length > 0) ||
+    mat.is_completed
+  );
+}
+
 // Update Ringkasan Progres Mapel & Kartu Rekomendasi "Lanjutkan Belajar"
 function updateSubjectSummaryAndResume() {
   const activeSub = allSubjects.find((s) => s.id === activeSubjectId);
@@ -498,10 +506,13 @@ function updateSubjectSummaryAndResume() {
         `Semua bab ${activeSub.nama_mapel} tuntas! Klik untuk mengulang materi.`;
     } else if (nextMat.has_attempted) {
       document.getElementById("resumeBabSub").textContent =
-        `Skor terakhir ${nextMat.skor_evaluasi} • Klik untuk ulangi hingga 100`;
+        `Skor terakhir ${nextMat.skor_evaluasi} • Klik untuk ulangi evaluasi`;
+    } else if (isMaterialStudied(nextMat)) {
+      document.getElementById("resumeBabSub").textContent =
+        `Materi sudah dipelajari • Klik untuk lanjut Evaluasi`;
     } else {
       document.getElementById("resumeBabSub").textContent =
-        `${activeSub.nama_mapel} • Belum dikerjakan`;
+        `${activeSub.nama_mapel} • Belum dipelajari`;
     }
   } else {
     resumeCard.style.display = "none";
@@ -545,12 +556,8 @@ function renderIndividualMaterialChart(mat) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      layout: {
-        padding: { top: 8, right: 10, left: 2, bottom: 2 },
-      },
-      plugins: {
-        legend: { display: false },
-      },
+      layout: { padding: { top: 8, right: 10, left: 2, bottom: 2 } },
+      plugins: { legend: { display: false } },
       scales: {
         y: {
           min: 0,
@@ -563,10 +570,7 @@ function renderIndividualMaterialChart(mat) {
           grid: { color: "#E2E8F0" },
         },
         x: {
-          ticks: {
-            font: { size: 10, weight: "600" },
-            color: "#475569",
-          },
+          ticks: { font: { size: 10, weight: "600" }, color: "#475569" },
           grid: { display: false },
         },
       },
@@ -615,6 +619,7 @@ function renderMaterials() {
       !mat.is_locked;
     const attempts = mat.attempts || [];
     const attemptCount = attempts.length;
+    const studied = isMaterialStudied(mat);
 
     const card = document.createElement("div");
     card.className = `bab-card ${isRecommended ? "is-recommended" : ""} ${mat.is_locked ? "is-locked" : ""}`;
@@ -626,8 +631,10 @@ function renderMaterials() {
       statusBadgeHTML = `<span style="display:inline-flex;align-items:center;gap:4px;font-size:0.69rem;font-weight:700;color:#059669;background:#ECFDF5;border:1px solid #A7F3D0;padding:3px 8px;border-radius:999px;">${ICONS.check} Tuntas 100</span>`;
     } else if (mat.has_attempted) {
       statusBadgeHTML = `<span style="display:inline-flex;align-items:center;gap:4px;font-size:0.69rem;font-weight:700;color:#B45309;background:#FFFBEB;border:1px solid #FDE68A;padding:3px 8px;border-radius:999px;">${ICONS.alert} Perlu Diulang (${mat.skor_evaluasi})</span>`;
+    } else if (studied) {
+      statusBadgeHTML = `<span style="display:inline-flex;align-items:center;gap:4px;font-size:0.69rem;font-weight:700;color:#1D4ED8;background:#EFF6FF;border:1px solid #BFDBFE;padding:3px 8px;border-radius:999px;">Siap Evaluasi</span>`;
     } else {
-      statusBadgeHTML = `<span style="font-size:0.69rem;font-weight:600;color:#475569;background:#F1F5F9;padding:3px 8px;border-radius:999px;">Belum Dikerjakan</span>`;
+      statusBadgeHTML = `<span style="font-size:0.69rem;font-weight:600;color:#475569;background:#F1F5F9;padding:3px 8px;border-radius:999px;">Belum Dipelajari</span>`;
     }
 
     const isHtmlFile = mat.pdf_path && /\.html?$/i.test(mat.pdf_path);
@@ -639,6 +646,34 @@ function renderMaterials() {
     ]
       .filter(Boolean)
       .join(" • ");
+
+    const actionsHTML = mat.is_locked
+      ? `
+        <button
+          type="button"
+          class="btn-open-study btn btn-outline btn-sm"
+          style="flex:1;margin:0;padding:9px 10px;font-size:0.78rem;border-radius:8px;background:#FFFFFF;"
+        >
+          Terkunci • Khusus ${mat.min_tier.toUpperCase()}
+        </button>
+      `
+      : `
+        <button
+          type="button"
+          class="btn-open-study btn btn-primary btn-sm"
+          style="flex:1;margin:0;padding:9px 8px;font-size:0.78rem;border-radius:8px;background:${isRecommended && !studied ? "#1D4ED8" : "#0F172A"};"
+        >
+          Belajar
+        </button>
+        <button
+          type="button"
+          class="btn-open-eval btn btn-sm"
+          style="flex:1;margin:0;padding:9px 8px;font-size:0.78rem;border-radius:8px;font-weight:700;cursor:${studied ? "pointer" : "not-allowed"};border:1px solid ${studied ? "#059669" : "#CBD5E1"};background:${studied ? "#ECFDF5" : "#F1F5F9"};color:${studied ? "#065F46" : "#94A3B8"};display:inline-flex;align-items:center;justify-content:center;gap:4px;"
+          title="${studied ? "Buka Evaluasi Bab" : "Pelajari materi terlebih dahulu hingga klik Selesai Belajar"}"
+        >
+          ${studied ? "" : ICONS.lock} Evaluasi
+        </button>
+      `;
 
     card.innerHTML = `
       <div>
@@ -655,14 +690,7 @@ function renderMaterials() {
       </div>
 
       <div class="bab-actions-row">
-        <button
-          type="button"
-          class="btn-open-modul btn ${mat.is_locked ? "btn-outline" : "btn-primary"} btn-sm"
-          style="flex:1;margin:0;padding:9px 12px;font-size:0.8rem;border-radius:8px;background:${mat.is_locked ? "#FFFFFF" : isRecommended ? "#1D4ED8" : "#0F172A"};"
-        >
-          ${mat.is_locked ? "Terkunci • Khusus " + mat.min_tier.toUpperCase() : "Belajar & Evaluasi"}
-        </button>
-
+        ${actionsHTML}
         <button
           type="button"
           class="btn-chart-icon ${isChartOpen ? "active" : ""}"
@@ -684,15 +712,28 @@ function renderMaterials() {
       </div>
     `;
 
-    card.querySelector(".btn-open-modul").onclick = () => {
+    card.querySelector(".btn-open-study").onclick = () => {
       if (mat.is_locked) {
         alert(
           `Materi ini khusus paket ${mat.min_tier.toUpperCase()}. Hubungi Admin untuk upgrade paket.`,
         );
         return;
       }
-      openMaterialModal(mat);
+      openMaterialModal(mat, "study");
     };
+
+    const btnEval = card.querySelector(".btn-open-eval");
+    if (btnEval) {
+      btnEval.onclick = () => {
+        if (!isMaterialStudied(mat)) {
+          alert(
+            'Silakan buka tombol "Belajar" terlebih dahulu dan klik "Selesai Belajar / Lanjut Evaluasi" di bagian bawah materi.',
+          );
+          return;
+        }
+        openMaterialModal(mat, "eval");
+      };
+    }
 
     card.querySelector(".btn-chart-icon").onclick = () => {
       chartMaterialId = isChartOpen ? null : mat.id;
@@ -851,151 +892,180 @@ async function renderSingleQuestionHTML(q, numberLabel) {
   `;
 }
 
-async function openMaterialModal(mat) {
+// BUKA MODAL DENGAN MODE TERPISAH: "study" (BELAJAR) ATAU "eval" (EVALUASI)
+async function openMaterialModal(mat, mode = "study") {
   stopAllModalMedia();
   currentMaterial = mat;
   document.getElementById("modalBab").textContent = mat.bab;
   document.getElementById("modalJudul").textContent = mat.judul;
-  document.getElementById("modalKonten").textContent = mat.konten_teks || "";
 
-  const videoWrap = document.getElementById("videoWrapper");
-  const videoTabs = document.getElementById("videoSelectorTabs");
-  const videos = parseStudentMaterialVideos(mat.video_url);
+  const badge = document.getElementById("modalModeBadge");
+  const learningSection = document.getElementById("learningSection");
+  const quizSection = document.getElementById("quizSection");
 
-  if (videos.length > 0) {
-    videoWrap.style.display = "block";
-    videoTabs.innerHTML = "";
+  if (mode === "study") {
+    badge.textContent = "MODE BELAJAR";
+    badge.style.background = "#DBEAFE";
+    badge.style.color = "#1D4ED8";
+    learningSection.style.display = "block";
+    quizSection.style.display = "none";
 
-    if (videos.length > 1) {
-      videoTabs.style.display = "flex";
-      videos.forEach((vid, index) => {
-        const tabBtn = document.createElement("button");
-        tabBtn.type = "button";
-        tabBtn.textContent = `${index + 1}. ${vid.judul}`;
-        tabBtn.style.cssText =
-          index === 0
-            ? "background:#2563EB;color:#FFFFFF;border:none;border-radius:999px;padding:5px 11px;font-size:0.72rem;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0;"
-            : "background:#1E293B;color:#CBD5E1;border:1px solid #334155;border-radius:999px;padding:5px 11px;font-size:0.72rem;font-weight:600;cursor:pointer;white-space:nowrap;flex-shrink:0;";
+    document.getElementById("modalKonten").textContent = mat.konten_teks || "";
 
-        tabBtn.addEventListener("click", () => {
-          Array.from(videoTabs.children).forEach((b) => {
-            b.style.background = "#1E293B";
-            b.style.color = "#CBD5E1";
-            b.style.border = "1px solid #334155";
+    const videoWrap = document.getElementById("videoWrapper");
+    const videoTabs = document.getElementById("videoSelectorTabs");
+    const videos = parseStudentMaterialVideos(mat.video_url);
+
+    if (videos.length > 0) {
+      videoWrap.style.display = "block";
+      videoTabs.innerHTML = "";
+
+      if (videos.length > 1) {
+        videoTabs.style.display = "flex";
+        videos.forEach((vid, index) => {
+          const tabBtn = document.createElement("button");
+          tabBtn.type = "button";
+          tabBtn.textContent = `${index + 1}. ${vid.judul}`;
+          tabBtn.style.cssText =
+            index === 0
+              ? "background:#2563EB;color:#FFFFFF;border:none;border-radius:999px;padding:5px 11px;font-size:0.72rem;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0;"
+              : "background:#1E293B;color:#CBD5E1;border:1px solid #334155;border-radius:999px;padding:5px 11px;font-size:0.72rem;font-weight:600;cursor:pointer;white-space:nowrap;flex-shrink:0;";
+
+          tabBtn.addEventListener("click", () => {
+            Array.from(videoTabs.children).forEach((b) => {
+              b.style.background = "#1E293B";
+              b.style.color = "#CBD5E1";
+              b.style.border = "1px solid #334155";
+            });
+            tabBtn.style.background = "#2563EB";
+            tabBtn.style.color = "#FFFFFF";
+            tabBtn.style.border = "none";
+            playSelectedMaterialVideo(vid);
           });
-          tabBtn.style.background = "#2563EB";
-          tabBtn.style.color = "#FFFFFF";
-          tabBtn.style.border = "none";
-          playSelectedMaterialVideo(vid);
+
+          videoTabs.appendChild(tabBtn);
         });
-
-        videoTabs.appendChild(tabBtn);
-      });
-    } else {
-      videoTabs.style.display = "none";
-    }
-
-    playSelectedMaterialVideo(videos[0]);
-  } else {
-    videoWrap.style.display = "none";
-  }
-
-  const audioWrap = document.getElementById("audioWrapper");
-  if (mat.audio_path) {
-    audioWrap.style.display = "block";
-    const { data } = await supabaseClient.storage
-      .from("eduversa_media")
-      .createSignedUrl(mat.audio_path, 900);
-    if (data) document.getElementById("modalAudioPlayer").src = data.signedUrl;
-  } else {
-    audioWrap.style.display = "none";
-  }
-
-  const pdfWrap = document.getElementById("pdfWrapper");
-  const htmlWrap = document.getElementById("htmlWrapper");
-  pdfWrap.style.display = "none";
-  htmlWrap.style.display = "none";
-
-  if (mat.pdf_path) {
-    const isHtmlDoc = /\.html?$/i.test(mat.pdf_path);
-    const { data } = await supabaseClient.storage
-      .from("eduversa_media")
-      .createSignedUrl(mat.pdf_path, 900);
-    if (data) {
-      if (isHtmlDoc) {
-        htmlWrap.style.display = "block";
-        renderProtectedHTML(data.signedUrl);
       } else {
-        pdfWrap.style.display = "block";
-        renderProtectedPDF(data.signedUrl);
+        videoTabs.style.display = "none";
       }
+
+      playSelectedMaterialVideo(videos[0]);
+    } else {
+      videoWrap.style.display = "none";
     }
-  }
 
-  const attempts = mat.attempts || [];
-  const maxAttempts = mat.max_attempts || 1;
-  const sisa =
-    maxAttempts >= 999
-      ? "Unlimited (Premium)"
-      : `${Math.max(0, maxAttempts - attempts.length)}x lagi`;
-  document.getElementById("attemptQuotaBadge").textContent = `Sisa: ${sisa}`;
+    const audioWrap = document.getElementById("audioWrapper");
+    if (mat.audio_path) {
+      audioWrap.style.display = "block";
+      const { data } = await supabaseClient.storage
+        .from("eduversa_media")
+        .createSignedUrl(mat.audio_path, 900);
+      if (data)
+        document.getElementById("modalAudioPlayer").src = data.signedUrl;
+    } else {
+      audioWrap.style.display = "none";
+    }
 
-  const historyBox = document.getElementById("attemptHistoryBox");
-  if (attempts.length > 0) {
-    historyBox.style.display = "block";
-    historyBox.innerHTML =
-      `<strong>Riwayat Percobaan (${attempts.length}x):</strong><br>` +
-      attempts
-        .map(
-          (a) =>
-            `• Percobaan ke-${a.attempt_number}: <strong>Skor ${a.skor}</strong> ${a.skor === 100 ? "(Tuntas)" : "(Belum Tuntas)"}`,
-        )
-        .join("<br>");
-  } else {
-    historyBox.style.display = "none";
-  }
+    const pdfWrap = document.getElementById("pdfWrapper");
+    const htmlWrap = document.getElementById("htmlWrapper");
+    pdfWrap.style.display = "none";
+    htmlWrap.style.display = "none";
 
-  const btnSubmit = document.getElementById("btnSubmitQuiz");
-  if (attempts.length >= maxAttempts) {
-    btnSubmit.disabled = true;
-    btnSubmit.textContent = `Batas Percobaan (${maxAttempts}x) Tercapai`;
-  } else {
-    btnSubmit.disabled = false;
-    btnSubmit.textContent = "Kirim Jawaban Evaluasi";
-  }
-
-  const quizContainer = document.getElementById("quizQuestionsContainer");
-  if (!mat.quizzes || mat.quizzes.length === 0) {
-    quizContainer.innerHTML =
-      '<p style="font-size:0.82rem;color:#64748B;">Klik tombol di bawah untuk menyelesaikan evaluasi materi ini.</p>';
-  } else {
-    quizContainer.innerHTML =
-      '<p style="font-size:0.82rem;color:#64748B;">Memuat soal & gambar evaluasi...</p>';
-
-    let html = "";
-    let nomor = 1;
-    const renderedGroups = new Set();
-
-    for (const q of mat.quizzes) {
-      if (q.group_id && !renderedGroups.has(q.group_id)) {
-        renderedGroups.add(q.group_id);
-        const grp = (mat.question_groups || []).find(
-          (g) => g.id === q.group_id,
-        );
-        if (grp) {
-          html += `
-            <div style="background:#F8FAFC;border-left:3px solid #0F172A;padding:12px;border-radius:6px;margin-bottom:10px;border:1px solid #E2E8F0;">
-              <div style="font-size:0.74rem;font-weight:700;color:#0F172A;margin-bottom:4px;">WACANA STIMULUS: ${grp.judul_stimulus}</div>
-              <div style="font-size:0.84rem;color:#334155;line-height:1.5;white-space:pre-line;">${grp.teks_stimulus}</div>
-            </div>
-          `;
+    if (mat.pdf_path) {
+      const isHtmlDoc = /\.html?$/i.test(mat.pdf_path);
+      const { data } = await supabaseClient.storage
+        .from("eduversa_media")
+        .createSignedUrl(mat.pdf_path, 900);
+      if (data) {
+        if (isHtmlDoc) {
+          htmlWrap.style.display = "block";
+          renderProtectedHTML(data.signedUrl);
+        } else {
+          pdfWrap.style.display = "block";
+          renderProtectedPDF(data.signedUrl);
         }
       }
-      html += await renderSingleQuestionHTML(q, nomor++);
     }
-    quizContainer.innerHTML = html;
-    restoreQuizDraft(mat.id);
-    quizContainer.onchange = () => saveQuizDraft(mat.id);
+
+    const btnFinish = document.getElementById("btnFinishStudy");
+    if (btnFinish) {
+      btnFinish.disabled = false;
+      btnFinish.textContent = isMaterialStudied(mat)
+        ? "Lanjut ke Evaluasi"
+        : "Selesai Belajar / Lanjut Evaluasi";
+    }
+  } else {
+    badge.textContent = "MODE EVALUASI";
+    badge.style.background = "#ECFDF5";
+    badge.style.color = "#065F46";
+    learningSection.style.display = "none";
+    quizSection.style.display = "block";
+
+    const attempts = mat.attempts || [];
+    const maxAttempts = mat.max_attempts || 1;
+    const sisa =
+      maxAttempts >= 999
+        ? "Unlimited (Premium)"
+        : `${Math.max(0, maxAttempts - attempts.length)}x lagi`;
+    document.getElementById("attemptQuotaBadge").textContent = `Sisa: ${sisa}`;
+
+    const historyBox = document.getElementById("attemptHistoryBox");
+    if (attempts.length > 0) {
+      historyBox.style.display = "block";
+      historyBox.innerHTML =
+        `<strong>Riwayat Percobaan (${attempts.length}x):</strong><br>` +
+        attempts
+          .map(
+            (a) =>
+              `• Percobaan ke-${a.attempt_number}: <strong>Skor ${a.skor}</strong> ${a.skor === 100 ? "(Tuntas)" : "(Belum Tuntas)"}`,
+          )
+          .join("<br>");
+    } else {
+      historyBox.style.display = "none";
+    }
+
+    const btnSubmit = document.getElementById("btnSubmitQuiz");
+    if (attempts.length >= maxAttempts) {
+      btnSubmit.disabled = true;
+      btnSubmit.textContent = `Batas Percobaan (${maxAttempts}x) Tercapai`;
+    } else {
+      btnSubmit.disabled = false;
+      btnSubmit.textContent = "Kirim Jawaban Evaluasi";
+    }
+
+    const quizContainer = document.getElementById("quizQuestionsContainer");
+    if (!mat.quizzes || mat.quizzes.length === 0) {
+      quizContainer.innerHTML =
+        '<p style="font-size:0.82rem;color:#64748B;">Klik tombol di bawah untuk menyelesaikan evaluasi materi ini.</p>';
+    } else {
+      quizContainer.innerHTML =
+        '<p style="font-size:0.82rem;color:#64748B;">Memuat soal & gambar evaluasi...</p>';
+
+      let html = "";
+      let nomor = 1;
+      const renderedGroups = new Set();
+
+      for (const q of mat.quizzes) {
+        if (q.group_id && !renderedGroups.has(q.group_id)) {
+          renderedGroups.add(q.group_id);
+          const grp = (mat.question_groups || []).find(
+            (g) => g.id === q.group_id,
+          );
+          if (grp) {
+            html += `
+              <div style="background:#F8FAFC;border-left:3px solid #0F172A;padding:12px;border-radius:6px;margin-bottom:10px;border:1px solid #E2E8F0;">
+                <div style="font-size:0.74rem;font-weight:700;color:#0F172A;margin-bottom:4px;">WACANA STIMULUS: ${grp.judul_stimulus}</div>
+                <div style="font-size:0.84rem;color:#334155;line-height:1.5;white-space:pre-line;">${grp.teks_stimulus}</div>
+              </div>
+            `;
+          }
+        }
+        html += await renderSingleQuestionHTML(q, nomor++);
+      }
+      quizContainer.innerHTML = html;
+      restoreQuizDraft(mat.id);
+      quizContainer.onchange = () => saveQuizDraft(mat.id);
+    }
   }
 
   const modalBox = document.getElementById("materialModal");
@@ -1009,8 +1079,13 @@ async function initBeranda() {
     return;
   }
 
-  const [{ data, error }] = await Promise.all([
+  const [{ data, error }, { data: studiedData }] = await Promise.all([
     supabaseClient.rpc("get_beranda_data", {
+      p_username: username,
+      p_token: token,
+      p_device_id: deviceId,
+    }),
+    supabaseClient.rpc("get_studied_material_ids", {
       p_username: username,
       p_token: token,
       p_device_id: deviceId,
@@ -1027,6 +1102,17 @@ async function initBeranda() {
   if (data.is_first_login) {
     window.location.href = "EduBio.html";
     return;
+  }
+
+  studiedMaterialIds = new Set();
+  if (
+    studiedData &&
+    studiedData.status === "success" &&
+    Array.isArray(studiedData.material_ids)
+  ) {
+    studiedData.material_ids.forEach((id) =>
+      studiedMaterialIds.add(String(id)),
+    );
   }
 
   const u = data.user;
@@ -1072,8 +1158,50 @@ document.addEventListener("DOMContentLoaded", () => {
   if (resumeCard) {
     resumeCard.addEventListener("click", () => {
       if (recommendedMaterial && !recommendedMaterial.is_locked) {
-        openMaterialModal(recommendedMaterial);
+        const mode = isMaterialStudied(recommendedMaterial) ? "eval" : "study";
+        openMaterialModal(recommendedMaterial, mode);
       }
+    });
+  }
+
+  // Tombol "Selesai Belajar / Lanjut Evaluasi" -> Simpan ke Supabase lalu buka mode Evaluasi
+  const btnFinishStudy = document.getElementById("btnFinishStudy");
+  if (btnFinishStudy) {
+    btnFinishStudy.addEventListener("click", async () => {
+      if (!currentMaterial) return;
+      btnFinishStudy.disabled = true;
+      btnFinishStudy.textContent = "Menyimpan progres belajar...";
+
+      const { data, error } = await supabaseClient.rpc(
+        "mark_material_studied",
+        {
+          p_username: username,
+          p_token: token,
+          p_device_id: deviceId,
+          p_material_id: currentMaterial.id,
+        },
+      );
+
+      btnFinishStudy.disabled = false;
+      if (error || !data || data.status !== "success") {
+        btnFinishStudy.textContent = "Selesai Belajar / Lanjut Evaluasi";
+        alert("Gagal menyimpan status belajar. Pastikan koneksi stabil.");
+        return;
+      }
+
+      studiedMaterialIds.add(String(currentMaterial.id));
+      renderMaterials();
+      updateSubjectSummaryAndResume();
+      openMaterialModal(currentMaterial, "eval");
+    });
+  }
+
+  // Tombol kembali dari mode Evaluasi ke mode Belajar
+  const btnBackToStudy = document.getElementById("btnBackToStudy");
+  if (btnBackToStudy) {
+    btnBackToStudy.addEventListener("click", () => {
+      if (!currentMaterial) return;
+      openMaterialModal(currentMaterial, "study");
     });
   }
 

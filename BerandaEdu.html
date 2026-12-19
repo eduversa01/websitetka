@@ -110,7 +110,7 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 8px;
+        gap: 6px;
         margin-top: 12px;
         padding-top: 10px;
         border-top: 1px solid #f1f5f9;
@@ -613,7 +613,7 @@
       </div>
     </main>
 
-    <!-- MODAL MULTIMEDIA & EVALUASI MATERI -->
+    <!-- MODAL MULTIMEDIA & EVALUASI MATERI (MODE TERPISAH: BELAJAR / EVALUASI) -->
     <div class="modal-overlay" id="materialModal" style="padding: 8px">
       <div class="modal-box">
         <div
@@ -621,14 +621,30 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 8px;
           "
         >
-          <span
-            class="material-bab"
-            id="modalBab"
-            style="color: #0f172a; font-weight: 700"
-            >-</span
-          >
+          <div style="display: flex; align-items: center; gap: 6px">
+            <span
+              class="material-bab"
+              id="modalBab"
+              style="color: #0f172a; font-weight: 700"
+              >-</span
+            >
+            <span
+              id="modalModeBadge"
+              style="
+                font-size: 0.65rem;
+                font-weight: 800;
+                padding: 2px 7px;
+                border-radius: 999px;
+                background: #dbeafe;
+                color: #1d4ed8;
+                text-transform: uppercase;
+              "
+              >MODE BELAJAR</span
+            >
+          </div>
           <button
             type="button"
             id="btnCloseModal"
@@ -664,248 +680,284 @@
           -
         </h2>
 
-        <!-- PEMUTAR MULTI-VIDEO TERPROTEKSI (PORTRAIT & LANDSCAPE) -->
-        <div
-          id="videoWrapper"
-          oncontextmenu="return false;"
-          style="
-            display: none;
-            margin-top: 12px;
-            background: #0f172a;
-            border-radius: 10px;
-            padding: 10px;
-            user-select: none;
-            -webkit-user-select: none;
-          "
-        >
+        <!-- AREA KHUSUS MODE BELAJAR -->
+        <div id="learningSection">
+          <!-- PEMUTAR MULTI-VIDEO TERPROTEKSI -->
           <div
-            id="videoSelectorTabs"
+            id="videoWrapper"
+            oncontextmenu="return false;"
             style="
               display: none;
-              gap: 6px;
-              overflow-x: auto;
-              padding-bottom: 8px;
-              margin-bottom: 8px;
-              border-bottom: 1px solid #1e293b;
-            "
-          ></div>
-
-          <div
-            id="activeVideoTitle"
-            style="
-              font-size: 0.75rem;
-              font-weight: 700;
-              color: #e2e8f0;
-              margin-bottom: 8px;
-              text-align: center;
-            "
-          ></div>
-
-          <div
-            id="videoFrameContainer"
-            style="
-              position: relative;
-              margin: 0 auto;
-              width: 100%;
-              max-width: 295px;
-              aspect-ratio: 9 / 16;
-              border-radius: 10px;
-              overflow: hidden;
-              background: #000000;
-              box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-            "
-          >
-            <iframe
-              id="modalVideoFrame"
-              style="width: 100%; height: 100%; border: none; display: block"
-              allow="autoplay; encrypted-media; picture-in-picture"
-              referrerpolicy="strict-origin-when-cross-origin"
-            ></iframe>
-
-            <div
-              oncontextmenu="return false;"
-              style="
-                position: absolute;
-                top: 0;
-                left: 0;
-                right: 0;
-                height: 62px;
-                background: transparent;
-                z-index: 6;
-              "
-            ></div>
-
-            <div
-              oncontextmenu="return false;"
-              style="
-                position: absolute;
-                bottom: 0;
-                right: 0;
-                width: 115px;
-                height: 46px;
-                background: transparent;
-                z-index: 6;
-              "
-            ></div>
-          </div>
-        </div>
-
-        <div
-          id="audioWrapper"
-          style="
-            display: none;
-            margin-top: 12px;
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            padding: 10px;
-            border-radius: 8px;
-          "
-        >
-          <div
-            style="
-              display: flex;
-              align-items: center;
-              gap: 6px;
-              font-size: 0.76rem;
-              font-weight: 700;
-              color: #0f172a;
-              margin-bottom: 6px;
-            "
-          >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.6"
-            >
-              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-              <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-            </svg>
-            Penjelasan Audio
-          </div>
-          <audio
-            id="modalAudioPlayer"
-            controls
-            controlsList="nodownload"
-            style="width: 100%; height: 36px"
-          ></audio>
-        </div>
-
-        <!-- WADAH PDF ANTI-DOWNLOAD -->
-        <div
-          id="pdfWrapper"
-          style="
-            display: none;
-            margin-top: 12px;
-            border: 1px solid #cbd5e1;
-            border-radius: 8px;
-            background: #0f172a;
-            padding: 10px;
-          "
-        >
-          <div
-            style="
-              display: flex;
-              justify-content: space-between;
-              align-items: center;
-              color: #f8fafc;
-              font-size: 0.75rem;
-              margin-bottom: 8px;
-            "
-          >
-            <span>Modul PDF (Geser ke bawah)</span>
-            <span
-              id="pdfPageInfo"
-              style="background: #1e293b; padding: 2px 8px; border-radius: 4px"
-              >Hal 1</span
-            >
-          </div>
-          <div
-            id="pdfCanvasContainer"
-            style="
-              height: 68vh;
-              overflow-y: auto;
-              display: flex;
-              flex-direction: column;
-              gap: 10px;
-              align-items: center;
-              padding-right: 2px;
-            "
-          ></div>
-        </div>
-
-        <!-- WADAH HTML INTERAKTIF TERISOLASI & RESPONSIF -->
-        <div
-          id="htmlWrapper"
-          style="
-            display: none;
-            margin-top: 12px;
-            border: 1px solid #cbd5e1;
-            border-radius: 8px;
-            background: #ffffff;
-            overflow: hidden;
-          "
-        >
-          <div
-            style="
-              display: flex;
-              justify-content: space-between;
-              align-items: center;
+              margin-top: 12px;
               background: #0f172a;
-              color: #f8fafc;
-              font-size: 0.75rem;
-              padding: 8px 12px;
-              flex-shrink: 0;
+              border-radius: 10px;
+              padding: 10px;
+              user-select: none;
+              -webkit-user-select: none;
             "
           >
-            <span>Modul Interaktif HTML</span>
+            <div
+              id="videoSelectorTabs"
+              style="
+                display: none;
+                gap: 6px;
+                overflow-x: auto;
+                padding-bottom: 8px;
+                margin-bottom: 8px;
+                border-bottom: 1px solid #1e293b;
+              "
+            ></div>
+
+            <div
+              id="activeVideoTitle"
+              style="
+                font-size: 0.75rem;
+                font-weight: 700;
+                color: #e2e8f0;
+                margin-bottom: 8px;
+                text-align: center;
+              "
+            ></div>
+
+            <div
+              id="videoFrameContainer"
+              style="
+                position: relative;
+                margin: 0 auto;
+                width: 100%;
+                max-width: 295px;
+                aspect-ratio: 9 / 16;
+                border-radius: 10px;
+                overflow: hidden;
+                background: #000000;
+                box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+              "
+            >
+              <iframe
+                id="modalVideoFrame"
+                style="width: 100%; height: 100%; border: none; display: block"
+                allow="autoplay; encrypted-media; picture-in-picture"
+                referrerpolicy="strict-origin-when-cross-origin"
+              ></iframe>
+
+              <div
+                oncontextmenu="return false;"
+                style="
+                  position: absolute;
+                  top: 0;
+                  left: 0;
+                  right: 0;
+                  height: 62px;
+                  background: transparent;
+                  z-index: 6;
+                "
+              ></div>
+
+              <div
+                oncontextmenu="return false;"
+                style="
+                  position: absolute;
+                  bottom: 0;
+                  right: 0;
+                  width: 115px;
+                  height: 46px;
+                  background: transparent;
+                  z-index: 6;
+                "
+              ></div>
+            </div>
+          </div>
+
+          <div
+            id="audioWrapper"
+            style="
+              display: none;
+              margin-top: 12px;
+              background: #f8fafc;
+              border: 1px solid #e2e8f0;
+              padding: 10px;
+              border-radius: 8px;
+            "
+          >
+            <div
+              style="
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                font-size: 0.76rem;
+                font-weight: 700;
+                color: #0f172a;
+                margin-bottom: 6px;
+              "
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+              >
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+              </svg>
+              Penjelasan Audio
+            </div>
+            <audio
+              id="modalAudioPlayer"
+              controls
+              controlsList="nodownload"
+              style="width: 100%; height: 36px"
+            ></audio>
+          </div>
+
+          <!-- WADAH PDF ANTI-DOWNLOAD -->
+          <div
+            id="pdfWrapper"
+            style="
+              display: none;
+              margin-top: 12px;
+              border: 1px solid #cbd5e1;
+              border-radius: 8px;
+              background: #0f172a;
+              padding: 10px;
+            "
+          >
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                color: #f8fafc;
+                font-size: 0.75rem;
+                margin-bottom: 8px;
+              "
+            >
+              <span>Modul PDF (Geser ke bawah)</span>
+              <span
+                id="pdfPageInfo"
+                style="
+                  background: #1e293b;
+                  padding: 2px 8px;
+                  border-radius: 4px;
+                "
+                >Hal 1</span
+              >
+            </div>
+            <div
+              id="pdfCanvasContainer"
+              style="
+                height: 68vh;
+                overflow-y: auto;
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                align-items: center;
+                padding-right: 2px;
+              "
+            ></div>
+          </div>
+
+          <!-- WADAH HTML INTERAKTIF TERISOLASI & RESPONSIF -->
+          <div
+            id="htmlWrapper"
+            style="
+              display: none;
+              margin-top: 12px;
+              border: 1px solid #cbd5e1;
+              border-radius: 8px;
+              background: #ffffff;
+              overflow: hidden;
+            "
+          >
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                background: #0f172a;
+                color: #f8fafc;
+                font-size: 0.75rem;
+                padding: 8px 12px;
+                flex-shrink: 0;
+              "
+            >
+              <span>Modul Interaktif HTML</span>
+              <button
+                type="button"
+                id="btnToggleHtmlFull"
+                style="
+                  background: #1e293b;
+                  color: #f8fafc;
+                  border: 1px solid #334155;
+                  padding: 4px 10px;
+                  border-radius: 4px;
+                  font-size: 0.72rem;
+                  font-weight: 600;
+                  cursor: pointer;
+                "
+              >
+                Layar Penuh
+              </button>
+            </div>
+            <iframe
+              id="modalHtmlFrame"
+              sandbox="allow-scripts allow-forms"
+              style="
+                width: 100%;
+                height: 68vh;
+                border: none;
+                display: block;
+                background: #ffffff;
+              "
+            ></iframe>
+          </div>
+
+          <div
+            class="modal-content-text"
+            id="modalKonten"
+            style="font-size: 0.9rem; margin-top: 12px; color: #334155"
+          >
+            -
+          </div>
+
+          <!-- TOMBOL SELESAI BELAJAR / LANJUT EVALUASI -->
+          <div
+            id="finishStudyBox"
+            style="
+              margin-top: 16px;
+              padding: 14px;
+              background: #eff6ff;
+              border: 1px solid #bfdbfe;
+              border-radius: 10px;
+            "
+          >
+            <p
+              style="
+                font-size: 0.78rem;
+                color: #1e40af;
+                margin-bottom: 10px;
+                line-height: 1.4;
+              "
+            >
+              Sudah selesai mempelajari seluruh materi pada bab ini? Tekan
+              tombol di bawah untuk membuka akses <strong>Evaluasi</strong>.
+            </p>
             <button
               type="button"
-              id="btnToggleHtmlFull"
-              style="
-                background: #1e293b;
-                color: #f8fafc;
-                border: 1px solid #334155;
-                padding: 4px 10px;
-                border-radius: 4px;
-                font-size: 0.72rem;
-                font-weight: 600;
-                cursor: pointer;
-              "
+              id="btnFinishStudy"
+              class="btn btn-primary"
+              style="background: #1d4ed8; font-size: 0.85rem"
             >
-              Layar Penuh
+              Selesai Belajar / Lanjut Evaluasi
             </button>
           </div>
-          <iframe
-            id="modalHtmlFrame"
-            sandbox="allow-scripts allow-forms"
-            style="
-              width: 100%;
-              height: 68vh;
-              border: none;
-              display: block;
-              background: #ffffff;
-            "
-          ></iframe>
         </div>
 
-        <div
-          class="modal-content-text"
-          id="modalKonten"
-          style="font-size: 0.9rem; margin-top: 12px; color: #334155"
-        >
-          -
-        </div>
-
+        <!-- AREA KHUSUS MODE EVALUASI -->
         <div
           id="quizSection"
-          style="
-            border-top: 1.5px solid #e2e8f0;
-            padding-top: 14px;
-            margin-top: 16px;
-          "
+          style="display: none; padding-top: 12px; margin-top: 8px"
         >
           <div
             style="
@@ -913,6 +965,8 @@
               justify-content: space-between;
               align-items: center;
               margin-bottom: 8px;
+              flex-wrap: wrap;
+              gap: 6px;
             "
           >
             <h3 style="font-size: 0.9rem; color: #0f172a">
@@ -948,14 +1002,30 @@
           ></div>
 
           <div id="quizQuestionsContainer"></div>
-          <button
-            type="button"
-            id="btnSubmitQuiz"
-            class="btn btn-primary"
-            style="margin-top: 10px; background: #0f172a"
-          >
-            Kirim Jawaban Evaluasi
-          </button>
+          <div style="display: flex; gap: 8px; margin-top: 12px">
+            <button
+              type="button"
+              id="btnBackToStudy"
+              class="btn btn-outline"
+              style="
+                flex: 0.45;
+                margin-top: 0;
+                font-size: 0.8rem;
+                color: #0f172a;
+                border-color: #cbd5e1;
+              "
+            >
+              Baca Materi
+            </button>
+            <button
+              type="button"
+              id="btnSubmitQuiz"
+              class="btn btn-primary"
+              style="flex: 1; margin-top: 0; background: #0f172a"
+            >
+              Kirim Jawaban Evaluasi
+            </button>
+          </div>
         </div>
       </div>
     </div>
