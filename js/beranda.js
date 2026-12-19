@@ -61,11 +61,16 @@ function stopAllModalMedia() {
   const videoFrame = document.getElementById("modalVideoFrame");
   if (videoFrame) videoFrame.src = "";
 
+  const htmlWrap = document.getElementById("htmlWrapper");
+  if (htmlWrap) htmlWrap.classList.remove("html-fullscreen");
+
+  const btnHtmlFull = document.getElementById("btnToggleHtmlFull");
+  if (btnHtmlFull) btnHtmlFull.textContent = "Layar Penuh";
+
   const htmlFrame = document.getElementById("modalHtmlFrame");
   if (htmlFrame) {
     htmlFrame.removeAttribute("srcdoc");
     htmlFrame.src = "about:blank";
-    htmlFrame.style.height = "68vh";
   }
 
   const audioPlayer = document.getElementById("modalAudioPlayer");
@@ -97,7 +102,6 @@ function getDismissedAnnouncementIds() {
     }
   } catch (_) {}
 
-  // Migrasi otomatis dari format lama (1 ID string)
   const oldId = localStorage.getItem(`eduversa_dismissed_ann_${username}`);
   return oldId ? new Set([String(oldId)]) : new Set();
 }
@@ -130,7 +134,6 @@ function escapeHtmlSafe(str) {
     .replace(/'/g, "&#39;");
 }
 
-// Muat Pengumuman (Targeted/Global) & Nomor WA dari Pengaturan Admin
 async function loadBroadcastAndSettings() {
   try {
     const [{ data: settingsData }, { data: annData }] = await Promise.all([
@@ -157,7 +160,6 @@ async function loadBroadcastAndSettings() {
     const visibleAnns = allAnns.filter((a) => !dismissedSet.has(String(a.id)));
 
     if (visibleAnns.length > 0) {
-      // Gunakan container khusus agar tidak merusak styling asli BerandaEdu.html
       let listWrap = document.getElementById("multiAnnouncementsContainer");
       if (!listWrap) {
         listWrap = document.createElement("div");
@@ -221,7 +223,6 @@ async function loadBroadcastAndSettings() {
       return;
     }
 
-    // Fallback ke app_settings lama jika tidak ada pengumuman aktif dari tabel announcements
     if (
       settingsData &&
       settingsData.broadcast_active === "true" &&
@@ -365,7 +366,9 @@ async function renderProtectedPDF(signedUrl) {
   }
 }
 
-// Render File HTML Terproteksi ke dalam Iframe Terisolasi
+// ==========================================
+// RENDER HTML TERPROTEKSI & RESPONSIF OTOMATIS
+// ==========================================
 async function renderProtectedHTML(signedUrl) {
   const iframe = document.getElementById("modalHtmlFrame");
   iframe.srcdoc =
@@ -374,6 +377,45 @@ async function renderProtectedHTML(signedUrl) {
     const res = await fetch(signedUrl);
     if (!res.ok) throw new Error("Gagal mengambil file HTML");
     let rawHtml = await res.text();
+
+    const responsiveHeadInjection = `
+      <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+      <style>
+        *, *::before, *::after {
+          box-sizing: border-box !important;
+        }
+        html, body {
+          max-width: 100% !important;
+          width: 100% !important;
+          overflow-x: hidden !important;
+          margin: 0 !important;
+          padding: 12px !important;
+          word-wrap: break-word;
+          overflow-wrap: break-word;
+        }
+        img, video, svg, canvas, iframe, object, embed {
+          max-width: 100% !important;
+          height: auto !important;
+        }
+        table {
+          display: block !important;
+          width: 100% !important;
+          overflow-x: auto !important;
+          -webkit-overflow-scrolling: touch;
+        }
+        pre, code {
+          max-width: 100% !important;
+          overflow-x: auto !important;
+          white-space: pre-wrap !important;
+        }
+        @media (max-width: 640px) {
+          html, body {
+            padding: 8px !important;
+            font-size: 14px;
+          }
+        }
+      </style>
+    `;
 
     const protectionSnippet = `
       <script>
@@ -385,6 +427,20 @@ async function renderProtectedHTML(signedUrl) {
         });
       <\/script>
     `;
+
+    if (/<head[^>]*>/i.test(rawHtml)) {
+      rawHtml = rawHtml.replace(
+        /<head[^>]*>/i,
+        (match) => `${match}${responsiveHeadInjection}`,
+      );
+    } else if (/<html[^>]*>/i.test(rawHtml)) {
+      rawHtml = rawHtml.replace(
+        /<html[^>]*>/i,
+        (match) => `${match}<head>${responsiveHeadInjection}</head>`,
+      );
+    } else {
+      rawHtml = `<!doctype html><html><head>${responsiveHeadInjection}</head><body>${rawHtml}</body></html>`;
+    }
 
     if (/<\/body>/i.test(rawHtml)) {
       rawHtml = rawHtml.replace(/<\/body>/i, `${protectionSnippet}</body>`);
@@ -1031,13 +1087,13 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }, 300000);
 
+  // Toggle Mode Layar Penuh untuk Modul HTML Interaktif
   const btnHtmlFull = document.getElementById("btnToggleHtmlFull");
   if (btnHtmlFull) {
     btnHtmlFull.addEventListener("click", () => {
-      const iframe = document.getElementById("modalHtmlFrame");
-      const isExpanded = iframe.style.height === "82vh";
-      iframe.style.height = isExpanded ? "68vh" : "82vh";
-      btnHtmlFull.textContent = isExpanded ? "Perbesar Layar" : "Ukuran Normal";
+      const htmlWrap = document.getElementById("htmlWrapper");
+      const isFull = htmlWrap.classList.toggle("html-fullscreen");
+      btnHtmlFull.textContent = isFull ? "Keluar Layar Penuh" : "Layar Penuh";
     });
   }
 

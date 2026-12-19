@@ -134,11 +134,50 @@
         border-color: #0f172a;
       }
 
-      /* Mobile kecil: rapikan progress strip */
-      @media (max-width: 420px) {
+      /* MODE RESPONSIVE MODAL & HTML FULLSCREEN */
+      #materialModal .modal-box {
+        width: 100%;
+        max-width: 100%;
+        max-height: 95vh;
+        padding: 14px;
+        border-radius: 12px;
+        transition: all 0.2s ease;
+      }
+
+      #htmlWrapper.html-fullscreen {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        margin-top: 0 !important;
+        border-radius: 0 !important;
+        border: none !important;
+        display: flex !important;
+        flex-direction: column;
+        width: 100vw;
+        height: 100vh;
+      }
+
+      #htmlWrapper.html-fullscreen #modalHtmlFrame {
+        flex: 1;
+        height: calc(100vh - 42px) !important;
+        width: 100% !important;
+      }
+
+      /* Mobile kecil: rapikan progress strip & modal */
+      @media (max-width: 480px) {
         #btnStartSimulasiMapel {
           width: 100%;
           justify-content: center;
+        }
+        #materialModal {
+          padding: 4px !important;
+        }
+        #materialModal .modal-box {
+          padding: 12px !important;
+          border-radius: 10px !important;
+        }
+        #modalHtmlFrame {
+          height: 64vh !important;
         }
       }
 
@@ -160,12 +199,16 @@
         }
 
         #materialModal .modal-box {
-          max-width: 720px !important;
+          max-width: 760px !important;
           padding: 22px 24px !important;
         }
 
         #videoFrameContainer {
           max-width: 360px !important;
+        }
+
+        #modalHtmlFrame {
+          height: 70vh !important;
         }
       }
 
@@ -195,13 +238,13 @@
         }
 
         #materialModal .modal-box {
-          max-width: 860px !important;
+          max-width: 960px !important;
           padding: 26px 30px !important;
         }
 
         #pdfCanvasContainer,
         #modalHtmlFrame {
-          height: 74vh !important;
+          height: 76vh !important;
         }
       }
     </style>
@@ -340,7 +383,7 @@
         </div>
       </div>
 
-      <!-- BANNER PENGUMUMAN DARI ADMIN -->
+      <!-- BANNER PENGUMUMAN DARI ADMIN (MULTI-ITEM) -->
       <div
         id="broadcastBanner"
         style="
@@ -352,82 +395,7 @@
           padding: 12px 14px;
           margin-bottom: 12px;
         "
-      >
-        <div
-          style="
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            gap: 8px;
-          "
-        >
-          <div style="flex: 1">
-            <div
-              style="
-                display: inline-flex;
-                align-items: center;
-                gap: 5px;
-                font-size: 0.67rem;
-                font-weight: 800;
-                color: #1d4ed8;
-                text-transform: uppercase;
-                letter-spacing: 0.04em;
-              "
-            >
-              <svg
-                width="13"
-                height="13"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="#1d4ed8"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-              </svg>
-              Pengumuman Eduversa
-            </div>
-            <div
-              id="broadcastBannerTitle"
-              style="
-                font-size: 0.88rem;
-                font-weight: 700;
-                color: #0f172a;
-                margin-top: 3px;
-              "
-            ></div>
-            <div
-              id="broadcastBannerMsg"
-              style="
-                font-size: 0.78rem;
-                color: #334155;
-                margin-top: 4px;
-                line-height: 1.45;
-                white-space: pre-line;
-              "
-            ></div>
-          </div>
-          <button
-            type="button"
-            id="btnCloseBroadcast"
-            title="Tutup Pengumuman"
-            style="
-              background: none;
-              border: none;
-              color: #64748b;
-              font-size: 1.1rem;
-              font-weight: 700;
-              cursor: pointer;
-              padding: 0 4px;
-              line-height: 1;
-            "
-          >
-            &times;
-          </button>
-        </div>
-      </div>
+      ></div>
 
       <!-- KARTU LANJUTKAN BELAJAR (GUIDED PATH 1-KLIK) -->
       <div
@@ -647,15 +615,7 @@
 
     <!-- MODAL MULTIMEDIA & EVALUASI MATERI -->
     <div class="modal-overlay" id="materialModal" style="padding: 8px">
-      <div
-        class="modal-box"
-        style="
-          max-width: 480px;
-          max-height: 94vh;
-          padding: 18px;
-          border-radius: 12px;
-        "
-      >
+      <div class="modal-box">
         <div
           style="
             display: flex;
@@ -718,7 +678,6 @@
             -webkit-user-select: none;
           "
         >
-          <!-- Tab Pemilih Video (Muncul otomatis jika video > 1) -->
           <div
             id="videoSelectorTabs"
             style="
@@ -742,7 +701,6 @@
             "
           ></div>
 
-          <!-- Bingkai Video (Otomatis menyesuaikan Portrait 9:16 atau Landscape 16:9) -->
           <div
             id="videoFrameContainer"
             style="
@@ -764,7 +722,6 @@
               referrerpolicy="strict-origin-when-cross-origin"
             ></iframe>
 
-            <!-- Perisai Atas: Memblokir Judul Video & Tombol 'Copy Link / Share' YouTube -->
             <div
               oncontextmenu="return false;"
               style="
@@ -778,7 +735,6 @@
               "
             ></div>
 
-            <!-- Perisai Pojok Kanan Bawah: Memblokir Tombol 'Watch on YouTube' -->
             <div
               oncontextmenu="return false;"
               style="
@@ -880,7 +836,7 @@
           ></div>
         </div>
 
-        <!-- WADAH HTML INTERAKTIF TERISOLASI -->
+        <!-- WADAH HTML INTERAKTIF TERISOLASI & RESPONSIF -->
         <div
           id="htmlWrapper"
           style="
@@ -901,6 +857,7 @@
               color: #f8fafc;
               font-size: 0.75rem;
               padding: 8px 12px;
+              flex-shrink: 0;
             "
           >
             <span>Modul Interaktif HTML</span>
@@ -911,13 +868,14 @@
                 background: #1e293b;
                 color: #f8fafc;
                 border: 1px solid #334155;
-                padding: 3px 8px;
+                padding: 4px 10px;
                 border-radius: 4px;
-                font-size: 0.7rem;
+                font-size: 0.72rem;
+                font-weight: 600;
                 cursor: pointer;
               "
             >
-              Perbesar Layar
+              Layar Penuh
             </button>
           </div>
           <iframe
