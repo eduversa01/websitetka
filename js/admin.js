@@ -6,13 +6,9 @@ const supabaseClient = supabase.createClient(
 const adminUser = localStorage.getItem("eduversa_username");
 const adminToken = localStorage.getItem("eduversa_admin_token");
 
-// Daftar urutan tingkatan pendidikan (mudah ditambah kapan saja)
 const JENJANG_LIST = ["SD", "SMP", "SMA", "SMK", "Umum"];
 
-// State penyimpanan ID materi yang dicentang untuk Hapus Banyak (Bulk Delete)
 let selectedMaterialIds = new Set();
-
-// State ID siswa yang dipilih untuk pengumuman personal
 let selectedAnnouncementUserIds = new Set();
 let adminAnnouncements = [];
 
@@ -131,7 +127,6 @@ function collectMaterialVideosJson() {
   return JSON.stringify(videos);
 }
 
-// Helper Upload Gambar Soal/Opsi ke Supabase Storage (Bucket eduversa_media)
 async function uploadQuestionImage(fileInputId, folder) {
   const input = document.getElementById(fileInputId);
   if (!input || !input.files || input.files.length === 0) return null;
@@ -168,7 +163,6 @@ async function loadAdminData() {
 
   adminData = data;
 
-  // Bersihkan ID materi terpilih yang sudah tidak ada di database
   const validMaterialIds = new Set(
     (adminData.materials || []).map((m) => String(m.id)),
   );
@@ -203,6 +197,19 @@ async function loadAdminData() {
     const bcWaEl = document.getElementById("bcWhatsapp");
     if (bcWaEl && document.activeElement !== bcWaEl) {
       bcWaEl.value = settingsData.admin_whatsapp || "";
+    }
+
+    const qFreeEl = document.getElementById("quotaFreeBab");
+    if (qFreeEl && document.activeElement !== qFreeEl) {
+      qFreeEl.value = settingsData.quota_free_bab ?? "2";
+    }
+    const qBasicEl = document.getElementById("quotaBasicBab");
+    if (qBasicEl && document.activeElement !== qBasicEl) {
+      qBasicEl.value = settingsData.quota_basic_bab ?? "5";
+    }
+    const qPremEl = document.getElementById("quotaPremiumBab");
+    if (qPremEl && document.activeElement !== qPremEl) {
+      qPremEl.value = settingsData.quota_premium_bab ?? "9999";
     }
   }
 }
@@ -355,7 +362,6 @@ window.deleteAdminAnnouncement = async (id) => {
   loadAdminAnnouncements();
 };
 
-// Helper Menghitung Status Online / Terakhir Aktif Siswa
 function getStudentPresenceInfo(u) {
   const rawTimestamp = u.last_seen_at || u.last_login_at;
   if (!rawTimestamp) {
@@ -404,7 +410,6 @@ function getStudentPresenceInfo(u) {
   };
 }
 
-// Helper Menghitung Sisa Masa Aktif Paket Siswa
 function getStudentExpiryInfo(u) {
   if (!u.expired_at) {
     return {
@@ -480,7 +485,6 @@ function buildStudentCardHtml(u) {
     ? "border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;"
     : "border:1px solid #A7F3D0;background:#ECFDF5;color:#059669;";
   const toggleLabel = u.isActive ? "Nonaktifkan" : "Aktifkan";
-
   const dividerColor = isOnlineNow ? "#BBF7D0" : "#F1F5F9";
 
   return `
@@ -528,7 +532,7 @@ function buildStudentCardHtml(u) {
   `;
 }
 
-// 1. MANAJEMEN SISWA (SISWA ONLINE OTOMATIS DIURUTKAN PALING ATAS)
+// 1. MANAJEMEN SISWA
 function renderAdminStudents() {
   const list = document.getElementById("listStudentsAdmin");
   const users = adminData.users || [];
@@ -572,14 +576,12 @@ function renderAdminStudents() {
       (u.username || "").toLowerCase().includes(keyword) ||
       (u.nama_siswa || "").toLowerCase().includes(keyword);
     if (!matchText) return false;
-
     if (jenjangFilter !== "ALL" && u.jenjang !== jenjangFilter) return false;
     if (
       tierFilter !== "ALL" &&
       (u.tier || "").toLowerCase() !== tierFilter.toLowerCase()
     )
       return false;
-
     if (statusFilter === "ONLINE") return u.presence.isOnline && u.isActive;
     if (statusFilter === "ACTIVE") return u.isActive && !u.expiry.isExpired;
     if (statusFilter === "EXPIRING")
@@ -900,7 +902,7 @@ window.deleteSubject = async (id) => {
   loadAdminData();
 };
 
-// 3. MANAJEMEN MATERI MULTIMEDIA (TERKLASIFIKASI PER JENJANG -> MAPEL + HAPUS BANYAK)
+// 3. MANAJEMEN MATERI MULTIMEDIA
 function getFilteredMaterials() {
   const materials = adminData.materials || [];
   const jenjangFilter =
@@ -982,7 +984,6 @@ function buildMaterialCardHtml(m) {
         />
         <div style="flex:1;min-width:0;">
           <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
-            <span class="badge badge-${m.min_tier}" style="font-size:0.64rem;">${m.min_tier.toUpperCase()}</span>
             <span style="font-size:0.71rem;font-weight:700;color:#475569;">${m.bab}</span>
           </div>
           <div style="font-weight:700;font-size:0.84rem;color:#0F172A;margin-top:3px;line-height:1.35;">${m.judul}</div>
@@ -1165,22 +1166,16 @@ function renderAdminMaterials() {
 
 window.toggleSelectMaterial = (id, checked) => {
   const idStr = String(id);
-  if (checked) {
-    selectedMaterialIds.add(idStr);
-  } else {
-    selectedMaterialIds.delete(idStr);
-  }
+  if (checked) selectedMaterialIds.add(idStr);
+  else selectedMaterialIds.delete(idStr);
   renderAdminMaterials();
 };
 
 window.toggleSelectMaterialGroup = (ids, checked) => {
   (ids || []).forEach((id) => {
     const idStr = String(id);
-    if (checked) {
-      selectedMaterialIds.add(idStr);
-    } else {
-      selectedMaterialIds.delete(idStr);
-    }
+    if (checked) selectedMaterialIds.add(idStr);
+    else selectedMaterialIds.delete(idStr);
   });
   renderAdminMaterials();
 };
@@ -1215,7 +1210,6 @@ window.editMaterial = (id) => {
   document.getElementById("audioStatusText").textContent = m.audio_path
     ? "File Audio tersimpan"
     : "";
-  document.getElementById("matTier").value = m.min_tier;
   document.getElementById("btnResetMatForm").style.display = "inline";
   window.scrollTo({ top: 0, behavior: "smooth" });
 };
@@ -1231,7 +1225,7 @@ window.deleteMaterial = async (id) => {
   loadAdminData();
 };
 
-// 4. MANAJEMEN SOAL EVALUASI BAB (TERKELOMPOK: JENJANG -> MAPEL -> BAB)
+// 4. MANAJEMEN SOAL EVALUASI BAB
 function renderAdminQuizzes() {
   const groupSelect = document.getElementById("quizExistingGroup");
   groupSelect.innerHTML =
@@ -1254,7 +1248,6 @@ function renderAdminQuizzes() {
     .toLowerCase()
     .trim();
 
-  // Materi yang lolos filter Jenjang & Mapel untuk mengisi dropdown Bab/Materi
   const matsForDropdown = materials.filter((m) => {
     if (jenjangFilter !== "ALL" && m.jenjang !== jenjangFilter) return false;
     if (
@@ -2152,6 +2145,54 @@ document.addEventListener("DOMContentLoaded", () => {
     .getElementById("btnRefreshStudents")
     .addEventListener("click", loadAdminData);
 
+  // Handler Simpan Kuota Akses Bab
+  document
+    .getElementById("formAccessQuotas")
+    ?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btnSaveAccessQuotas");
+      btn.disabled = true;
+      btn.textContent = "Menyimpan...";
+
+      const freeVal = parseInt(
+        document.getElementById("quotaFreeBab").value,
+        10,
+      );
+      const basicVal = parseInt(
+        document.getElementById("quotaBasicBab").value,
+        10,
+      );
+      const premVal = parseInt(
+        document.getElementById("quotaPremiumBab").value,
+        10,
+      );
+
+      const { data, error } = await supabaseClient.rpc(
+        "admin_save_access_quotas",
+        {
+          p_username: adminUser,
+          p_token: adminToken,
+          p_free_bab: Number.isNaN(freeVal) ? 0 : freeVal,
+          p_basic_bab: Number.isNaN(basicVal) ? 0 : basicVal,
+          p_premium_bab: Number.isNaN(premVal) ? 9999 : premVal,
+        },
+      );
+
+      btn.disabled = false;
+      btn.textContent = "Simpan Kuota Akses Bab";
+
+      if (error || (data && data.status === "error")) {
+        alert(
+          "Gagal menyimpan kuota akses bab: " +
+            (data?.message || error?.message),
+        );
+        return;
+      }
+
+      alert("Kuota akses bab berhasil disimpan!");
+      loadAdminData();
+    });
+
   // Listener Pengumuman Massal & Targeted
   const annTargetType = document.getElementById("annTargetType");
   if (annTargetType) {
@@ -2230,7 +2271,6 @@ document.addEventListener("DOMContentLoaded", () => {
       loadAdminAnnouncements();
     });
 
-  // Listener Filter, Pencarian & Hapus Banyak pada Tab Materi
   document
     .getElementById("filterMaterialJenjang")
     .addEventListener("change", renderAdminMaterials);
@@ -2247,11 +2287,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const visibleMaterials = getFilteredMaterials();
       visibleMaterials.forEach((m) => {
         const idStr = String(m.id);
-        if (this.checked) {
-          selectedMaterialIds.add(idStr);
-        } else {
-          selectedMaterialIds.delete(idStr);
-        }
+        if (this.checked) selectedMaterialIds.add(idStr);
+        else selectedMaterialIds.delete(idStr);
       });
       renderAdminMaterials();
     });
@@ -2288,11 +2325,8 @@ document.addEventListener("DOMContentLoaded", () => {
           p_token: adminToken,
           p_id: id,
         });
-        if (error) {
-          failedCount++;
-        } else {
-          selectedMaterialIds.delete(String(id));
-        }
+        if (error) failedCount++;
+        else selectedMaterialIds.delete(String(id));
       }
 
       btn.disabled = false;
@@ -2307,7 +2341,6 @@ document.addEventListener("DOMContentLoaded", () => {
       loadAdminData();
     });
 
-  // Listener Filter Bertingkat Tab Eval Bab
   document
     .getElementById("filterQuizJenjang")
     .addEventListener("change", renderAdminQuizzes);
@@ -2332,6 +2365,7 @@ document.addEventListener("DOMContentLoaded", () => {
     "tabSiswa",
     "tabMapel",
     "tabMateri",
+    "tabAksesBab",
     "tabSoal",
     "tabSimulasiAdmin",
     "tabBroadcast",
@@ -2349,7 +2383,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // Handler Import CSV Eval Bab
   document
     .getElementById("btnImportQuizCsv")
     .addEventListener("click", async () => {
@@ -2402,7 +2435,6 @@ document.addEventListener("DOMContentLoaded", () => {
       loadAdminData();
     });
 
-  // Handler Import CSV Bank Simulasi
   document
     .getElementById("btnImportTryoutCsv")
     .addEventListener("click", async () => {
@@ -2465,7 +2497,6 @@ document.addEventListener("DOMContentLoaded", () => {
       loadAdminData();
     });
 
-  // Handler Simpan Pengumuman Broadcast & WA
   document
     .getElementById("formBroadcast")
     .addEventListener("submit", async (e) => {
@@ -2484,7 +2515,7 @@ document.addEventListener("DOMContentLoaded", () => {
       });
 
       btn.disabled = false;
-      btn.textContent = "Simpan Pengaturan & Pengumuman";
+      btn.textContent = "Simpan Pengaturan & Kontak WA";
 
       if (error || (data && data.status === "error")) {
         alert(
@@ -2674,14 +2705,14 @@ document.addEventListener("DOMContentLoaded", () => {
           p_id: document.getElementById("matId").value || null,
           p_subject_id: document.getElementById("matSubjectId").value,
           p_jenjang: document.getElementById("matJenjang").value,
-          p_bab: document.getElementById("matBab").value,
+          p_bab: document.getElementById("matBab").value.trim(),
           p_judul: document.getElementById("matJudul").value,
           p_ringkasan: document.getElementById("matRingkasan").value,
           p_konten_teks: document.getElementById("matKonten").value,
           p_video_url: videoPayload,
           p_pdf_path: pdfPath,
           p_audio_path: audioPath,
-          p_min_tier: document.getElementById("matTier").value,
+          p_min_tier: "free",
         },
       );
 

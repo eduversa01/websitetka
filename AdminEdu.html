@@ -9,7 +9,6 @@
 
     <!-- RESPONSIVE OVERRIDE UNTUK ADMIN PANEL (MOBILE, TABLET, DESKTOP) -->
     <style>
-      /* Base / Mobile Improvements */
       .admin-container {
         width: 100%;
         max-width: 580px;
@@ -21,7 +20,7 @@
 
       .admin-tabs {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(4, 1fr);
         gap: 6px;
         font-size: 0.72rem;
       }
@@ -63,7 +62,6 @@
         grid-template-columns: 1.8fr 1fr;
       }
 
-      /* Indikator denyut halus untuk siswa yang sedang online */
       @keyframes eduPulseOnline {
         0% {
           box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.55);
@@ -104,7 +102,6 @@
         border-left: 4px solid #cbd5e1 !important;
       }
 
-      /* Tablet (layar >= 640px) */
       @media (min-width: 640px) {
         .admin-container {
           max-width: 900px;
@@ -116,8 +113,8 @@
         }
 
         .admin-tabs {
-          grid-template-columns: repeat(6, 1fr);
-          font-size: 0.8rem;
+          grid-template-columns: repeat(7, 1fr);
+          font-size: 0.78rem;
         }
 
         .stats-grid {
@@ -147,7 +144,6 @@
         }
       }
 
-      /* Desktop (layar >= 1024px) */
       @media (min-width: 1024px) {
         .admin-container {
           max-width: 1200px;
@@ -156,14 +152,14 @@
         }
 
         .admin-tabs .role-tab {
-          padding: 10px 12px;
-          font-size: 0.85rem;
+          padding: 10px 10px;
+          font-size: 0.84rem;
         }
 
-        /* Sedikit perbesar padding kartu/form di desktop */
         #formStudent,
         #formSubject,
         #formMaterial,
+        #formAccessQuotas,
         #formQuiz,
         #formTryoutPkg,
         #formTryoutQuestion,
@@ -172,7 +168,6 @@
           padding: 20px !important;
         }
 
-        /* List data tampil 2 kolom di desktop agar hemat ruang vertikal */
         #listStudentsAdmin,
         #listSubjectsAdmin,
         #listMaterialsAdmin,
@@ -254,6 +249,9 @@
         </button>
         <button type="button" class="role-tab" data-tab="tabMateri">
           Materi
+        </button>
+        <button type="button" class="role-tab" data-tab="tabAksesBab">
+          Akses Bab
         </button>
         <button type="button" class="role-tab" data-tab="tabSoal">
           Eval Bab
@@ -676,7 +674,7 @@
         ></div>
       </div>
 
-      <!-- TAB 3: CRUD MATERI MULTIMEDIA (MULTI-VIDEO + PDF + HTML INTERAKTIF) -->
+      <!-- TAB 3: CRUD MATERI MULTIMEDIA (TANPA DROPDOWN MIN_TIER) -->
       <div id="tabMateri" style="display: none">
         <form
           id="formMaterial"
@@ -756,7 +754,6 @@
             style="margin-bottom: 8px"
           ></textarea>
 
-          <!-- DAFTAR MULTI-VIDEO YOUTUBE / SHORTS -->
           <div
             style="
               background: #ffffff;
@@ -836,18 +833,25 @@
           />
           <div
             id="audioStatusText"
-            style="font-size: 0.72rem; color: #059669; margin-bottom: 8px"
+            style="font-size: 0.72rem; color: #059669; margin-bottom: 10px"
           ></div>
           <input type="hidden" id="matExistingAudio" />
 
-          <label class="form-label" style="font-size: 0.76rem"
-            >Minimal Paket Akses</label
+          <div
+            style="
+              font-size: 0.72rem;
+              color: #475569;
+              background: #eff6ff;
+              border: 1px solid #bfdbfe;
+              border-radius: 6px;
+              padding: 7px 10px;
+              margin-bottom: 10px;
+            "
           >
-          <select id="matTier" class="form-input" style="margin-bottom: 12px">
-            <option value="free">FREE (Semua Siswa)</option>
-            <option value="basic">BASIC & PREMIUM</option>
-            <option value="premium">KHUSUS PREMIUM</option>
-          </select>
+            Hak akses <strong>Free / Basic / Premium</strong> diatur otomatis
+            berdasarkan urutan bab alfabetis melalui tab
+            <strong>Akses Bab</strong>.
+          </div>
 
           <button
             type="submit"
@@ -974,6 +978,108 @@
           id="listMaterialsAdmin"
           style="display: flex; flex-direction: column; gap: 10px"
         ></div>
+      </div>
+
+      <!-- TAB BARU: PENGATURAN KUOTA AKSES BAB (FREE / BASIC / PREMIUM) -->
+      <div id="tabAksesBab" style="display: none">
+        <form
+          id="formAccessQuotas"
+          style="
+            background: #f8fafc;
+            padding: 16px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            max-width: 560px;
+          "
+        >
+          <h3 style="font-size: 0.95rem; color: #0f172a; margin: 0 0 6px">
+            Pengaturan Kuota Akses Bab per Paket
+          </h3>
+          <p
+            style="
+              font-size: 0.78rem;
+              color: #475569;
+              margin: 0 0 14px;
+              line-height: 1.45;
+            "
+          >
+            Berlaku sama untuk semua mata pelajaran &amp; jenjang. Seluruh bab
+            diurutkan secara alfabetis otomatis (<em>natural sort</em>: Bab 1,
+            Bab 2, ..., Bab 10).
+          </p>
+
+          <div style="margin-bottom: 12px">
+            <label
+              for="quotaFreeBab"
+              class="form-label"
+              style="font-size: 0.78rem"
+            >
+              Paket FREE — Jumlah Bab Terbuka
+            </label>
+            <input
+              type="number"
+              id="quotaFreeBab"
+              class="form-input"
+              min="0"
+              value="2"
+              required
+            />
+            <div style="font-size: 0.7rem; color: #64748b; margin-top: 3px">
+              Contoh: isi 2 agar bab ke-1 dan ke-2 terbuka untuk akun Free.
+            </div>
+          </div>
+
+          <div style="margin-bottom: 12px">
+            <label
+              for="quotaBasicBab"
+              class="form-label"
+              style="font-size: 0.78rem"
+            >
+              Paket BASIC — Jumlah Bab Terbuka
+            </label>
+            <input
+              type="number"
+              id="quotaBasicBab"
+              class="form-input"
+              min="0"
+              value="5"
+              required
+            />
+            <div style="font-size: 0.7rem; color: #64748b; margin-top: 3px">
+              Contoh: isi 5 agar bab ke-1 sampai ke-5 terbuka untuk akun Basic.
+            </div>
+          </div>
+
+          <div style="margin-bottom: 16px">
+            <label
+              for="quotaPremiumBab"
+              class="form-label"
+              style="font-size: 0.78rem"
+            >
+              Paket PREMIUM — Jumlah Bab Terbuka
+            </label>
+            <input
+              type="number"
+              id="quotaPremiumBab"
+              class="form-input"
+              min="0"
+              value="9999"
+              required
+            />
+            <div style="font-size: 0.7rem; color: #64748b; margin-top: 3px">
+              Isi 9999 untuk membuka semua bab tanpa batas bagi akun Premium.
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            id="btnSaveAccessQuotas"
+            class="btn btn-primary btn-sm"
+            style="background: #0f172a"
+          >
+            Simpan Kuota Akses Bab
+          </button>
+        </form>
       </div>
 
       <!-- TAB 4: TEMPLATE PEMBUAT, EDITOR & IMPORT CSV SOAL EVALUASI BAB -->
@@ -1390,7 +1496,6 @@
           </button>
         </form>
 
-        <!-- FILTER BERTINGKAT EVAL BAB: JENJANG -> MAPEL -> BAB -->
         <div
           style="
             background: #f8fafc;
@@ -1941,7 +2046,6 @@
 
       <!-- TAB 6: PENGUMUMAN MASSAL / TARGETED & WHATSAPP ADMIN -->
       <div id="tabBroadcast" style="display: none">
-        <!-- 1. FORM KIRIM PENGUMUMAN BARU (ALL / SELECTED STUDENTS) -->
         <form
           id="formSendAnnouncement"
           style="
@@ -1992,7 +2096,6 @@
             </select>
           </div>
 
-          <!-- PANEL PEMILIHAN SISWA (MUNCUL JIKA TARGET = selected) -->
           <div
             id="annStudentPickerBox"
             style="
@@ -2078,7 +2181,6 @@
           </button>
         </form>
 
-        <!-- 2. RIWAYAT PENGUMUMAN TERKIRIM -->
         <div
           style="
             background: #ffffff;
@@ -2101,7 +2203,6 @@
           </div>
         </div>
 
-        <!-- 3. PENGATURAN BANNER CADANGAN & WHATSAPP ADMIN -->
         <form
           id="formBroadcast"
           style="
@@ -2112,7 +2213,7 @@
           "
         >
           <h3 style="font-size: 0.88rem; color: #0f172a; margin-bottom: 10px">
-            Pengaturan Banner Fallback & Kontak WhatsApp Admin
+            Pengaturan Banner Fallback &amp; Kontak WhatsApp Admin
           </h3>
 
           <label class="form-label" style="font-size: 0.75rem"
@@ -2162,7 +2263,7 @@
             class="btn btn-primary btn-sm"
             style="background: #0f172a"
           >
-            Simpan Pengaturan & Kontak WA
+            Simpan Pengaturan &amp; Kontak WA
           </button>
         </form>
       </div>
