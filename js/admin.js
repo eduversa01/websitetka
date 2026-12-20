@@ -961,7 +961,7 @@ function buildMaterialCardHtml(m) {
   const isHtmlDoc = m.pdf_path && /\.html?$/i.test(m.pdf_path);
   const videos = parseMaterialVideos(m.video_url);
   const mediaTags = [
-    m.pdf_path ? (isHtmlDoc ? "HTML Interaktif" : "PDF") : "",
+    m.pdf_path ? (isHtmlDoc ? "Materi Interaktif" : "PDF") : "",
     videos.length > 0 ? `${videos.length} Video` : "",
     m.audio_path ? "Audio" : "",
   ]
@@ -1203,7 +1203,7 @@ window.editMaterial = (id) => {
   document.getElementById("matExistingPdf").value = m.pdf_path || "";
   const isHtmlSaved = m.pdf_path && /\.html?$/i.test(m.pdf_path);
   document.getElementById("pdfStatusText").textContent = m.pdf_path
-    ? `File ${isHtmlSaved ? "HTML Interaktif" : "PDF"} tersimpan (upload baru untuk mengganti)`
+    ? `File ${isHtmlSaved ? "Materi Interaktif" : "PDF"} tersimpan (upload baru untuk mengganti)`
     : "";
 
   document.getElementById("matExistingAudio").value = m.audio_path || "";
