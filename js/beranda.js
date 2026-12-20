@@ -925,11 +925,7 @@ function renderMaterials() {
     const matVideos = parseStudentMaterialVideos(mat.video_url);
     const mediaBadges = [
       matVideos.length > 0 ? `${matVideos.length} Video` : "",
-      mat.pdf_path || mat.html_path
-        ? isHtmlFile
-          ? "Modul Text Saja"
-          : "PDF"
-        : "",
+      mat.pdf_path || mat.html_path ? (isHtmlFile ? "Modul Text" : "PDF") : "",
       mat.audio_path ? "Audio" : "",
     ]
       .filter(Boolean)
