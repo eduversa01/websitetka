@@ -1579,10 +1579,6 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   document
-    .getElementById("btnBackToStudy")
-    ?.addEventListener("click", () => setModalMode("study"));
-
-  document
     .getElementById("btnFinishStudy")
     ?.addEventListener("click", async () => {
       if (!currentMaterial) return;
@@ -1713,7 +1709,14 @@ document.addEventListener("DOMContentLoaded", () => {
         confirmText: "Mengerti",
       });
 
-      loadBeranda();
+      // Tutup modal evaluasi & kembali ke beranda utama
+      pendingMediaLoader = null;
+      stopAllModalMedia();
+      const modalEl = document.getElementById("materialModal");
+      if (modalEl) modalEl.style.display = "none";
+
+      await loadBeranda();
+      window.scrollTo({ top: 0, behavior: "smooth" });
     });
 
   document.getElementById("btnLogout")?.addEventListener("click", async () => {
