@@ -21,6 +21,7 @@ let currentMaterial = null;
 let recommendedMaterial = null;
 let singleMaterialChartInstance = null;
 let dynamicAdminWhatsapp = "";
+let pendingMediaLoader = null;
 
 // Default kuota akses bab per paket (akan ditimpa dari tabel app_settings)
 let accessQuotas = {
@@ -1047,10 +1048,12 @@ function setModalMode(mode) {
   }
 
   const isStudy = mode === "study";
+  const prereqBox = document.getElementById("prerequisiteGateBox");
   const learningSection = document.getElementById("learningSection");
   const quizSection = document.getElementById("quizSection");
   const modeBadge = document.getElementById("modalModeBadge");
 
+  if (prereqBox) prereqBox.style.display = "none";
   if (learningSection)
     learningSection.style.display = isStudy ? "block" : "none";
   if (quizSection) quizSection.style.display = isStudy ? "none" : "block";
@@ -1069,16 +1072,24 @@ function setModalMode(mode) {
 
 async function openMaterialModal(mat, initialMode = "study") {
   currentMaterial = mat;
+  pendingMediaLoader = null;
   stopAllModalMedia();
 
   const babEl = document.getElementById("modalBab");
   const judulEl = document.getElementById("modalJudul");
   const kontenEl = document.getElementById("modalKonten");
+  const prereqBox = document.getElementById("prerequisiteGateBox");
+  const prereqText = document.getElementById("prerequisiteText");
+  const learningSection = document.getElementById("learningSection");
+  const quizSection = document.getElementById("quizSection");
+  const modeBadge = document.getElementById("modalModeBadge");
+
+  const prerequisiteContent = (mat.konten_teks || mat.ringkasan || "").trim();
 
   if (babEl) babEl.textContent = mat.bab || "-";
   if (judulEl) judulEl.textContent = mat.judul || "-";
   if (kontenEl) {
-    kontenEl.textContent = mat.konten_teks || mat.ringkasan || "";
+    kontenEl.textContent = prerequisiteContent;
     applyMathNotation(kontenEl);
   }
 
@@ -1102,105 +1113,107 @@ async function openMaterialModal(mat, initialMode = "study") {
   const modalEl = document.getElementById("materialModal");
   if (modalEl) modalEl.style.display = "flex";
 
-  setModalMode(initialMode);
+  // Siapkan fungsi pemuat media (video / pdf / html / audio)
+  const loadStudyMedia = async () => {
+    setModalMode("study");
 
-  const videos = parseStudentMaterialVideos(mat.video_url);
-  if (videos.length > 0 && vidWrap) {
-    vidWrap.style.display = "block";
+    const videos = parseStudentMaterialVideos(mat.video_url);
+    if (videos.length > 0 && vidWrap) {
+      vidWrap.style.display = "block";
 
-    if (videos.length > 1 && vidTabs) {
-      vidTabs.style.display = "flex";
-      videos.forEach((vid, idx) => {
-        const chip = document.createElement("button");
-        chip.type = "button";
-        chip.style.cssText =
-          "padding:5px 10px;border-radius:999px;font-size:0.72rem;font-weight:700;cursor:pointer;white-space:nowrap;border:1px solid #334155;" +
-          (idx === 0
-            ? "background:#2563eb;color:#ffffff;border-color:#2563eb;"
-            : "background:#1e293b;color:#cbd5e1;");
-        chip.textContent = `${idx + 1}. ${vid.judul}`;
-        chip.onclick = () => {
-          vidTabs.querySelectorAll("button").forEach((c) => {
-            c.style.background = "#1e293b";
-            c.style.color = "#cbd5e1";
-            c.style.borderColor = "#334155";
-          });
-          chip.style.background = "#2563eb";
-          chip.style.color = "#ffffff";
-          chip.style.borderColor = "#2563eb";
-          playSelectedMaterialVideo(vid);
-        };
-        vidTabs.appendChild(chip);
-      });
+      if (videos.length > 1 && vidTabs) {
+        vidTabs.style.display = "flex";
+        videos.forEach((vid, idx) => {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.style.cssText =
+            "padding:5px 10px;border-radius:999px;font-size:0.72rem;font-weight:700;cursor:pointer;white-space:nowrap;border:1px solid #334155;" +
+            (idx === 0
+              ? "background:#2563eb;color:#ffffff;border-color:#2563eb;"
+              : "background:#1e293b;color:#cbd5e1;");
+          chip.textContent = `${idx + 1}. ${vid.judul}`;
+          chip.onclick = () => {
+            vidTabs.querySelectorAll("button").forEach((c) => {
+              c.style.background = "#1e293b";
+              c.style.color = "#cbd5e1";
+              c.style.borderColor = "#334155";
+            });
+            chip.style.background = "#2563eb";
+            chip.style.color = "#ffffff";
+            chip.style.borderColor = "#2563eb";
+            playSelectedMaterialVideo(vid);
+          };
+          vidTabs.appendChild(chip);
+        });
+      }
+
+      playSelectedMaterialVideo(videos[0]);
     }
 
-    playSelectedMaterialVideo(videos[0]);
-  }
+    const { data: mediaRes } = await supabaseClient.rpc(
+      "get_material_media_paths",
+      {
+        p_username: username,
+        p_token: token,
+        p_device_id: deviceId,
+        p_material_id: mat.id,
+      },
+    );
 
-  // Ambil path media dari RPC (selalu dipanggil agar pdf/html/audio terbaru terdeteksi)
-  const { data: mediaRes } = await supabaseClient.rpc(
-    "get_material_media_paths",
-    {
-      p_username: username,
-      p_token: token,
-      p_device_id: deviceId,
-      p_material_id: mat.id,
-    },
-  );
+    const docPath =
+      (mediaRes &&
+        mediaRes.status === "success" &&
+        (mediaRes.pdf_path || mediaRes.html_path)) ||
+      mat.pdf_path ||
+      mat.html_path ||
+      null;
 
-  const docPath =
-    (mediaRes &&
-      mediaRes.status === "success" &&
-      (mediaRes.pdf_path || mediaRes.html_path)) ||
-    mat.pdf_path ||
-    mat.html_path ||
-    null;
+    const audPath =
+      (mediaRes && mediaRes.status === "success" && mediaRes.audio_path) ||
+      mat.audio_path ||
+      null;
 
-  const audPath =
-    (mediaRes && mediaRes.status === "success" && mediaRes.audio_path) ||
-    mat.audio_path ||
-    null;
+    if (docPath) {
+      const isHtmlFile = isHtmlPathOrUrl(docPath);
+      let docUrl = docPath;
 
-  if (docPath) {
-    const isHtmlFile = isHtmlPathOrUrl(docPath);
-    let docUrl = docPath;
+      if (!/^https?:\/\//i.test(docPath)) {
+        const { data: docSigned } = await supabaseClient.storage
+          .from("eduversa_media")
+          .createSignedUrl(docPath, 1800);
+        if (docSigned && docSigned.signedUrl) {
+          docUrl = docSigned.signedUrl;
+        } else {
+          docUrl = null;
+        }
+      }
 
-    if (!/^https?:\/\//i.test(docPath)) {
-      const { data: docSigned } = await supabaseClient.storage
-        .from("eduversa_media")
-        .createSignedUrl(docPath, 1800);
-      if (docSigned && docSigned.signedUrl) {
-        docUrl = docSigned.signedUrl;
-      } else {
-        docUrl = null;
+      if (docUrl) {
+        if (isHtmlFile && htmlWrap) {
+          htmlWrap.style.display = "block";
+          renderProtectedHTML(docUrl);
+        } else if (pdfWrap) {
+          pdfWrap.style.display = "block";
+          renderProtectedPDF(docUrl);
+        }
       }
     }
 
-    if (docUrl) {
-      if (isHtmlFile && htmlWrap) {
-        htmlWrap.style.display = "block";
-        renderProtectedHTML(docUrl);
-      } else if (pdfWrap) {
-        pdfWrap.style.display = "block";
-        renderProtectedPDF(docUrl);
+    if (audPath && audWrap) {
+      let audUrl = audPath;
+      if (!/^https?:\/\//i.test(audPath)) {
+        const { data: audSigned } = await supabaseClient.storage
+          .from("eduversa_media")
+          .createSignedUrl(audPath, 1800);
+        audUrl = audSigned?.signedUrl || null;
+      }
+      if (audUrl) {
+        audWrap.style.display = "block";
+        const audPlayer = document.getElementById("modalAudioPlayer");
+        if (audPlayer) audPlayer.src = audUrl;
       }
     }
-  }
-
-  if (audPath && audWrap) {
-    let audUrl = audPath;
-    if (!/^https?:\/\//i.test(audPath)) {
-      const { data: audSigned } = await supabaseClient.storage
-        .from("eduversa_media")
-        .createSignedUrl(audPath, 1800);
-      audUrl = audSigned?.signedUrl || null;
-    }
-    if (audUrl) {
-      audWrap.style.display = "block";
-      const audPlayer = document.getElementById("modalAudioPlayer");
-      if (audPlayer) audPlayer.src = audUrl;
-    }
-  }
+  };
 
   // Update badge kuota & riwayat percobaan di modal evaluasi
   const quotaBadge = document.getElementById("attemptQuotaBadge");
@@ -1224,6 +1237,34 @@ async function openMaterialModal(mat, initialMode = "study") {
   }
 
   loadMaterialQuiz(mat.id);
+
+  // Jika mode eval, langsung tampilkan evaluasi
+  if (initialMode === "eval") {
+    setModalMode("eval");
+    return;
+  }
+
+  // Jika mode belajar & terdapat teks prasyarat, tahan dulu di layar prasyarat sampai klik "Saya mengerti"
+  const hasMedia = Boolean(
+    mat.video_url || mat.pdf_path || mat.html_path || mat.audio_path,
+  );
+  if (prerequisiteContent && hasMedia && prereqBox && prereqText) {
+    prereqText.textContent = prerequisiteContent;
+    applyMathNotation(prereqText);
+    prereqBox.style.display = "block";
+    if (learningSection) learningSection.style.display = "none";
+    if (quizSection) quizSection.style.display = "none";
+    if (modeBadge) {
+      modeBadge.textContent = "PRASYARAT";
+      modeBadge.style.background = "#fef3c7";
+      modeBadge.style.color = "#92400e";
+    }
+    pendingMediaLoader = loadStudyMedia;
+    return;
+  }
+
+  // Jika tidak ada prasyarat, langsung muat media
+  await loadStudyMedia();
 }
 
 async function loadMaterialQuiz(materialId) {
@@ -1486,6 +1527,18 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   document
+    .getElementById("btnUnderstandPrerequisite")
+    ?.addEventListener("click", async () => {
+      const loader = pendingMediaLoader;
+      pendingMediaLoader = null;
+      if (typeof loader === "function") {
+        await loader();
+      } else {
+        setModalMode("study");
+      }
+    });
+
+  document
     .getElementById("resumeLearningCard")
     ?.addEventListener("click", () => {
       if (!recommendedMaterial) return;
@@ -1508,6 +1561,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
   document.getElementById("btnCloseModal")?.addEventListener("click", () => {
+    pendingMediaLoader = null;
     stopAllModalMedia();
     const modalEl = document.getElementById("materialModal");
     if (modalEl) modalEl.style.display = "none";
