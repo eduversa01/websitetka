@@ -560,7 +560,7 @@ async function renderProtectedHTML(signedUrl) {
 
   iframe.removeAttribute("src");
   iframe.srcdoc =
-    '<p style="font-family:sans-serif;color:#64748B;text-align:center;margin-top:40px;font-size:14px;">Memuat modul interaktif HTML...</p>';
+    '<p style="font-family:sans-serif;color:#64748B;text-align:center;margin-top:40px;font-size:14px;">Memuat modul...</p>';
 
   try {
     const res = await fetch(signedUrl);
@@ -925,7 +925,11 @@ function renderMaterials() {
     const matVideos = parseStudentMaterialVideos(mat.video_url);
     const mediaBadges = [
       matVideos.length > 0 ? `${matVideos.length} Video` : "",
-      mat.pdf_path || mat.html_path ? (isHtmlFile ? "Modul HTML" : "PDF") : "",
+      mat.pdf_path || mat.html_path
+        ? isHtmlFile
+          ? "Modul Text Saja"
+          : "PDF"
+        : "",
       mat.audio_path ? "Audio" : "",
     ]
       .filter(Boolean)
@@ -1077,7 +1081,6 @@ async function openMaterialModal(mat, initialMode = "study") {
 
   const babEl = document.getElementById("modalBab");
   const judulEl = document.getElementById("modalJudul");
-  const kontenEl = document.getElementById("modalKonten");
   const prereqBox = document.getElementById("prerequisiteGateBox");
   const prereqText = document.getElementById("prerequisiteText");
   const learningSection = document.getElementById("learningSection");
@@ -1088,10 +1091,6 @@ async function openMaterialModal(mat, initialMode = "study") {
 
   if (babEl) babEl.textContent = mat.bab || "-";
   if (judulEl) judulEl.textContent = mat.judul || "-";
-  if (kontenEl) {
-    kontenEl.textContent = prerequisiteContent;
-    applyMathNotation(kontenEl);
-  }
 
   const vidWrap = document.getElementById("videoWrapper");
   const vidTabs = document.getElementById("videoSelectorTabs");

@@ -567,6 +567,25 @@
         background: #dc2626;
       }
 
+      /* HEADER SECTION TIAP JENIS MATERI */
+      .media-section-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        background: #0f172a;
+        color: #f8fafc;
+        font-size: 0.76rem;
+        font-weight: 700;
+        padding: 9px 12px;
+        flex-shrink: 0;
+      }
+      .media-section-header-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+      }
+
       /* MODAL RESPONSIVE & HTML FULLSCREEN */
       #materialModal {
         position: fixed;
@@ -1366,204 +1385,246 @@
 
         <!-- AREA KHUSUS MODE BELAJAR -->
         <div id="learningSection">
+          <!-- MATERI VIDEO -->
           <div
             id="videoWrapper"
             oncontextmenu="return false;"
             style="
               display: none;
-              margin-top: 12px;
-              background: #0f172a;
+              margin-top: 14px;
+              border: 1px solid #cbd5e1;
               border-radius: 10px;
-              padding: 10px;
+              background: #0f172a;
+              overflow: hidden;
               user-select: none;
               -webkit-user-select: none;
             "
           >
-            <div
-              id="videoSelectorTabs"
-              style="
-                display: none;
-                gap: 6px;
-                overflow-x: auto;
-                padding-bottom: 8px;
-                margin-bottom: 8px;
-                border-bottom: 1px solid #1e293b;
-              "
-            ></div>
+            <div class="media-section-header">
+              <span class="media-section-header-title">
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <polygon points="23 7 16 12 23 17 23 7" />
+                  <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+                </svg>
+                Materi Video
+              </span>
+              <span style="font-size: 0.68rem; color: #94a3b8"
+                >Tonton & pahami</span
+              >
+            </div>
 
-            <div
-              id="activeVideoTitle"
-              style="
-                font-size: 0.75rem;
-                font-weight: 700;
-                color: #e2e8f0;
-                margin-bottom: 8px;
-                text-align: center;
-              "
-            ></div>
-
-            <div
-              id="videoFrameContainer"
-              style="
-                position: relative;
-                margin: 0 auto;
-                width: 100%;
-                max-width: 295px;
-                aspect-ratio: 9 / 16;
-                border-radius: 10px;
-                overflow: hidden;
-                background: #000000;
-                box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-              "
-            >
-              <iframe
-                id="modalVideoFrame"
-                style="width: 100%; height: 100%; border: none; display: block"
-                allow="autoplay; encrypted-media; picture-in-picture"
-                referrerpolicy="strict-origin-when-cross-origin"
-              ></iframe>
-
+            <div style="padding: 12px">
               <div
-                oncontextmenu="return false;"
+                id="videoSelectorTabs"
                 style="
-                  position: absolute;
-                  top: 0;
-                  left: 0;
-                  right: 0;
-                  height: 62px;
-                  background: transparent;
-                  z-index: 6;
+                  display: none;
+                  gap: 6px;
+                  overflow-x: auto;
+                  padding-bottom: 8px;
+                  margin-bottom: 8px;
+                  border-bottom: 1px solid #1e293b;
                 "
               ></div>
 
               <div
-                oncontextmenu="return false;"
+                id="activeVideoTitle"
                 style="
-                  position: absolute;
-                  bottom: 0;
-                  right: 0;
-                  width: 115px;
-                  height: 46px;
-                  background: transparent;
-                  z-index: 6;
+                  font-size: 0.75rem;
+                  font-weight: 700;
+                  color: #e2e8f0;
+                  margin-bottom: 8px;
+                  text-align: center;
                 "
               ></div>
+
+              <div
+                id="videoFrameContainer"
+                style="
+                  position: relative;
+                  margin: 0 auto;
+                  width: 100%;
+                  max-width: 295px;
+                  aspect-ratio: 9 / 16;
+                  border-radius: 10px;
+                  overflow: hidden;
+                  background: #000000;
+                  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+                "
+              >
+                <iframe
+                  id="modalVideoFrame"
+                  style="
+                    width: 100%;
+                    height: 100%;
+                    border: none;
+                    display: block;
+                  "
+                  allow="autoplay; encrypted-media; picture-in-picture"
+                  referrerpolicy="strict-origin-when-cross-origin"
+                ></iframe>
+
+                <div
+                  oncontextmenu="return false;"
+                  style="
+                    position: absolute;
+                    top: 0;
+                    left: 0;
+                    right: 0;
+                    height: 62px;
+                    background: transparent;
+                    z-index: 6;
+                  "
+                ></div>
+
+                <div
+                  oncontextmenu="return false;"
+                  style="
+                    position: absolute;
+                    bottom: 0;
+                    right: 0;
+                    width: 115px;
+                    height: 46px;
+                    background: transparent;
+                    z-index: 6;
+                  "
+                ></div>
+              </div>
             </div>
           </div>
 
+          <!-- MATERI AUDIO / SUARA -->
           <div
             id="audioWrapper"
             style="
               display: none;
-              margin-top: 12px;
+              margin-top: 14px;
               background: #f8fafc;
-              border: 1px solid #e2e8f0;
-              padding: 10px;
-              border-radius: 8px;
+              border: 1px solid #cbd5e1;
+              border-radius: 10px;
+              overflow: hidden;
             "
           >
-            <div
-              style="
-                display: flex;
-                align-items: center;
-                gap: 6px;
-                font-size: 0.76rem;
-                font-weight: 700;
-                color: #0f172a;
-                margin-bottom: 6px;
-              "
-            >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.6"
+            <div class="media-section-header">
+              <span class="media-section-header-title">
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                </svg>
+                Materi Audio / Suara
+              </span>
+              <span style="font-size: 0.68rem; color: #94a3b8"
+                >Dengarkan penjelasan</span
               >
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-              </svg>
-              Penjelasan Audio
             </div>
-            <audio
-              id="modalAudioPlayer"
-              controls
-              controlsList="nodownload"
-              style="width: 100%; height: 36px"
-            ></audio>
+            <div style="padding: 12px">
+              <audio
+                id="modalAudioPlayer"
+                controls
+                controlsList="nodownload"
+                style="width: 100%; height: 38px"
+              ></audio>
+            </div>
           </div>
 
+          <!-- MATERI PDF -->
           <div
             id="pdfWrapper"
             style="
               display: none;
-              margin-top: 12px;
+              margin-top: 14px;
               border: 1px solid #cbd5e1;
-              border-radius: 8px;
+              border-radius: 10px;
               background: #0f172a;
-              padding: 10px;
+              overflow: hidden;
             "
           >
-            <div
-              style="
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                color: #f8fafc;
-                font-size: 0.75rem;
-                margin-bottom: 8px;
-              "
-            >
-              <span>Modul PDF (Geser ke bawah)</span>
+            <div class="media-section-header">
+              <span class="media-section-header-title">
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path
+                    d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+                  />
+                  <polyline points="14 2 14 8 20 8" />
+                </svg>
+                Materi PDF (Geser ke bawah)
+              </span>
               <span
                 id="pdfPageInfo"
                 style="
                   background: #1e293b;
                   padding: 2px 8px;
                   border-radius: 4px;
+                  font-size: 0.68rem;
                 "
                 >Hal 1</span
               >
             </div>
-            <div
-              id="pdfCanvasContainer"
-              style="
-                height: 62vh;
-                overflow-y: auto;
-                display: flex;
-                flex-direction: column;
-                gap: 10px;
-                align-items: center;
-                padding-right: 2px;
-              "
-            ></div>
+            <div style="padding: 10px">
+              <div
+                id="pdfCanvasContainer"
+                style="
+                  height: 62vh;
+                  overflow-y: auto;
+                  display: flex;
+                  flex-direction: column;
+                  gap: 10px;
+                  align-items: center;
+                  padding-right: 2px;
+                "
+              ></div>
+            </div>
           </div>
 
+          <!-- MODUL TEXT SAJA (HTML) -->
           <div
             id="htmlWrapper"
             style="
               display: none;
-              margin-top: 12px;
+              margin-top: 14px;
               border: 1px solid #cbd5e1;
-              border-radius: 8px;
+              border-radius: 10px;
               background: #ffffff;
               overflow: hidden;
             "
           >
-            <div
-              style="
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                background: #0f172a;
-                color: #f8fafc;
-                font-size: 0.75rem;
-                padding: 8px 12px;
-                flex-shrink: 0;
-              "
-            >
-              <span>Modul Interaktif HTML</span>
+            <div class="media-section-header">
+              <span class="media-section-header-title">
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                  <path
+                    d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"
+                  />
+                </svg>
+                Modul Text Saja
+              </span>
               <button
                 type="button"
                 id="btnToggleHtmlFull"
@@ -1585,20 +1646,6 @@
               id="modalHtmlFrame"
               sandbox="allow-scripts allow-forms allow-same-origin"
             ></iframe>
-          </div>
-
-          <div
-            class="modal-content-text"
-            id="modalKonten"
-            style="
-              font-size: 0.9rem;
-              margin-top: 12px;
-              color: #334155;
-              line-height: 1.55;
-              white-space: pre-line;
-            "
-          >
-            -
           </div>
 
           <div
@@ -1710,7 +1757,7 @@
     </div>
 
     <script src="js/config.js"></script>
-    <script src="js/beranda.js?v=4"></script>
+    <script src="js/beranda.js?v=5"></script>
 
     <!-- PELACAK STATUS ONLINE REAL-TIME & BLOKIR AKUN NONAKTIF -->
     <script>
