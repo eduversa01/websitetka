@@ -34,6 +34,12 @@ function parseQuotaValue(val, fallback) {
   return Number.isNaN(num) || num < 0 ? fallback : num;
 }
 
+function isHtmlPathOrUrl(val) {
+  if (!val) return false;
+  const clean = String(val).split("?")[0].split("#")[0].trim();
+  return /\.html?$/i.test(clean);
+}
+
 // Urutkan materi per mapel secara alfabetis (natural sort: Bab 1, Bab 2, ..., Bab 10)
 // lalu hitung ulang min_tier & is_locked berdasarkan kuota global
 function applyAccessQuotasToMaterials(materials, userTierRaw) {
@@ -550,15 +556,18 @@ async function renderProtectedPDF(signedUrl) {
 async function renderProtectedHTML(signedUrl) {
   const iframe = document.getElementById("modalHtmlFrame");
   if (!iframe) return;
+
+  iframe.removeAttribute("src");
   iframe.srcdoc =
     '<p style="font-family:sans-serif;color:#64748B;text-align:center;margin-top:40px;font-size:14px;">Memuat modul interaktif HTML...</p>';
+
   try {
     const res = await fetch(signedUrl);
     if (!res.ok) throw new Error("Gagal mengambil file HTML");
     let rawHtml = await res.text();
 
     const responsiveHeadInjection = `
-      <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
       <style>
         *, *::before, *::after { box-sizing: border-box !important; }
         html, body {
@@ -612,8 +621,9 @@ async function renderProtectedHTML(signedUrl) {
 
     iframe.srcdoc = rawHtml;
   } catch (e) {
-    iframe.srcdoc =
-      '<p style="font-family:sans-serif;color:#DC2626;text-align:center;margin-top:40px;font-size:14px;">Gagal memuat modul HTML.</p>';
+    // Fallback langsung via src jika fetch terkena CORS/network restriction
+    iframe.removeAttribute("srcdoc");
+    iframe.src = signedUrl;
   }
 }
 
@@ -910,11 +920,11 @@ function renderMaterials() {
     const card = document.createElement("div");
     card.className = `bab-card ${statusClass} ${isRecommended ? "is-recommended" : ""}`;
 
-    const isHtmlFile = mat.pdf_path && /\.html?$/i.test(mat.pdf_path);
+    const isHtmlFile = isHtmlPathOrUrl(mat.pdf_path || mat.html_path);
     const matVideos = parseStudentMaterialVideos(mat.video_url);
     const mediaBadges = [
       matVideos.length > 0 ? `${matVideos.length} Video` : "",
-      mat.pdf_path ? (isHtmlFile ? "Modul HTML" : "PDF") : "",
+      mat.pdf_path || mat.html_path ? (isHtmlFile ? "Modul HTML" : "PDF") : "",
       mat.audio_path ? "Audio" : "",
     ]
       .filter(Boolean)
@@ -1127,45 +1137,68 @@ async function openMaterialModal(mat, initialMode = "study") {
     playSelectedMaterialVideo(videos[0]);
   }
 
-  if (mat.pdf_path || mat.audio_path) {
-    const { data: mediaRes } = await supabaseClient.rpc(
-      "get_material_media_paths",
-      {
-        p_username: username,
-        p_token: token,
-        p_device_id: deviceId,
-        p_material_id: mat.id,
-      },
-    );
+  // Ambil path media dari RPC (selalu dipanggil agar pdf/html/audio terbaru terdeteksi)
+  const { data: mediaRes } = await supabaseClient.rpc(
+    "get_material_media_paths",
+    {
+      p_username: username,
+      p_token: token,
+      p_device_id: deviceId,
+      p_material_id: mat.id,
+    },
+  );
 
-    if (mediaRes && mediaRes.status === "success") {
-      if (mediaRes.pdf_path) {
-        const isHtmlFile = /\.html?$/i.test(mediaRes.pdf_path);
-        const { data: docSigned } = await supabaseClient.storage
-          .from("eduversa_media")
-          .createSignedUrl(mediaRes.pdf_path, 1800);
+  const docPath =
+    (mediaRes &&
+      mediaRes.status === "success" &&
+      (mediaRes.pdf_path || mediaRes.html_path)) ||
+    mat.pdf_path ||
+    mat.html_path ||
+    null;
 
-        if (docSigned && docSigned.signedUrl) {
-          if (isHtmlFile && htmlWrap) {
-            htmlWrap.style.display = "block";
-            renderProtectedHTML(docSigned.signedUrl);
-          } else if (pdfWrap) {
-            pdfWrap.style.display = "block";
-            renderProtectedPDF(docSigned.signedUrl);
-          }
-        }
+  const audPath =
+    (mediaRes && mediaRes.status === "success" && mediaRes.audio_path) ||
+    mat.audio_path ||
+    null;
+
+  if (docPath) {
+    const isHtmlFile = isHtmlPathOrUrl(docPath);
+    let docUrl = docPath;
+
+    if (!/^https?:\/\//i.test(docPath)) {
+      const { data: docSigned } = await supabaseClient.storage
+        .from("eduversa_media")
+        .createSignedUrl(docPath, 1800);
+      if (docSigned && docSigned.signedUrl) {
+        docUrl = docSigned.signedUrl;
+      } else {
+        docUrl = null;
       }
+    }
 
-      if (mediaRes.audio_path && audWrap) {
-        const { data: audSigned } = await supabaseClient.storage
-          .from("eduversa_media")
-          .createSignedUrl(mediaRes.audio_path, 1800);
-        if (audSigned && audSigned.signedUrl) {
-          audWrap.style.display = "block";
-          const audPlayer = document.getElementById("modalAudioPlayer");
-          if (audPlayer) audPlayer.src = audSigned.signedUrl;
-        }
+    if (docUrl) {
+      if (isHtmlFile && htmlWrap) {
+        htmlWrap.style.display = "block";
+        renderProtectedHTML(docUrl);
+      } else if (pdfWrap) {
+        pdfWrap.style.display = "block";
+        renderProtectedPDF(docUrl);
       }
+    }
+  }
+
+  if (audPath && audWrap) {
+    let audUrl = audPath;
+    if (!/^https?:\/\//i.test(audPath)) {
+      const { data: audSigned } = await supabaseClient.storage
+        .from("eduversa_media")
+        .createSignedUrl(audPath, 1800);
+      audUrl = audSigned?.signedUrl || null;
+    }
+    if (audUrl) {
+      audWrap.style.display = "block";
+      const audPlayer = document.getElementById("modalAudioPlayer");
+      if (audPlayer) audPlayer.src = audUrl;
     }
   }
 
@@ -1308,37 +1341,39 @@ async function loadMaterialQuiz(materialId) {
       const labels = opts.labels || ["Benar", "Salah"];
       const stmts = opts.statements || [];
       answerHtml = `
-        <table style="width:100%;border-collapse:collapse;font-size:0.82rem;margin-top:6px;">
-          <thead>
-            <tr style="background:#F8FAFC;">
-              <th style="border:1px solid #CBD5E1;padding:7px;text-align:left;">Pernyataan</th>
-              <th style="border:1px solid #CBD5E1;padding:7px;width:72px;">${labels[0]}</th>
-              <th style="border:1px solid #CBD5E1;padding:7px;width:72px;">${labels[1]}</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${stmts
-              .map(
-                (st, sIdx) => `
-              <tr>
-                <td style="border:1px solid #CBD5E1;padding:7px;">${st}</td>
-                <td style="border:1px solid #CBD5E1;padding:7px;text-align:center;">
-                  <input type="radio" name="eval_cat_${q.id}_${sIdx}" value="${labels[0]}" />
-                </td>
-                <td style="border:1px solid #CBD5E1;padding:7px;text-align:center;">
-                  <input type="radio" name="eval_cat_${q.id}_${sIdx}" value="${labels[1]}" />
-                </td>
+        <div style="overflow-x:auto;">
+          <table style="width:100%;border-collapse:collapse;font-size:0.82rem;margin-top:6px;">
+            <thead>
+              <tr style="background:#F8FAFC;">
+                <th style="border:1px solid #CBD5E1;padding:7px;text-align:left;">Pernyataan</th>
+                <th style="border:1px solid #CBD5E1;padding:7px;width:72px;">${labels[0]}</th>
+                <th style="border:1px solid #CBD5E1;padding:7px;width:72px;">${labels[1]}</th>
               </tr>
-            `,
-              )
-              .join("")}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              ${stmts
+                .map(
+                  (st, sIdx) => `
+                <tr>
+                  <td style="border:1px solid #CBD5E1;padding:7px;">${st}</td>
+                  <td style="border:1px solid #CBD5E1;padding:7px;text-align:center;">
+                    <input type="radio" name="eval_cat_${q.id}_${sIdx}" value="${labels[0]}" />
+                  </td>
+                  <td style="border:1px solid #CBD5E1;padding:7px;text-align:center;">
+                    <input type="radio" name="eval_cat_${q.id}_${sIdx}" value="${labels[1]}" />
+                  </td>
+                </tr>
+              `,
+                )
+                .join("")}
+            </tbody>
+          </table>
+        </div>
       `;
     }
 
     qCard.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
         <span style="font-size:0.75rem;font-weight:800;color:#0F172A;">SOAL ${idx + 1}</span>
         <span style="font-size:0.68rem;font-weight:600;color:#475569;background:#F1F5F9;padding:2px 8px;border-radius:999px;">${typeBadge}</span>
       </div>

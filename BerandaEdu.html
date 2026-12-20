@@ -2,7 +2,10 @@
 <html lang="id">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=5.0"
+    />
     <title>Dashboard Siswa - Eduversa TKA</title>
     <link rel="stylesheet" href="css/style.css" />
     <link
@@ -21,13 +24,62 @@
       src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
     ></script>
     <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        overflow-x: hidden;
+        background: #f8fafc;
+        -webkit-text-size-adjust: 100%;
+      }
+
       .beranda-container {
         width: 100%;
-        max-width: 580px;
+        max-width: 100%;
         margin: 0 auto;
-        padding-bottom: 36px;
+        padding: 12px 12px 36px;
         background: #ffffff;
-        box-sizing: border-box;
+        min-height: 100vh;
+      }
+
+      /* TOP BAR */
+      .top-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        border-bottom: 1px solid #e2e8f0;
+        padding-bottom: 12px;
+        margin-bottom: 12px;
+      }
+      .top-bar-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+      .top-bar-brand img {
+        width: 36px;
+        height: 36px;
+        object-fit: contain;
+        flex-shrink: 0;
+      }
+
+      /* KARTU PROFIL */
+      .student-card {
+        background: #0f172a;
+        color: #ffffff;
+        border: none;
+        padding: 14px 16px;
+        margin-bottom: 12px;
+        border-radius: 12px;
       }
 
       .resume-card {
@@ -52,8 +104,8 @@
         transform: scale(0.99);
       }
       .resume-play-icon {
-        width: 42px;
-        height: 42px;
+        width: 40px;
+        height: 40px;
         border-radius: 50%;
         background: #ffffff;
         color: #1d4ed8;
@@ -62,6 +114,24 @@
         justify-content: center;
         flex-shrink: 0;
       }
+
+      /* TAB MAPEL */
+      .subject-tabs {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding-bottom: 4px;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+      }
+      .subject-tabs::-webkit-scrollbar {
+        display: none;
+      }
+      .subject-tab {
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
       .progress-strip-card {
         background: #f8fafc;
         border: 1px solid #e2e8f0;
@@ -72,7 +142,7 @@
         align-items: center;
         justify-content: space-between;
         flex-wrap: wrap;
-        gap: 12px;
+        gap: 10px;
       }
       .progress-track {
         width: 100%;
@@ -118,7 +188,6 @@
         border: 1px solid #cbd5e1;
         border-radius: 10px;
         outline: none;
-        box-sizing: border-box;
         transition:
           border-color 0.15s ease,
           background 0.15s ease,
@@ -235,13 +304,22 @@
         color: #ffffff;
       }
 
-      /* 5 VARIASI STATUS KARTU BAB */
+      /* DAFTAR MATERI */
+      .material-list {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
       .bab-card {
         background: #ffffff;
         border: 1px solid #e2e8f0;
         border-left: 4px solid #cbd5e1;
         border-radius: 12px;
         padding: 14px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
         transition:
           border-color 0.15s ease,
           box-shadow 0.15s ease,
@@ -275,7 +353,7 @@
         background: #f8fafc;
         border-color: #e2e8f0;
         border-left-color: #94a3b8;
-        opacity: 0.9;
+        opacity: 0.92;
       }
       .bab-card.is-recommended {
         box-shadow: 0 4px 14px rgba(37, 99, 235, 0.12);
@@ -489,14 +567,39 @@
         background: #dc2626;
       }
 
-      /* MODE RESPONSIVE MODAL & HTML FULLSCREEN */
+      /* MODAL RESPONSIVE & HTML FULLSCREEN */
+      #materialModal {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.6);
+        backdrop-filter: blur(2px);
+        z-index: 9500;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 8px;
+      }
       #materialModal .modal-box {
+        background: #ffffff;
         width: 100%;
         max-width: 100%;
-        max-height: 95vh;
+        max-height: 92vh;
+        max-height: 92dvh;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
         padding: 14px;
-        border-radius: 12px;
+        border-radius: 14px;
+        box-shadow: 0 20px 50px rgba(15, 23, 42, 0.3);
         transition: all 0.2s ease;
+      }
+
+      #modalHtmlFrame {
+        width: 100%;
+        height: 62vh;
+        height: 62dvh;
+        border: none;
+        display: block;
+        background: #ffffff;
       }
 
       #htmlWrapper.html-fullscreen {
@@ -510,33 +613,47 @@
         flex-direction: column;
         width: 100vw;
         height: 100vh;
+        height: 100dvh;
       }
 
       #htmlWrapper.html-fullscreen #modalHtmlFrame {
         flex: 1;
-        height: calc(100vh - 42px) !important;
+        height: calc(100vh - 44px) !important;
+        height: calc(100dvh - 44px) !important;
         width: 100% !important;
       }
 
-      /* Mobile kecil */
-      @media (max-width: 480px) {
+      .question-media-img,
+      .option-media-img {
+        max-width: 100%;
+        height: auto;
+        border-radius: 8px;
+        margin-top: 6px;
+        display: block;
+      }
+
+      /* Mobile kecil (< 640px) */
+      @media (max-width: 639px) {
         #btnStartSimulasiMapel {
           width: 100%;
           justify-content: center;
         }
         #materialModal {
           padding: 4px !important;
+          align-items: flex-end;
         }
         #materialModal .modal-box {
           padding: 12px !important;
-          border-radius: 10px !important;
+          border-radius: 14px 14px 0 0 !important;
+          max-height: 94vh !important;
+          max-height: 94dvh !important;
         }
-        #modalHtmlFrame {
-          height: 64vh !important;
+        #pdfCanvasContainer {
+          height: 58dvh !important;
         }
       }
 
-      /* Tablet (layar >= 640px) */
+      /* Tablet (>= 640px) */
       @media (min-width: 640px) {
         .beranda-container {
           max-width: 860px;
@@ -545,14 +662,17 @@
           border-radius: 14px;
           border: 1px solid #e2e8f0;
           box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+          min-height: auto;
         }
 
         .material-list {
-          display: grid;
           grid-template-columns: repeat(2, 1fr);
           gap: 12px;
         }
 
+        #materialModal {
+          padding: 16px;
+        }
         #materialModal .modal-box {
           max-width: 760px !important;
           padding: 22px 24px !important;
@@ -563,11 +683,11 @@
         }
 
         #modalHtmlFrame {
-          height: 70vh !important;
+          height: 68vh !important;
         }
       }
 
-      /* Desktop (layar >= 1024px) */
+      /* Desktop / PC (>= 1024px) */
       @media (min-width: 1024px) {
         .beranda-container {
           max-width: 1120px;
@@ -610,12 +730,12 @@
 
         #pdfCanvasContainer,
         #modalHtmlFrame {
-          height: 76vh !important;
+          height: 75vh !important;
         }
       }
     </style>
   </head>
-  <body oncontextmenu="return false;" style="background: #f8fafc">
+  <body oncontextmenu="return false;">
     <!-- WADAH TOAST & DIALOG CUSTOM EDUVERSA -->
     <div id="eduToastContainer" aria-live="polite"></div>
     <div id="eduDialogOverlay" role="dialog" aria-modal="true">
@@ -645,19 +765,24 @@
 
     <main class="mobile-container beranda-container">
       <!-- TOP BAR -->
-      <div
-        class="top-bar"
-        style="border-bottom: 1px solid #e2e8f0; padding-bottom: 12px"
-      >
+      <div class="top-bar">
         <div class="top-bar-brand">
           <img
             src="assets/Eduversa.png"
             alt="Logo Eduversa"
             onerror="this.style.display = 'none'"
           />
-          <div>
+          <div style="min-width: 0">
             <h1
-              style="font-size: 1rem; color: #0f172a; letter-spacing: -0.01em"
+              style="
+                margin: 0;
+                font-size: 1rem;
+                color: #0f172a;
+                letter-spacing: -0.01em;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+              "
             >
               Eduversa TKA
             </h1>
@@ -676,11 +801,12 @@
             background: #ffffff;
             border: 1px solid #cbd5e1;
             color: #334155;
-            padding: 5px 11px;
+            padding: 6px 11px;
             border-radius: 6px;
             font-weight: 600;
             font-size: 0.75rem;
             cursor: pointer;
+            flex-shrink: 0;
           "
         >
           <svg
@@ -702,33 +828,36 @@
       </div>
 
       <!-- KARTU PROFIL SISWA -->
-      <div
-        class="student-card"
-        style="
-          background: #0f172a;
-          color: white;
-          border: none;
-          margin-bottom: 12px;
-          border-radius: 12px;
-        "
-      >
+      <div class="student-card">
         <div
           style="
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
+            gap: 8px;
           "
         >
-          <div>
+          <div style="min-width: 0">
             <h2
               id="displayNamaSiswa"
-              style="color: white; font-size: 1.08rem; font-weight: 700"
+              style="
+                margin: 0;
+                color: white;
+                font-size: 1.05rem;
+                font-weight: 700;
+                word-break: break-word;
+              "
             >
               Memuat profil...
             </h2>
             <p
               id="displayNamaSekolah"
-              style="color: #94a3b8; font-size: 0.78rem; margin-top: 2px"
+              style="
+                color: #94a3b8;
+                font-size: 0.78rem;
+                margin: 2px 0 0;
+                word-break: break-word;
+              "
             >
               -
             </p>
@@ -742,6 +871,8 @@
               font-weight: 600;
               padding: 4px 9px;
               border-radius: 6px;
+              white-space: nowrap;
+              flex-shrink: 0;
             "
             >-</span
           >
@@ -754,6 +885,8 @@
             border-top: 1px solid rgba(255, 255, 255, 0.1);
             align-items: center;
             justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
           "
         >
           <span
@@ -850,6 +983,7 @@
           fill="none"
           stroke="#ffffff"
           stroke-width="2"
+          style="flex-shrink: 0"
         >
           <polyline points="9 18 15 12 9 6" />
         </svg>
@@ -945,6 +1079,8 @@
           justify-content: space-between;
           align-items: center;
           margin-bottom: 10px;
+          flex-wrap: wrap;
+          gap: 6px;
         "
       >
         <span style="font-size: 0.75rem; font-weight: 700; color: #334155"
@@ -955,7 +1091,7 @@
         >
       </div>
 
-      <!-- TOOLBAR FILTER & PENCARIAN BAB (UNTUK 50+ BAB) -->
+      <!-- TOOLBAR FILTER & PENCARIAN BAB -->
       <div class="bab-toolbar">
         <div
           class="bab-filter-chips"
@@ -1071,7 +1207,7 @@
             font-size: 0.79rem;
             color: #334155;
             font-weight: 500;
-            margin-bottom: 10px;
+            margin: 0 0 10px;
             line-height: 1.45;
           "
         >
@@ -1085,14 +1221,14 @@
           target="_blank"
           rel="noopener"
           class="btn btn-primary btn-sm"
-          style="background: #0f172a"
+          style="background: #0f172a; display: inline-block"
           >Hubungi Admin untuk Upgrade</a
         >
       </div>
     </main>
 
     <!-- MODAL MULTIMEDIA & EVALUASI MATERI (MODE TERPISAH: BELAJAR / EVALUASI) -->
-    <div class="modal-overlay" id="materialModal" style="padding: 8px">
+    <div class="modal-overlay" id="materialModal">
       <div class="modal-box">
         <div
           style="
@@ -1102,11 +1238,18 @@
             gap: 8px;
           "
         >
-          <div style="display: flex; align-items: center; gap: 6px">
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              gap: 6px;
+              flex-wrap: wrap;
+            "
+          >
             <span
               class="material-bab"
               id="modalBab"
-              style="color: #0f172a; font-weight: 700"
+              style="color: #0f172a; font-weight: 700; font-size: 0.85rem"
               >-</span
             >
             <span
@@ -1135,7 +1278,9 @@
               color: #334155;
               display: inline-flex;
               align-items: center;
+              flex-shrink: 0;
             "
+            aria-label="Tutup Modal"
           >
             <svg
               width="15"
@@ -1153,7 +1298,12 @@
         <h2
           class="material-title"
           id="modalJudul"
-          style="font-size: 1.05rem; margin-top: 6px; color: #0f172a"
+          style="
+            font-size: 1.05rem;
+            margin: 6px 0 0;
+            color: #0f172a;
+            line-height: 1.35;
+          "
         >
           -
         </h2>
@@ -1323,7 +1473,7 @@
             <div
               id="pdfCanvasContainer"
               style="
-                height: 68vh;
+                height: 62vh;
                 overflow-y: auto;
                 display: flex;
                 flex-direction: column;
@@ -1377,21 +1527,20 @@
             </div>
             <iframe
               id="modalHtmlFrame"
-              sandbox="allow-scripts allow-forms"
-              style="
-                width: 100%;
-                height: 68vh;
-                border: none;
-                display: block;
-                background: #ffffff;
-              "
+              sandbox="allow-scripts allow-forms allow-same-origin"
             ></iframe>
           </div>
 
           <div
             class="modal-content-text"
             id="modalKonten"
-            style="font-size: 0.9rem; margin-top: 12px; color: #334155"
+            style="
+              font-size: 0.9rem;
+              margin-top: 12px;
+              color: #334155;
+              line-height: 1.55;
+              white-space: pre-line;
+            "
           >
             -
           </div>
@@ -1410,7 +1559,7 @@
               style="
                 font-size: 0.78rem;
                 color: #1e40af;
-                margin-bottom: 10px;
+                margin: 0 0 10px;
                 line-height: 1.4;
               "
             >
@@ -1421,7 +1570,7 @@
               type="button"
               id="btnFinishStudy"
               class="btn btn-primary"
-              style="background: #1d4ed8; font-size: 0.85rem"
+              style="background: #1d4ed8; font-size: 0.85rem; width: 100%"
             >
               Selesai Belajar / Lanjut Evaluasi
             </button>
@@ -1443,7 +1592,7 @@
               gap: 6px;
             "
           >
-            <h3 style="font-size: 0.9rem; color: #0f172a">
+            <h3 style="margin: 0; font-size: 0.9rem; color: #0f172a">
               Evaluasi Pemahaman (Target Tuntas: 100)
             </h3>
             <span
@@ -1505,7 +1654,7 @@
     </div>
 
     <script src="js/config.js"></script>
-    <script src="js/beranda.js"></script>
+    <script src="js/beranda.js?v=3"></script>
 
     <!-- PELACAK STATUS ONLINE REAL-TIME & BLOKIR AKUN NONAKTIF -->
     <script>
