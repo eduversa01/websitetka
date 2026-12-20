@@ -99,6 +99,15 @@ const NOTIF_ICONS = {
   info: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`,
 };
 
+function escapeHtmlSafe(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function showEduToast(message, type = "info", duration = 3500) {
   const container = document.getElementById("eduToastContainer");
   if (!container) return;
@@ -295,15 +304,6 @@ function dismissAnnouncementById(annId) {
 }
 
 window.dismissAnnouncementById = dismissAnnouncementById;
-
-function escapeHtmlSafe(str) {
-  return String(str || "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
 
 async function loadBroadcastAndSettings() {
   try {
@@ -504,26 +504,29 @@ function playSelectedMaterialVideo(videoItem) {
   const titleEl = document.getElementById("activeVideoTitle");
 
   const isPortrait = videoItem.orientasi !== "landscape";
-  if (isPortrait) {
-    frameContainer.style.maxWidth = "295px";
-    frameContainer.style.aspectRatio = "9 / 16";
-  } else {
-    frameContainer.style.maxWidth = "100%";
-    frameContainer.style.aspectRatio = "16 / 9";
+  if (frameContainer) {
+    if (isPortrait) {
+      frameContainer.style.maxWidth = "295px";
+      frameContainer.style.aspectRatio = "9 / 16";
+    } else {
+      frameContainer.style.maxWidth = "100%";
+      frameContainer.style.aspectRatio = "16 / 9";
+    }
   }
 
-  titleEl.textContent = videoItem.judul || "";
-  videoFrame.src = formatCleanYoutubeUrl(videoItem.url);
+  if (titleEl) titleEl.textContent = videoItem.judul || "";
+  if (videoFrame) videoFrame.src = formatCleanYoutubeUrl(videoItem.url);
 }
 
 async function renderProtectedPDF(signedUrl) {
   const container = document.getElementById("pdfCanvasContainer");
+  if (!container) return;
   container.innerHTML =
     '<p style="color:#E2E8F0;font-size:0.84rem;margin-top:40px;">Memuat halaman PDF...</p>';
   try {
     const pdf = await pdfjsLib.getDocument(signedUrl).promise;
-    document.getElementById("pdfPageInfo").textContent =
-      `Total ${pdf.numPages} Hal`;
+    const pageInfoEl = document.getElementById("pdfPageInfo");
+    if (pageInfoEl) pageInfoEl.textContent = `Total ${pdf.numPages} Hal`;
     container.innerHTML = "";
 
     for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
@@ -546,6 +549,7 @@ async function renderProtectedPDF(signedUrl) {
 
 async function renderProtectedHTML(signedUrl) {
   const iframe = document.getElementById("modalHtmlFrame");
+  if (!iframe) return;
   iframe.srcdoc =
     '<p style="font-family:sans-serif;color:#64748B;text-align:center;margin-top:40px;font-size:14px;">Memuat modul interaktif HTML...</p>';
   try {
@@ -556,9 +560,7 @@ async function renderProtectedHTML(signedUrl) {
     const responsiveHeadInjection = `
       <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
       <style>
-        *, *::before, *::after {
-          box-sizing: border-box !important;
-        }
+        *, *::before, *::after { box-sizing: border-box !important; }
         html, body {
           max-width: 100% !important;
           width: 100% !important;
@@ -568,26 +570,11 @@ async function renderProtectedHTML(signedUrl) {
           word-wrap: break-word;
           overflow-wrap: break-word;
         }
-        img, video, svg, canvas, iframe, object, embed {
-          max-width: 100% !important;
-          height: auto !important;
-        }
-        table {
-          display: block !important;
-          width: 100% !important;
-          overflow-x: auto !important;
-          -webkit-overflow-scrolling: touch;
-        }
-        pre, code {
-          max-width: 100% !important;
-          overflow-x: auto !important;
-          white-space: pre-wrap !important;
-        }
+        img, video, svg, canvas, iframe, object, embed { max-width: 100% !important; height: auto !important; }
+        table { display: block !important; width: 100% !important; overflow-x: auto !important; -webkit-overflow-scrolling: touch; }
+        pre, code { max-width: 100% !important; overflow-x: auto !important; white-space: pre-wrap !important; }
         @media (max-width: 640px) {
-          html, body {
-            padding: 8px !important;
-            font-size: 14px;
-          }
+          html, body { padding: 8px !important; font-size: 14px; }
         }
       </style>
     `;
@@ -691,20 +678,23 @@ function updateSubjectSummaryAndResume() {
   const subTryouts = allTryouts.filter(
     (t) =>
       t.subject_id === activeSubjectId ||
-      t.nama_mapel.toLowerCase() === activeSub.nama_mapel.toLowerCase(),
+      (t.nama_mapel || "").toLowerCase() ===
+        (activeSub.nama_mapel || "").toLowerCase(),
   );
 
   const totalBab = subMaterials.length;
   const tuntasBab = subMaterials.filter((m) => m.is_completed).length;
   const pct = totalBab > 0 ? Math.round((tuntasBab / totalBab) * 100) : 0;
 
-  document.getElementById("subjectProgressFill").style.width = `${pct}%`;
-  document.getElementById("progressMateriText").textContent =
-    `${tuntasBab}/${totalBab} Bab Tuntas`;
-  document.getElementById("progressSimulasiText").textContent =
-    `${subTryouts.length}x CAT`;
-  document.getElementById("btnSimulasiLabel").textContent =
-    `Simulasi ${activeSub.kode_mapel}`;
+  const fillEl = document.getElementById("subjectProgressFill");
+  const progMatEl = document.getElementById("progressMateriText");
+  const progSimEl = document.getElementById("progressSimulasiText");
+  const simLabelEl = document.getElementById("btnSimulasiLabel");
+
+  if (fillEl) fillEl.style.width = `${pct}%`;
+  if (progMatEl) progMatEl.textContent = `${tuntasBab}/${totalBab} Bab Tuntas`;
+  if (progSimEl) progSimEl.textContent = `${subTryouts.length}x CAT`;
+  if (simLabelEl) simLabelEl.textContent = `Simulasi ${activeSub.kode_mapel}`;
 
   const nextMat =
     subMaterials.find((m) => !m.is_locked && !m.is_completed) ||
@@ -713,23 +703,23 @@ function updateSubjectSummaryAndResume() {
 
   recommendedMaterial = nextMat;
   const resumeCard = document.getElementById("resumeLearningCard");
+  if (!resumeCard) return;
 
   if (nextMat) {
     resumeCard.style.display = "flex";
-    document.getElementById("resumeBabTitle").textContent =
-      `${nextMat.bab}: ${nextMat.judul}`;
-    if (nextMat.is_completed) {
-      document.getElementById("resumeBabSub").textContent =
-        `Semua bab ${activeSub.nama_mapel} tuntas! Klik untuk mengulang materi.`;
-    } else if (nextMat.has_attempted) {
-      document.getElementById("resumeBabSub").textContent =
-        `Skor terakhir ${nextMat.skor_evaluasi} • Klik untuk ulangi evaluasi`;
-    } else if (isMaterialStudied(nextMat)) {
-      document.getElementById("resumeBabSub").textContent =
-        `Materi sudah dipelajari • Klik untuk lanjut Evaluasi`;
-    } else {
-      document.getElementById("resumeBabSub").textContent =
-        `${activeSub.nama_mapel} • Belum dipelajari`;
+    const titleEl = document.getElementById("resumeBabTitle");
+    const subEl = document.getElementById("resumeBabSub");
+    if (titleEl) titleEl.textContent = `${nextMat.bab}: ${nextMat.judul}`;
+    if (subEl) {
+      if (nextMat.is_completed) {
+        subEl.textContent = `Semua bab ${activeSub.nama_mapel} tuntas! Klik untuk mengulang materi.`;
+      } else if (nextMat.has_attempted) {
+        subEl.textContent = `Skor terakhir ${nextMat.skor_evaluasi} • Klik untuk ulangi evaluasi`;
+      } else if (isMaterialStudied(nextMat)) {
+        subEl.textContent = `Materi sudah dipelajari • Klik untuk lanjut Evaluasi`;
+      } else {
+        subEl.textContent = `${activeSub.nama_mapel} • Belum dipelajari`;
+      }
     }
   } else {
     resumeCard.style.display = "none";
@@ -797,6 +787,7 @@ function renderIndividualMaterialChart(mat) {
 
 function renderSubjects() {
   const tabsContainer = document.getElementById("subjectTabs");
+  if (!tabsContainer) return;
   tabsContainer.innerHTML = "";
 
   allSubjects.forEach((sub) => {
@@ -824,6 +815,7 @@ function renderSubjects() {
 
 function renderMaterials() {
   const listContainer = document.getElementById("materialList");
+  if (!listContainer) return;
   const subMaterials = allMaterials.filter(
     (m) => m.subject_id === activeSubjectId,
   );
@@ -1034,132 +1026,101 @@ function renderMaterials() {
   });
 }
 
-async function openMaterialModal(mat, initialTab = "study") {
+function setModalMode(mode) {
+  if (mode === "eval" && !isMaterialStudied(currentMaterial)) {
+    showEduToast(
+      'Silakan klik "Selesai Belajar / Lanjut Evaluasi" dulu.',
+      "warning",
+      3500,
+    );
+    mode = "study";
+  }
+
+  const isStudy = mode === "study";
+  const learningSection = document.getElementById("learningSection");
+  const quizSection = document.getElementById("quizSection");
+  const modeBadge = document.getElementById("modalModeBadge");
+
+  if (learningSection)
+    learningSection.style.display = isStudy ? "block" : "none";
+  if (quizSection) quizSection.style.display = isStudy ? "none" : "block";
+
+  if (modeBadge) {
+    modeBadge.textContent = isStudy ? "MODE BELAJAR" : "MODE EVALUASI";
+    modeBadge.style.background = isStudy ? "#dbeafe" : "#dcfce7";
+    modeBadge.style.color = isStudy ? "#1d4ed8" : "#166534";
+  }
+
+  if (isStudy) {
+    const htmlWrap = document.getElementById("htmlWrapper");
+    if (htmlWrap) htmlWrap.classList.remove("html-fullscreen");
+  }
+}
+
+async function openMaterialModal(mat, initialMode = "study") {
   currentMaterial = mat;
   stopAllModalMedia();
 
-  document.getElementById("modalTitle").textContent =
-    `${mat.bab}: ${mat.judul}`;
+  const babEl = document.getElementById("modalBab");
+  const judulEl = document.getElementById("modalJudul");
+  const kontenEl = document.getElementById("modalKonten");
 
-  const modalBody = document.getElementById("modalBodyContent");
-  modalBody.textContent = mat.konten_teks || mat.ringkasan || "";
-  applyMathNotation(modalBody);
-
-  document.getElementById("videoWrapper").style.display = "none";
-  document.getElementById("videoPlaylistWrap").style.display = "none";
-  document.getElementById("videoPlaylistWrap").innerHTML = "";
-  document.getElementById("pdfWrapper").style.display = "none";
-  document.getElementById("htmlWrapper").style.display = "none";
-  document.getElementById("audioWrapper").style.display = "none";
-  document.getElementById("quizFeedback").style.display = "none";
-  document.getElementById("btnSubmitQuiz").style.display = "block";
-
-  const studyControls = document.getElementById("studyFinishControls");
-  const isStudiedNow = isMaterialStudied(mat);
-  if (studyControls) {
-    studyControls.innerHTML = isStudiedNow
-      ? `
-        <div style="background:#ECFDF5;border:1px solid #A7F3D0;border-radius:10px;padding:12px;margin-top:16px;text-align:center;">
-          <div style="font-size:0.78rem;font-weight:700;color:#065F46;margin-bottom:8px;">
-            Materi ini sudah ditandai selesai dipelajari
-          </div>
-          <button
-            type="button"
-            id="btnModalGoEval"
-            class="btn btn-primary btn-sm"
-            style="background:#059669;width:100%;margin:0;"
-          >
-            Lanjut ke Evaluasi Bab
-          </button>
-        </div>
-      `
-      : `
-        <div style="background:#F8FAFC;border:1px solid #CBD5E1;border-radius:10px;padding:12px;margin-top:16px;">
-          <div style="font-size:0.75rem;color:#475569;margin-bottom:8px;text-align:center;">
-            Sudah selesai membaca / menonton materi ini?
-          </div>
-          <button
-            type="button"
-            id="btnMarkStudied"
-            class="btn btn-primary btn-sm"
-            style="background:#0F172A;width:100%;margin:0;"
-          >
-            Selesai Belajar &amp; Buka Evaluasi
-          </button>
-        </div>
-      `;
-
-    const btnGoEval = document.getElementById("btnModalGoEval");
-    if (btnGoEval) {
-      btnGoEval.onclick = () => switchModalTab("eval");
-    }
-
-    const btnMark = document.getElementById("btnMarkStudied");
-    if (btnMark) {
-      btnMark.onclick = async () => {
-        btnMark.disabled = true;
-        btnMark.textContent = "Menyimpan progres...";
-
-        const { data: markRes, error: markErr } = await supabaseClient.rpc(
-          "mark_material_studied",
-          {
-            p_username: username,
-            p_token: token,
-            p_device_id: deviceId,
-            p_material_id: mat.id,
-          },
-        );
-
-        if (markErr || (markRes && markRes.status === "error")) {
-          btnMark.disabled = false;
-          btnMark.textContent = "Selesai Belajar & Buka Evaluasi";
-          showEduAlert({
-            title: "Gagal Menyimpan",
-            message:
-              markRes?.message ||
-              markErr?.message ||
-              "Terjadi kesalahan koneksi.",
-            type: "error",
-          });
-          return;
-        }
-
-        studiedMaterialIds.add(String(mat.id));
-        updateSubjectSummaryAndResume();
-        renderMaterials();
-        showEduToast(
-          "Progres belajar tersimpan! Evaluasi terbuka.",
-          "success",
-          2800,
-        );
-        switchModalTab("eval");
-      };
-    }
+  if (babEl) babEl.textContent = mat.bab || "-";
+  if (judulEl) judulEl.textContent = mat.judul || "-";
+  if (kontenEl) {
+    kontenEl.textContent = mat.konten_teks || mat.ringkasan || "";
+    applyMathNotation(kontenEl);
   }
 
-  document.getElementById("materialModal").style.display = "flex";
-  switchModalTab(initialTab);
+  const vidWrap = document.getElementById("videoWrapper");
+  const vidTabs = document.getElementById("videoSelectorTabs");
+  const pdfWrap = document.getElementById("pdfWrapper");
+  const htmlWrap = document.getElementById("htmlWrapper");
+  const audWrap = document.getElementById("audioWrapper");
+  const btnSubmit = document.getElementById("btnSubmitQuiz");
+
+  if (vidWrap) vidWrap.style.display = "none";
+  if (vidTabs) {
+    vidTabs.style.display = "none";
+    vidTabs.innerHTML = "";
+  }
+  if (pdfWrap) pdfWrap.style.display = "none";
+  if (htmlWrap) htmlWrap.style.display = "none";
+  if (audWrap) audWrap.style.display = "none";
+  if (btnSubmit) btnSubmit.style.display = "block";
+
+  const modalEl = document.getElementById("materialModal");
+  if (modalEl) modalEl.style.display = "flex";
+
+  setModalMode(initialMode);
 
   const videos = parseStudentMaterialVideos(mat.video_url);
-  if (videos.length > 0) {
-    document.getElementById("videoWrapper").style.display = "block";
-    const playlistEl = document.getElementById("videoPlaylistWrap");
+  if (videos.length > 0 && vidWrap) {
+    vidWrap.style.display = "block";
 
-    if (videos.length > 1) {
-      playlistEl.style.display = "flex";
+    if (videos.length > 1 && vidTabs) {
+      vidTabs.style.display = "flex";
       videos.forEach((vid, idx) => {
         const chip = document.createElement("button");
         chip.type = "button";
-        chip.className = `btn-vid-chip ${idx === 0 ? "active" : ""}`;
+        chip.style.cssText =
+          "padding:5px 10px;border-radius:999px;font-size:0.72rem;font-weight:700;cursor:pointer;white-space:nowrap;border:1px solid #334155;" +
+          (idx === 0
+            ? "background:#2563eb;color:#ffffff;border-color:#2563eb;"
+            : "background:#1e293b;color:#cbd5e1;");
         chip.textContent = `${idx + 1}. ${vid.judul}`;
         chip.onclick = () => {
-          playlistEl
-            .querySelectorAll(".btn-vid-chip")
-            .forEach((c) => c.classList.remove("active"));
-          chip.classList.add("active");
+          vidTabs.querySelectorAll("button").forEach((c) => {
+            c.style.background = "#1e293b";
+            c.style.color = "#cbd5e1";
+            c.style.borderColor = "#334155";
+          });
+          chip.style.background = "#2563eb";
+          chip.style.color = "#ffffff";
+          chip.style.borderColor = "#2563eb";
           playSelectedMaterialVideo(vid);
         };
-        playlistEl.appendChild(chip);
+        vidTabs.appendChild(chip);
       });
     }
 
@@ -1185,59 +1146,58 @@ async function openMaterialModal(mat, initialTab = "study") {
           .createSignedUrl(mediaRes.pdf_path, 1800);
 
         if (docSigned && docSigned.signedUrl) {
-          if (isHtmlFile) {
-            document.getElementById("htmlWrapper").style.display = "block";
+          if (isHtmlFile && htmlWrap) {
+            htmlWrap.style.display = "block";
             renderProtectedHTML(docSigned.signedUrl);
-          } else {
-            document.getElementById("pdfWrapper").style.display = "block";
+          } else if (pdfWrap) {
+            pdfWrap.style.display = "block";
             renderProtectedPDF(docSigned.signedUrl);
           }
         }
       }
 
-      if (mediaRes.audio_path) {
+      if (mediaRes.audio_path && audWrap) {
         const { data: audSigned } = await supabaseClient.storage
           .from("eduversa_media")
           .createSignedUrl(mediaRes.audio_path, 1800);
         if (audSigned && audSigned.signedUrl) {
-          document.getElementById("audioWrapper").style.display = "block";
-          document.getElementById("modalAudioPlayer").src = audSigned.signedUrl;
+          audWrap.style.display = "block";
+          const audPlayer = document.getElementById("modalAudioPlayer");
+          if (audPlayer) audPlayer.src = audSigned.signedUrl;
         }
       }
+    }
+  }
+
+  // Update badge kuota & riwayat percobaan di modal evaluasi
+  const quotaBadge = document.getElementById("attemptQuotaBadge");
+  const historyBox = document.getElementById("attemptHistoryBox");
+  const attempts = mat.attempts || [];
+  if (quotaBadge) {
+    quotaBadge.textContent = `Percobaan: ${attempts.length}x`;
+  }
+  if (historyBox) {
+    if (attempts.length > 0) {
+      historyBox.style.display = "block";
+      historyBox.innerHTML =
+        `<strong>Riwayat Skor:</strong> ` +
+        attempts
+          .map((a) => `#${a.attempt_number}: <strong>${a.skor}</strong>`)
+          .join(" • ");
+    } else {
+      historyBox.style.display = "none";
+      historyBox.innerHTML = "";
     }
   }
 
   loadMaterialQuiz(mat.id);
 }
 
-function switchModalTab(tabName) {
-  if (tabName === "eval" && !isMaterialStudied(currentMaterial)) {
-    showEduToast(
-      'Silakan klik "Selesai Belajar & Buka Evaluasi" dulu.',
-      "warning",
-      3500,
-    );
-    tabName = "study";
-  }
-
-  const isStudy = tabName === "study";
-  document.getElementById("tabMateriBtn").classList.toggle("active", isStudy);
-  document.getElementById("tabQuizBtn").classList.toggle("active", !isStudy);
-  document.getElementById("studySection").style.display = isStudy
-    ? "block"
-    : "none";
-  document.getElementById("quizSection").style.display = isStudy
-    ? "none"
-    : "block";
-
-  if (isStudy) {
-    const htmlWrap = document.getElementById("htmlWrapper");
-    if (htmlWrap) htmlWrap.classList.remove("html-fullscreen");
-  }
-}
-
 async function loadMaterialQuiz(materialId) {
-  const container = document.getElementById("quizContainer");
+  const container = document.getElementById("quizQuestionsContainer");
+  const btnSubmit = document.getElementById("btnSubmitQuiz");
+  if (!container) return;
+
   container.innerHTML =
     '<p style="text-align:center;color:#64748B;font-size:0.84rem;">Memuat soal evaluasi...</p>';
 
@@ -1253,7 +1213,7 @@ async function loadMaterialQuiz(materialId) {
 
   if (qErr) {
     container.innerHTML = `<p style="color:#DC2626;font-size:0.82rem;text-align:center;">Gagal memuat soal: ${qErr.message}</p>`;
-    document.getElementById("btnSubmitQuiz").style.display = "none";
+    if (btnSubmit) btnSubmit.style.display = "none";
     return;
   }
 
@@ -1261,11 +1221,11 @@ async function loadMaterialQuiz(materialId) {
   if (items.length === 0) {
     container.innerHTML =
       '<p style="text-align:center;color:#64748B;font-size:0.84rem;padding:12px;">Belum ada soal evaluasi untuk bab ini.</p>';
-    document.getElementById("btnSubmitQuiz").style.display = "none";
+    if (btnSubmit) btnSubmit.style.display = "none";
     return;
   }
 
-  document.getElementById("btnSubmitQuiz").style.display = "block";
+  if (btnSubmit) btnSubmit.style.display = "block";
   container.innerHTML = "";
 
   const renderedGroups = new Set();
@@ -1415,17 +1375,27 @@ async function loadBeranda() {
     return;
   }
 
-  const u = data.user;
-  document.getElementById("greetingName").textContent =
-    `Halo, ${u.nama_siswa || u.username}`;
-  document.getElementById("userJenjangText").textContent =
-    `Jenjang ${u.jenjang}`;
-  const badge = document.getElementById("userTierBadge");
-  badge.textContent = u.tier.toUpperCase();
-  badge.className = `badge badge-${u.tier}`;
+  const u = data.user || {};
+  const tier = String(u.tier || "free").toLowerCase();
 
-  if (u.tier !== "premium") {
-    document.getElementById("upgradeBanner").style.display = "flex";
+  const namaEl = document.getElementById("displayNamaSiswa");
+  const sekolahEl = document.getElementById("displayNamaSekolah");
+  const jenjangEl = document.getElementById("badgeJenjang");
+  const tierEl = document.getElementById("badgeTier");
+  const expiredEl = document.getElementById("displayExpired");
+  const upgradeBox = document.getElementById("upgradeBox");
+
+  if (namaEl) namaEl.textContent = u.nama_siswa || u.username || "Siswa";
+  if (sekolahEl) sekolahEl.textContent = u.nama_sekolah || u.username || "-";
+  if (jenjangEl) jenjangEl.textContent = `Jenjang ${u.jenjang || "-"}`;
+  if (tierEl) tierEl.textContent = `PAKET ${tier.toUpperCase()}`;
+  if (expiredEl) {
+    expiredEl.textContent = u.expired_at
+      ? `Aktif s.d. ${new Date(u.expired_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}`
+      : "Aktif s.d. -";
+  }
+  if (upgradeBox) {
+    upgradeBox.style.display = tier !== "premium" ? "block" : "none";
   }
 
   const { data: studiedRes } = await supabaseClient.rpc(
@@ -1441,7 +1411,7 @@ async function loadBeranda() {
   }
 
   allSubjects = data.subjects || [];
-  allMaterials = applyAccessQuotasToMaterials(data.materials || [], u.tier);
+  allMaterials = applyAccessQuotasToMaterials(data.materials || [], tier);
   allTryouts = data.tryouts || [];
 
   if (allSubjects.length > 0 && !activeSubjectId) {
@@ -1480,19 +1450,21 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  document.getElementById("btnResumeLearning").addEventListener("click", () => {
-    if (!recommendedMaterial) return;
-    const mode =
-      isMaterialStudied(recommendedMaterial) &&
-      !recommendedMaterial.is_completed
-        ? "eval"
-        : "study";
-    openMaterialModal(recommendedMaterial, mode);
-  });
+  document
+    .getElementById("resumeLearningCard")
+    ?.addEventListener("click", () => {
+      if (!recommendedMaterial) return;
+      const mode =
+        isMaterialStudied(recommendedMaterial) &&
+        !recommendedMaterial.is_completed
+          ? "eval"
+          : "study";
+      openMaterialModal(recommendedMaterial, mode);
+    });
 
   document
-    .getElementById("btnOpenActiveSimulasi")
-    .addEventListener("click", () => {
+    .getElementById("btnStartSimulasiMapel")
+    ?.addEventListener("click", () => {
       if (activeSubjectId) {
         window.location.href = `simulasi.html?subject_id=${activeSubjectId}`;
       } else {
@@ -1500,15 +1472,17 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
 
-  document.getElementById("btnCloseModal").addEventListener("click", () => {
+  document.getElementById("btnCloseModal")?.addEventListener("click", () => {
     stopAllModalMedia();
-    document.getElementById("materialModal").style.display = "none";
+    const modalEl = document.getElementById("materialModal");
+    if (modalEl) modalEl.style.display = "none";
   });
 
   const btnToggleHtmlFull = document.getElementById("btnToggleHtmlFull");
   if (btnToggleHtmlFull) {
     btnToggleHtmlFull.addEventListener("click", () => {
       const wrap = document.getElementById("htmlWrapper");
+      if (!wrap) return;
       const isFull = wrap.classList.toggle("html-fullscreen");
       btnToggleHtmlFull.textContent = isFull
         ? "Keluar Layar Penuh"
@@ -1517,17 +1491,68 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   document
-    .getElementById("tabMateriBtn")
-    .addEventListener("click", () => switchModalTab("study"));
+    .getElementById("btnBackToStudy")
+    ?.addEventListener("click", () => setModalMode("study"));
+
   document
-    .getElementById("tabQuizBtn")
-    .addEventListener("click", () => switchModalTab("eval"));
+    .getElementById("btnFinishStudy")
+    ?.addEventListener("click", async () => {
+      if (!currentMaterial) return;
+      const btnMark = document.getElementById("btnFinishStudy");
+      if (isMaterialStudied(currentMaterial)) {
+        setModalMode("eval");
+        return;
+      }
+
+      if (btnMark) {
+        btnMark.disabled = true;
+        btnMark.textContent = "Menyimpan progres...";
+      }
+
+      const { data: markRes, error: markErr } = await supabaseClient.rpc(
+        "mark_material_studied",
+        {
+          p_username: username,
+          p_token: token,
+          p_device_id: deviceId,
+          p_material_id: currentMaterial.id,
+        },
+      );
+
+      if (btnMark) {
+        btnMark.disabled = false;
+        btnMark.textContent = "Selesai Belajar / Lanjut Evaluasi";
+      }
+
+      if (markErr || (markRes && markRes.status === "error")) {
+        showEduAlert({
+          title: "Gagal Menyimpan",
+          message:
+            markRes?.message ||
+            markErr?.message ||
+            "Terjadi kesalahan koneksi.",
+          type: "error",
+        });
+        return;
+      }
+
+      studiedMaterialIds.add(String(currentMaterial.id));
+      updateSubjectSummaryAndResume();
+      renderMaterials();
+      showEduToast(
+        "Progres belajar tersimpan! Evaluasi terbuka.",
+        "success",
+        2800,
+      );
+      setModalMode("eval");
+    });
 
   document
     .getElementById("btnSubmitQuiz")
-    .addEventListener("click", async () => {
+    ?.addEventListener("click", async () => {
+      if (!currentMaterial) return;
       const qCards = document.querySelectorAll(
-        "#quizContainer > div[data-quiz-id]",
+        "#quizQuestionsContainer > div[data-quiz-id]",
       );
       const answers = {};
 
@@ -1559,8 +1584,10 @@ document.addEventListener("DOMContentLoaded", () => {
       });
 
       const btn = document.getElementById("btnSubmitQuiz");
-      btn.disabled = true;
-      btn.textContent = "Menilai Jawaban...";
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Menilai Jawaban...";
+      }
 
       const { data: res, error } = await supabaseClient.rpc(
         "submit_quiz_answers",
@@ -1573,8 +1600,10 @@ document.addEventListener("DOMContentLoaded", () => {
         },
       );
 
-      btn.disabled = false;
-      btn.textContent = "Kirim Jawaban Evaluasi";
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "Kirim Jawaban Evaluasi";
+      }
 
       if (error || !res || res.status !== "success") {
         showEduAlert({
@@ -1586,29 +1615,20 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      const feedback = document.getElementById("quizFeedback");
       const isTuntas = res.score === 100;
-      feedback.style.display = "block";
-      feedback.style.background = isTuntas ? "#ECFDF5" : "#FFFBEB";
-      feedback.style.border = `1px solid ${isTuntas ? "#A7F3D0" : "#FDE68A"}`;
-      feedback.style.color = isTuntas ? "#065F46" : "#92400E";
-      feedback.innerHTML = `
-        <strong style="font-size:0.95rem;display:block;margin-bottom:4px;">Skor Evaluasi: ${res.score} / 100</strong>
-        <span style="font-size:0.8rem;">${isTuntas ? "Selamat! Bab ini dinyatakan TUNTAS." : "Belum tuntas (target 100). Silakan pelajari kembali materinya dan ulangi evaluasi."}</span>
-      `;
-
-      showEduToast(
-        isTuntas
-          ? "Bab Tuntas dengan skor 100!"
-          : `Skor Anda ${res.score}. Coba lagi untuk mencapai 100.`,
-        isTuntas ? "success" : "warning",
-        4000,
-      );
+      await showEduAlert({
+        title: isTuntas ? "Selamat! Bab Tuntas" : "Evaluasi Selesai",
+        message: isTuntas
+          ? `Skor Anda ${res.score} / 100. Bab ini dinyatakan TUNTAS.`
+          : `Skor Anda ${res.score} / 100 (target 100). Silakan pelajari kembali materinya dan ulangi evaluasi.`,
+        type: isTuntas ? "success" : "warning",
+        confirmText: "Mengerti",
+      });
 
       loadBeranda();
     });
 
-  document.getElementById("btnLogout").addEventListener("click", async () => {
+  document.getElementById("btnLogout")?.addEventListener("click", async () => {
     const ok = await showEduConfirm({
       title: "Keluar dari Akun?",
       message: "Anda perlu login kembali untuk melanjutkan belajar.",
