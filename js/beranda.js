@@ -276,7 +276,19 @@ function setModalFullscreen(isFull) {
 
 function stopAllModalMedia() {
   const videoFrame = document.getElementById("modalVideoFrame");
-  if (videoFrame) videoFrame.src = "";
+  if (videoFrame) {
+    videoFrame.src = "";
+    videoFrame.style.display = "none";
+  }
+
+  const videoPlayer = document.getElementById("modalVideoPlayer");
+  if (videoPlayer) {
+    videoPlayer.pause();
+    videoPlayer.onerror = null;
+    videoPlayer.removeAttribute("src");
+    videoPlayer.load();
+    videoPlayer.style.display = "none";
+  }
 
   setModalFullscreen(false);
 
@@ -516,16 +528,20 @@ function parseStudentMaterialVideos(rawVideoUrl) {
   ];
 }
 
+function extractGoogleDriveFileId(rawUrl) {
+  if (!rawUrl) return null;
+  const matchFile = rawUrl.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+  const matchId = rawUrl.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  return matchFile ? matchFile[1] : matchId ? matchId[1] : null;
+}
+
 function formatCleanYoutubeUrl(rawUrl) {
   if (!rawUrl) return "";
   const url = rawUrl.trim();
 
   // 1. Cek apakah link berasal dari Google Drive
   if (url.includes("drive.google.com")) {
-    const matchFile = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
-    const matchId = url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-    const fileId = matchFile ? matchFile[1] : matchId ? matchId[1] : null;
-
+    const fileId = extractGoogleDriveFileId(url);
     if (fileId) {
       return `https://drive.google.com/file/d/${fileId}/preview`;
     }
@@ -548,32 +564,79 @@ function formatCleanYoutubeUrl(rawUrl) {
 function playSelectedMaterialVideo(videoItem) {
   const frameContainer = document.getElementById("videoFrameContainer");
   const videoFrame = document.getElementById("modalVideoFrame");
+  const videoPlayer = document.getElementById("modalVideoPlayer");
   const titleEl = document.getElementById("activeVideoTitle");
+  const topShield = document.getElementById("videoTopRightShield");
   const bottomShield = document.getElementById("videoBottomRightShield");
 
-  const rawUrl = String(videoItem.url || "");
+  const rawUrl = String(videoItem.url || "").trim();
   const isGoogleDrive = rawUrl.includes("drive.google.com");
+  const isDirectMp4 = /\.(mp4|webm|mov)(\?.*)?$/i.test(rawUrl);
   const isPortrait = videoItem.orientasi !== "landscape";
 
   if (frameContainer) {
     frameContainer.classList.remove("is-portrait", "is-landscape");
     frameContainer.style.maxWidth = "";
     frameContainer.style.aspectRatio = "";
-
-    if (isPortrait) {
-      frameContainer.classList.add("is-portrait");
-    } else {
-      frameContainer.classList.add("is-landscape");
-    }
-  }
-
-  if (bottomShield) {
-    // Pada Google Drive jangan tutupi tombol fullscreen/settings bawaan di pojok kanan bawah
-    bottomShield.style.display = isGoogleDrive ? "none" : "block";
+    frameContainer.classList.add(isPortrait ? "is-portrait" : "is-landscape");
   }
 
   if (titleEl) titleEl.textContent = videoItem.judul || "";
-  if (videoFrame) videoFrame.src = formatCleanYoutubeUrl(rawUrl);
+
+  // Reset kedua pemutar terlebih dahulu
+  if (videoFrame) {
+    videoFrame.src = "";
+    videoFrame.style.display = "none";
+  }
+  if (videoPlayer) {
+    videoPlayer.pause();
+    videoPlayer.onerror = null;
+    videoPlayer.removeAttribute("src");
+    videoPlayer.style.display = "none";
+  }
+
+  const useIframeFallback = (iframeSrc) => {
+    if (videoPlayer) {
+      videoPlayer.pause();
+      videoPlayer.removeAttribute("src");
+      videoPlayer.style.display = "none";
+    }
+    if (videoFrame) {
+      videoFrame.style.display = "block";
+      videoFrame.src = iframeSrc;
+    }
+    if (topShield) topShield.style.display = "block";
+    if (bottomShield) {
+      bottomShield.style.display = isGoogleDrive ? "none" : "block";
+    }
+  };
+
+  // 1. Jika link MP4 langsung atau Google Drive -> coba putar lewat <video> HTML5 dulu
+  if (videoPlayer && (isDirectMp4 || isGoogleDrive)) {
+    const driveId = isGoogleDrive ? extractGoogleDriveFileId(rawUrl) : null;
+    const directUrl = isDirectMp4
+      ? rawUrl
+      : driveId
+        ? `https://drive.google.com/uc?export=download&id=${driveId}`
+        : null;
+
+    if (directUrl) {
+      if (topShield) topShield.style.display = "none";
+      if (bottomShield) bottomShield.style.display = "none";
+
+      videoPlayer.style.display = "block";
+      videoPlayer.onerror = () => {
+        // Jika Google Drive menolak direct stream, otomatis fallback ke iframe /preview
+        useIframeFallback(formatCleanYoutubeUrl(rawUrl));
+      };
+      videoPlayer.src = directUrl;
+      videoPlayer.load();
+      return;
+    }
+  }
+
+  // 2. Selain itu (YouTube / lainnya) -> gunakan iframe
+  useIframeFallback(formatCleanYoutubeUrl(rawUrl));
 }
 
 async function renderProtectedPDF(signedUrl) {

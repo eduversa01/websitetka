@@ -1614,6 +1614,22 @@
               ></div>
 
               <div id="videoFrameContainer" class="is-portrait">
+                <!-- Pemutar HTML5 (dipakai otomatis untuk Google Drive direct stream / file MP4) -->
+                <video
+                  id="modalVideoPlayer"
+                  controls
+                  playsinline
+                  controlsList="nodownload"
+                  style="
+                    display: none;
+                    width: 100%;
+                    height: 100%;
+                    object-fit: contain;
+                    background: #000000;
+                  "
+                ></video>
+
+                <!-- Pemutar Iframe (dipakai untuk YouTube & fallback jika Google Drive gagal stream) -->
                 <iframe
                   id="modalVideoFrame"
                   style="
@@ -1632,8 +1648,9 @@
                   referrerpolicy="strict-origin-when-cross-origin"
                 ></iframe>
 
-                <!-- Penutup klik kanan / ikon pop-out kanan atas -->
+                <!-- Penutup klik kanan / ikon pop-out kanan atas (khusus iframe) -->
                 <div
+                  id="videoTopRightShield"
                   oncontextmenu="return false;"
                   style="
                     position: absolute;
@@ -1884,7 +1901,7 @@
     </div>
 
     <script src="js/config.js"></script>
-    <script src="js/beranda.js?v=9"></script>
+    <script src="js/beranda.js?v=10"></script>
 
     <!-- PELACAK STATUS ONLINE REAL-TIME & BLOKIR AKUN NONAKTIF -->
     <script>
