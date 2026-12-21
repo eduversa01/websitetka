@@ -593,7 +593,7 @@ function playSelectedMaterialVideo(videoItem) {
   const isGoogleDrive = rawUrl.includes("drive.google.com");
   const isDirectMp4 = /\.(mp4|webm|mov)(\?.*)?$/i.test(rawUrl);
   const isPortrait = videoItem.orientasi !== "landscape";
-  const isMobileViewport = window.matchMedia("(max-width: 639px)").matches;
+  const isMobileViewport = window.matchMedia("(max-width: 1023px)").matches;
   const embedUrl = formatCleanYoutubeUrl(rawUrl);
 
   if (frameContainer) {
@@ -1622,7 +1622,7 @@ async function loadBeranda() {
 }
 
 // Perbarui tampilan pemutar Google Drive otomatis jika layar diputar (mobile <-> tablet)
-const mobileMq = window.matchMedia("(max-width: 639px)");
+const mobileMq = window.matchMedia("(max-width: 1023px)");
 if (typeof mobileMq.addEventListener === "function") {
   mobileMq.addEventListener("change", () => {
     const modalEl = document.getElementById("materialModal");
