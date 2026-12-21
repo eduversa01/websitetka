@@ -493,16 +493,34 @@ function parseStudentMaterialVideos(rawVideoUrl) {
   ];
 }
 
-function formatCleanYoutubeUrl(url) {
-  if (!url) return "";
-  const cleanUrl = url.trim();
+function formatCleanYoutubeUrl(rawUrl) {
+  if (!rawUrl) return "";
+  const url = rawUrl.trim();
+
+  // 1. Cek apakah link berasal dari Google Drive
+  if (url.includes("drive.google.com")) {
+    // Ambil ID file dari format /file/d/ID/ atau ?id=ID
+    const matchFile = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+    const matchId = url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+    const fileId = matchFile ? matchFile[1] : matchId ? matchId[1] : null;
+
+    if (fileId) {
+      return `https://drive.google.com/file/d/${fileId}/preview`;
+    }
+    return url;
+  }
+
+  // 2. Logika YouTube (Shorts / Watch / youtu.be)
+  let videoId = "";
   const regExp =
-    /(?:youtu\.be\/|(?:www\.|m\.)?youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|v\/|shorts\/|live\/))([a-zA-Z0-9_-]{11})/;
-  const match = cleanUrl.match(regExp);
-  const videoId = match ? match[1] : null;
-  return videoId
-    ? `https://www.youtube-nocookie.com/embed/${videoId}?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1&disablekb=1`
-    : cleanUrl;
+    /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|shorts\/|watch\?v=|&v=)([^#&?]*).*/;
+  const match = url.match(regExp);
+  if (match && match[2].length === 11) {
+    videoId = match[2];
+    return `https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1&playsinline=1`;
+  }
+
+  return url;
 }
 
 function playSelectedMaterialVideo(videoItem) {
