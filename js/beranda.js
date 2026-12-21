@@ -556,19 +556,14 @@ function playSelectedMaterialVideo(videoItem) {
   const isPortrait = videoItem.orientasi !== "landscape";
 
   if (frameContainer) {
-    frameContainer.classList.remove("is-gdrive", "is-landscape");
-    if (isGoogleDrive) {
-      // Google Drive player selalu lebih rapi dengan lebar penuh & rasio 16:9
-      frameContainer.classList.add("is-gdrive");
-      frameContainer.style.maxWidth = "100%";
-      frameContainer.style.aspectRatio = "16 / 9";
-    } else if (!isPortrait) {
-      frameContainer.classList.add("is-landscape");
-      frameContainer.style.maxWidth = "100%";
-      frameContainer.style.aspectRatio = "16 / 9";
+    frameContainer.classList.remove("is-portrait", "is-landscape");
+    frameContainer.style.maxWidth = "";
+    frameContainer.style.aspectRatio = "";
+
+    if (isPortrait) {
+      frameContainer.classList.add("is-portrait");
     } else {
-      frameContainer.style.maxWidth = "";
-      frameContainer.style.aspectRatio = "9 / 16";
+      frameContainer.classList.add("is-landscape");
     }
   }
 

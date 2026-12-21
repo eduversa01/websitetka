@@ -649,18 +649,27 @@
         max-height: 100vh !important;
         max-height: 100dvh !important;
         border-radius: 0 !important;
-        padding: 14px 16px 24px !important;
+        padding: 12px 14px 20px !important;
       }
       #materialModal.modal-fullscreen #pdfCanvasContainer,
       #materialModal.modal-fullscreen #modalHtmlFrame {
-        height: calc(100vh - 200px) !important;
-        height: calc(100dvh - 200px) !important;
+        height: calc(100vh - 180px) !important;
+        height: calc(100dvh - 180px) !important;
         min-height: 420px;
       }
-      #materialModal.modal-fullscreen #videoFrameContainer.is-gdrive {
+      #materialModal.modal-fullscreen #videoFrameContainer.is-portrait {
+        height: calc(100vh - 160px) !important;
+        height: calc(100dvh - 160px) !important;
+        width: auto !important;
         max-width: 100% !important;
+        aspect-ratio: 9 / 16 !important;
+      }
+      #materialModal.modal-fullscreen #videoFrameContainer.is-landscape {
+        width: 100% !important;
+        max-width: 100% !important;
+        max-height: calc(100vh - 160px) !important;
+        max-height: calc(100dvh - 160px) !important;
         aspect-ratio: 16 / 9 !important;
-        max-height: calc(100dvh - 180px) !important;
       }
 
       .modal-header-actions {
@@ -707,26 +716,27 @@
         padding: 16px;
       }
 
+      /* KONTENER VIDEO RESPONSIF (PORTRAIT & LANDSCAPE) */
       #videoFrameContainer {
         position: relative;
         margin: 0 auto;
         width: 100%;
-        max-width: min(100%, 340px);
-        aspect-ratio: 9 / 16;
         border-radius: 10px;
         overflow: hidden;
         background: #000000;
         box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
       }
+      #videoFrameContainer.is-portrait {
+        width: 100%;
+        max-width: 100%;
+        height: 70vh;
+        height: 70dvh;
+        aspect-ratio: 9 / 16;
+      }
       #videoFrameContainer.is-landscape {
+        width: 100%;
         max-width: 100%;
         aspect-ratio: 16 / 9;
-      }
-      #videoFrameContainer.is-gdrive {
-        max-width: 100% !important;
-        width: 100% !important;
-        aspect-ratio: 16 / 9;
-        min-height: 240px;
       }
 
       #modalHtmlFrame {
@@ -782,20 +792,28 @@
           align-items: flex-end;
         }
         #materialModal .modal-box {
-          padding: 12px 12px 20px !important;
+          padding: 12px 10px 20px !important;
           border-radius: 16px 16px 0 0 !important;
-          max-height: 94vh !important;
-          max-height: 94dvh !important;
+          max-height: 96vh !important;
+          max-height: 96dvh !important;
         }
         #btnToggleModalFull span {
           display: none;
         }
         #videoWrapperInner {
-          padding: 8px !important;
+          padding: 6px !important;
+        }
+        /* Di mobile, video portrait langsung memenuhi lebar penuh & tinggi lega */
+        #videoFrameContainer.is-portrait {
+          width: 100% !important;
+          height: 76vh !important;
+          height: 76dvh !important;
+          max-height: 76dvh !important;
+          aspect-ratio: 9 / 16;
         }
         #pdfCanvasContainer,
         #modalHtmlFrame {
-          height: 58dvh !important;
+          height: 60dvh !important;
         }
       }
 
@@ -822,11 +840,14 @@
         }
         #materialModal .modal-box {
           max-width: 760px !important;
-          padding: 22px 24px !important;
+          padding: 20px 22px !important;
         }
 
-        #videoFrameContainer:not(.is-gdrive):not(.is-landscape) {
-          max-width: 360px !important;
+        #videoFrameContainer.is-portrait {
+          width: auto !important;
+          max-width: 440px !important;
+          height: 72vh !important;
+          height: 72dvh !important;
         }
 
         #pdfCanvasContainer,
@@ -879,6 +900,12 @@
         #materialModal .modal-box {
           max-width: 960px !important;
           padding: 26px 30px !important;
+        }
+
+        #videoFrameContainer.is-portrait {
+          width: auto !important;
+          max-width: 460px !important;
+          height: 74vh !important;
         }
 
         #pdfCanvasContainer,
@@ -1562,7 +1589,7 @@
               >
             </div>
 
-            <div id="videoWrapperInner" style="padding: 12px">
+            <div id="videoWrapperInner" style="padding: 10px">
               <div
                 id="videoSelectorTabs"
                 style="
@@ -1586,7 +1613,7 @@
                 "
               ></div>
 
-              <div id="videoFrameContainer">
+              <div id="videoFrameContainer" class="is-portrait">
                 <iframe
                   id="modalVideoFrame"
                   style="
@@ -1612,14 +1639,14 @@
                     position: absolute;
                     top: 0;
                     right: 0;
-                    width: 72px;
-                    height: 58px;
+                    width: 68px;
+                    height: 54px;
                     background: transparent;
                     z-index: 6;
                   "
                 ></div>
 
-                <!-- Penutup area logo bawah kanan (YouTube) -->
+                <!-- Penutup area logo bawah kanan (khusus YouTube) -->
                 <div
                   id="videoBottomRightShield"
                   oncontextmenu="return false;"
@@ -1857,7 +1884,7 @@
     </div>
 
     <script src="js/config.js"></script>
-    <script src="js/beranda.js?v=8"></script>
+    <script src="js/beranda.js?v=9"></script>
 
     <!-- PELACAK STATUS ONLINE REAL-TIME & BLOKIR AKUN NONAKTIF -->
     <script>
