@@ -739,6 +739,81 @@
         aspect-ratio: 16 / 9;
       }
 
+      /* KARTU BUKA VIDEO GOOGLE DRIVE (KHUSUS MOBILE AGAR KONTROL TIDAK BERTUMPUK) */
+      #driveMobileLaunchCard {
+        display: none;
+        background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
+        border: 1px solid #334155;
+        border-radius: 12px;
+        padding: 24px 18px;
+        text-align: center;
+        color: #f8fafc;
+        margin: 0 auto;
+        max-width: 100%;
+      }
+      .drive-launch-icon {
+        width: 60px;
+        height: 60px;
+        margin: 0 auto 14px;
+        border-radius: 50%;
+        background: rgba(37, 99, 235, 0.18);
+        border: 1.5px solid rgba(96, 165, 250, 0.45);
+        color: #60a5fa;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .drive-launch-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        padding: 12px 18px;
+        border-radius: 10px;
+        background: #2563eb;
+        color: #ffffff;
+        font-size: 0.88rem;
+        font-weight: 700;
+        text-decoration: none;
+        border: none;
+        cursor: pointer;
+        box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+        transition:
+          background 0.15s ease,
+          transform 0.15s ease;
+      }
+      .drive-launch-btn:hover {
+        background: #1d4ed8;
+      }
+      .drive-launch-btn:active {
+        transform: scale(0.98);
+      }
+
+      /* TAUTAN CADANGAN BUKA LAYAR PENUH DI TABLET/DESKTOP */
+      #driveDesktopOpenBar {
+        display: none;
+        margin-top: 8px;
+        text-align: center;
+      }
+      #driveDesktopOpenBar a {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: #93c5fd;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-decoration: none;
+        padding: 5px 10px;
+        border-radius: 6px;
+        background: rgba(30, 41, 59, 0.9);
+        border: 1px solid #334155;
+      }
+      #driveDesktopOpenBar a:hover {
+        color: #ffffff;
+        border-color: #60a5fa;
+      }
+
       #modalHtmlFrame {
         width: 100%;
         height: 62vh;
@@ -801,7 +876,7 @@
           display: none;
         }
         #videoWrapperInner {
-          padding: 6px !important;
+          padding: 8px !important;
         }
         /* Di mobile, video portrait langsung memenuhi lebar penuh & tinggi lega */
         #videoFrameContainer.is-portrait {
@@ -1613,8 +1688,65 @@
                 "
               ></div>
 
+              <!-- KARTU BUKA VIDEO GOOGLE DRIVE (KHUSUS MOBILE < 640px) -->
+              <div id="driveMobileLaunchCard">
+                <div class="drive-launch-icon">
+                  <svg
+                    width="26"
+                    height="26"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                  >
+                    <polygon points="6 4 20 12 6 20 6 4" />
+                  </svg>
+                </div>
+                <div
+                  style="
+                    font-size: 0.94rem;
+                    font-weight: 700;
+                    color: #ffffff;
+                    margin-bottom: 6px;
+                  "
+                >
+                  Putar Video Layar Penuh
+                </div>
+                <p
+                  style="
+                    font-size: 0.78rem;
+                    color: #cbd5e1;
+                    line-height: 1.45;
+                    margin: 0 0 16px;
+                  "
+                >
+                  Video dibuka di tab penuh agar tombol kontrol tidak menutupi
+                  tampilan materi di layar HP.
+                </p>
+                <a
+                  id="driveMobileLaunchBtn"
+                  href="#"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="drive-launch-btn"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <polygon points="5 3 19 12 5 21 5 3" />
+                  </svg>
+                  Tonton Video Sekarang
+                </a>
+              </div>
+
+              <!-- KONTENER PEMUTAR EMBED (TABLET, DESKTOP, YOUTUBE, ATAU MP4) -->
               <div id="videoFrameContainer" class="is-portrait">
-                <!-- Pemutar HTML5 (dipakai otomatis untuk Google Drive direct stream / file MP4) -->
+                <!-- Pemutar HTML5 (dipakai untuk file MP4 langsung) -->
                 <video
                   id="modalVideoPlayer"
                   controls
@@ -1629,7 +1761,7 @@
                   "
                 ></video>
 
-                <!-- Pemutar Iframe (dipakai untuk YouTube & fallback jika Google Drive gagal stream) -->
+                <!-- Pemutar Iframe (dipakai untuk YouTube & Google Drive di Tablet/Desktop) -->
                 <iframe
                   id="modalVideoFrame"
                   style="
@@ -1677,6 +1809,32 @@
                     z-index: 6;
                   "
                 ></div>
+              </div>
+
+              <!-- BAR TAUTAN BUKA LAYAR PENUH (OPSI TAMBAHAN UNTUK GOOGLE DRIVE DI TABLET/DESKTOP) -->
+              <div id="driveDesktopOpenBar">
+                <a
+                  id="driveDesktopOpenLink"
+                  href="#"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <path
+                      d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"
+                    />
+                    <polyline points="15 3 21 3 21 9" />
+                    <line x1="10" y1="14" x2="21" y2="3" />
+                  </svg>
+                  Buka video di tab layar penuh
+                </a>
               </div>
             </div>
           </div>
@@ -1901,7 +2059,7 @@
     </div>
 
     <script src="js/config.js"></script>
-    <script src="js/beranda.js?v=10"></script>
+    <script src="js/beranda.js?v=11"></script>
 
     <!-- PELACAK STATUS ONLINE REAL-TIME & BLOKIR AKUN NONAKTIF -->
     <script>

@@ -18,6 +18,7 @@ let activeStatusFilter = "all";
 let searchQuery = "";
 let chartMaterialId = null;
 let currentMaterial = null;
+let currentActiveVideoItem = null;
 let recommendedMaterial = null;
 let singleMaterialChartInstance = null;
 let dynamicAdminWhatsapp = "";
@@ -275,6 +276,11 @@ function setModalFullscreen(isFull) {
 }
 
 function stopAllModalMedia() {
+  currentActiveVideoItem = null;
+
+  const frameContainer = document.getElementById("videoFrameContainer");
+  if (frameContainer) frameContainer.style.display = "none";
+
   const videoFrame = document.getElementById("modalVideoFrame");
   if (videoFrame) {
     videoFrame.src = "";
@@ -289,6 +295,12 @@ function stopAllModalMedia() {
     videoPlayer.load();
     videoPlayer.style.display = "none";
   }
+
+  const mobileCard = document.getElementById("driveMobileLaunchCard");
+  if (mobileCard) mobileCard.style.display = "none";
+
+  const desktopBar = document.getElementById("driveDesktopOpenBar");
+  if (desktopBar) desktopBar.style.display = "none";
 
   setModalFullscreen(false);
 
@@ -562,17 +574,27 @@ function formatCleanYoutubeUrl(rawUrl) {
 }
 
 function playSelectedMaterialVideo(videoItem) {
+  currentActiveVideoItem = videoItem || null;
+
   const frameContainer = document.getElementById("videoFrameContainer");
   const videoFrame = document.getElementById("modalVideoFrame");
   const videoPlayer = document.getElementById("modalVideoPlayer");
   const titleEl = document.getElementById("activeVideoTitle");
   const topShield = document.getElementById("videoTopRightShield");
   const bottomShield = document.getElementById("videoBottomRightShield");
+  const mobileCard = document.getElementById("driveMobileLaunchCard");
+  const mobileBtn = document.getElementById("driveMobileLaunchBtn");
+  const desktopBar = document.getElementById("driveDesktopOpenBar");
+  const desktopLink = document.getElementById("driveDesktopOpenLink");
+
+  if (!videoItem || !videoItem.url) return;
 
   const rawUrl = String(videoItem.url || "").trim();
   const isGoogleDrive = rawUrl.includes("drive.google.com");
   const isDirectMp4 = /\.(mp4|webm|mov)(\?.*)?$/i.test(rawUrl);
   const isPortrait = videoItem.orientasi !== "landscape";
+  const isMobileViewport = window.matchMedia("(max-width: 639px)").matches;
+  const embedUrl = formatCleanYoutubeUrl(rawUrl);
 
   if (frameContainer) {
     frameContainer.classList.remove("is-portrait", "is-landscape");
@@ -583,7 +605,7 @@ function playSelectedMaterialVideo(videoItem) {
 
   if (titleEl) titleEl.textContent = videoItem.judul || "";
 
-  // Reset kedua pemutar terlebih dahulu
+  // Reset semua mode pemutar terlebih dahulu
   if (videoFrame) {
     videoFrame.src = "";
     videoFrame.style.display = "none";
@@ -594,49 +616,45 @@ function playSelectedMaterialVideo(videoItem) {
     videoPlayer.removeAttribute("src");
     videoPlayer.style.display = "none";
   }
+  if (mobileCard) mobileCard.style.display = "none";
+  if (desktopBar) desktopBar.style.display = "none";
 
-  const useIframeFallback = (iframeSrc) => {
-    if (videoPlayer) {
-      videoPlayer.pause();
-      videoPlayer.removeAttribute("src");
-      videoPlayer.style.display = "none";
-    }
-    if (videoFrame) {
-      videoFrame.style.display = "block";
-      videoFrame.src = iframeSrc;
-    }
-    if (topShield) topShield.style.display = "block";
-    if (bottomShield) {
-      bottomShield.style.display = isGoogleDrive ? "none" : "block";
-    }
-  };
-
-  // 1. Jika link MP4 langsung atau Google Drive -> coba putar lewat <video> HTML5 dulu
-  if (videoPlayer && (isDirectMp4 || isGoogleDrive)) {
-    const driveId = isGoogleDrive ? extractGoogleDriveFileId(rawUrl) : null;
-    const directUrl = isDirectMp4
-      ? rawUrl
-      : driveId
-        ? `https://drive.google.com/uc?export=download&id=${driveId}`
-        : null;
-
-    if (directUrl) {
-      if (topShield) topShield.style.display = "none";
-      if (bottomShield) bottomShield.style.display = "none";
-
-      videoPlayer.style.display = "block";
-      videoPlayer.onerror = () => {
-        // Jika Google Drive menolak direct stream, otomatis fallback ke iframe /preview
-        useIframeFallback(formatCleanYoutubeUrl(rawUrl));
-      };
-      videoPlayer.src = directUrl;
-      videoPlayer.load();
-      return;
-    }
+  // 1. Jika Google Drive di layar HP (< 640px) -> tampilkan kartu buka tab penuh (bebas tombol bertumpuk)
+  if (isGoogleDrive && isMobileViewport) {
+    if (frameContainer) frameContainer.style.display = "none";
+    if (mobileBtn) mobileBtn.href = embedUrl;
+    if (mobileCard) mobileCard.style.display = "block";
+    return;
   }
 
-  // 2. Selain itu (YouTube / lainnya) -> gunakan iframe
-  useIframeFallback(formatCleanYoutubeUrl(rawUrl));
+  // Tampilkan kontainer embed untuk Tablet, Desktop, YouTube, atau MP4 langsung
+  if (frameContainer) frameContainer.style.display = "block";
+
+  // 2. Jika file MP4 / WebM / MOV langsung -> gunakan tag <video> HTML5
+  if (videoPlayer && isDirectMp4) {
+    if (topShield) topShield.style.display = "none";
+    if (bottomShield) bottomShield.style.display = "none";
+    videoPlayer.style.display = "block";
+    videoPlayer.src = rawUrl;
+    videoPlayer.load();
+    return;
+  }
+
+  // 3. Selain itu (YouTube atau Google Drive di Tablet/Desktop) -> gunakan iframe
+  if (videoFrame) {
+    videoFrame.style.display = "block";
+    videoFrame.src = embedUrl;
+  }
+  if (topShield) topShield.style.display = "block";
+  if (bottomShield) {
+    bottomShield.style.display = isGoogleDrive ? "none" : "block";
+  }
+
+  // Di Tablet/Desktop untuk Google Drive, sediakan juga tautan buka tab layar penuh di bawah video
+  if (isGoogleDrive && desktopBar && desktopLink) {
+    desktopLink.href = embedUrl;
+    desktopBar.style.display = "block";
+  }
 }
 
 async function renderProtectedPDF(signedUrl) {
@@ -1601,6 +1619,17 @@ async function loadBeranda() {
   renderSubjects();
   updateSubjectSummaryAndResume();
   renderMaterials();
+}
+
+// Perbarui tampilan pemutar Google Drive otomatis jika layar diputar (mobile <-> tablet)
+const mobileMq = window.matchMedia("(max-width: 639px)");
+if (typeof mobileMq.addEventListener === "function") {
+  mobileMq.addEventListener("change", () => {
+    const modalEl = document.getElementById("materialModal");
+    if (modalEl && modalEl.style.display !== "none" && currentActiveVideoItem) {
+      playSelectedMaterialVideo(currentActiveVideoItem);
+    }
+  });
 }
 
 document.addEventListener("DOMContentLoaded", () => {
