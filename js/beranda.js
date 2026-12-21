@@ -247,15 +247,38 @@ async function resolveMediaImageUrl(rawUrl) {
   return rawUrl;
 }
 
+function setModalFullscreen(isFull) {
+  const modalEl = document.getElementById("materialModal");
+  const btnFull = document.getElementById("btnToggleModalFull");
+  const iconFull = document.getElementById("iconModalFull");
+
+  if (modalEl) {
+    modalEl.classList.toggle("modal-fullscreen", Boolean(isFull));
+  }
+  if (btnFull) {
+    btnFull.classList.toggle("active", Boolean(isFull));
+    btnFull.title = isFull ? "Keluar Layar Penuh" : "Layar Penuh";
+    btnFull.setAttribute(
+      "aria-label",
+      isFull ? "Keluar Layar Penuh" : "Layar Penuh",
+    );
+    const labelSpan = btnFull.querySelector("span");
+    if (labelSpan) {
+      labelSpan.textContent = isFull ? "Keluar" : "Layar Penuh";
+    }
+  }
+  if (iconFull) {
+    iconFull.innerHTML = isFull
+      ? `<polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/>`
+      : `<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>`;
+  }
+}
+
 function stopAllModalMedia() {
   const videoFrame = document.getElementById("modalVideoFrame");
   if (videoFrame) videoFrame.src = "";
 
-  const htmlWrap = document.getElementById("htmlWrapper");
-  if (htmlWrap) htmlWrap.classList.remove("html-fullscreen");
-
-  const btnHtmlFull = document.getElementById("btnToggleHtmlFull");
-  if (btnHtmlFull) btnHtmlFull.textContent = "Layar Penuh";
+  setModalFullscreen(false);
 
   const htmlFrame = document.getElementById("modalHtmlFrame");
   if (htmlFrame) {
@@ -499,7 +522,6 @@ function formatCleanYoutubeUrl(rawUrl) {
 
   // 1. Cek apakah link berasal dari Google Drive
   if (url.includes("drive.google.com")) {
-    // Ambil ID file dari format /file/d/ID/ atau ?id=ID
     const matchFile = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
     const matchId = url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
     const fileId = matchFile ? matchFile[1] : matchId ? matchId[1] : null;
@@ -527,20 +549,36 @@ function playSelectedMaterialVideo(videoItem) {
   const frameContainer = document.getElementById("videoFrameContainer");
   const videoFrame = document.getElementById("modalVideoFrame");
   const titleEl = document.getElementById("activeVideoTitle");
+  const bottomShield = document.getElementById("videoBottomRightShield");
 
+  const rawUrl = String(videoItem.url || "");
+  const isGoogleDrive = rawUrl.includes("drive.google.com");
   const isPortrait = videoItem.orientasi !== "landscape";
+
   if (frameContainer) {
-    if (isPortrait) {
-      frameContainer.style.maxWidth = "295px";
-      frameContainer.style.aspectRatio = "9 / 16";
-    } else {
+    frameContainer.classList.remove("is-gdrive", "is-landscape");
+    if (isGoogleDrive) {
+      // Google Drive player selalu lebih rapi dengan lebar penuh & rasio 16:9
+      frameContainer.classList.add("is-gdrive");
       frameContainer.style.maxWidth = "100%";
       frameContainer.style.aspectRatio = "16 / 9";
+    } else if (!isPortrait) {
+      frameContainer.classList.add("is-landscape");
+      frameContainer.style.maxWidth = "100%";
+      frameContainer.style.aspectRatio = "16 / 9";
+    } else {
+      frameContainer.style.maxWidth = "";
+      frameContainer.style.aspectRatio = "9 / 16";
     }
   }
 
+  if (bottomShield) {
+    // Pada Google Drive jangan tutupi tombol fullscreen/settings bawaan di pojok kanan bawah
+    bottomShield.style.display = isGoogleDrive ? "none" : "block";
+  }
+
   if (titleEl) titleEl.textContent = videoItem.judul || "";
-  if (videoFrame) videoFrame.src = formatCleanYoutubeUrl(videoItem.url);
+  if (videoFrame) videoFrame.src = formatCleanYoutubeUrl(rawUrl);
 }
 
 async function renderProtectedPDF(signedUrl) {
@@ -1081,11 +1119,6 @@ function setModalMode(mode) {
     modeBadge.style.background = isStudy ? "#dbeafe" : "#dcfce7";
     modeBadge.style.color = isStudy ? "#1d4ed8" : "#166534";
   }
-
-  if (isStudy) {
-    const htmlWrap = document.getElementById("htmlWrapper");
-    if (htmlWrap) htmlWrap.classList.remove("html-fullscreen");
-  }
 }
 
 async function openMaterialModal(mat, initialMode = "study") {
@@ -1580,17 +1613,13 @@ document.addEventListener("DOMContentLoaded", () => {
     if (modalEl) modalEl.style.display = "none";
   });
 
-  const btnToggleHtmlFull = document.getElementById("btnToggleHtmlFull");
-  if (btnToggleHtmlFull) {
-    btnToggleHtmlFull.addEventListener("click", () => {
-      const wrap = document.getElementById("htmlWrapper");
-      if (!wrap) return;
-      const isFull = wrap.classList.toggle("html-fullscreen");
-      btnToggleHtmlFull.textContent = isFull
-        ? "Keluar Layar Penuh"
-        : "Layar Penuh";
+  document
+    .getElementById("btnToggleModalFull")
+    ?.addEventListener("click", () => {
+      const modalEl = document.getElementById("materialModal");
+      if (!modalEl) return;
+      setModalFullscreen(!modalEl.classList.contains("modal-fullscreen"));
     });
-  }
 
   document
     .getElementById("btnFinishStudy")
