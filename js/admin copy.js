@@ -14,6 +14,7 @@ let quizTargetJenjangFilter = "ALL";
 let quizTargetSubjectFilter = "ALL";
 let selectedAnnouncementUserIds = new Set();
 let adminAnnouncements = [];
+let pendingBulkJsonQuizzes = [];
 
 let adminData = {
   subjects: [],
@@ -1020,7 +1021,6 @@ function renderQuizTargetMaterialOptions(preserveSelectedId = null) {
   const subjects = adminData.subjects || [];
   const targetVal = preserveSelectedId ?? quizMatSelect.value;
 
-  // Render chip satuan pendidikan (jenjang)
   if (jenjangContainer) {
     const jenjangOptions = ["ALL", ...JENJANG_LIST];
     jenjangContainer.innerHTML = jenjangOptions
@@ -1032,7 +1032,6 @@ function renderQuizTargetMaterialOptions(preserveSelectedId = null) {
       .join("");
   }
 
-  // Render chip mata pelajaran
   if (subjectContainer) {
     const filteredSubjects = subjects.filter(
       (s) =>
@@ -1444,7 +1443,6 @@ function renderAdminQuizzes() {
     .toLowerCase()
     .trim();
 
-  // Render navigation button chips untuk Filter Jenjang
   const chipJenjangEl = document.getElementById("chipFilterQuizJenjang");
   if (chipJenjangEl) {
     chipJenjangEl.innerHTML = ["ALL", ...JENJANG_LIST]
@@ -1456,7 +1454,6 @@ function renderAdminQuizzes() {
       .join("");
   }
 
-  // Render navigation button chips untuk Filter Mapel
   const chipSubjectEl = document.getElementById("chipFilterQuizSubject");
   if (chipSubjectEl) {
     const filteredSubs = subjects.filter(
@@ -1939,6 +1936,118 @@ function resetQuizFormUI() {
   document.getElementById("keyMcmaBox").style.display = "none";
   document.getElementById("tplOptionsCategory").style.display = "none";
 }
+
+// ==========================================
+// 4B. IMPORT MASSAL JSON + PREVIEW (EVAL BAB)
+// ==========================================
+function escapeHtmlBulk(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function renderBulkJsonPreview(items) {
+  const container = document.getElementById("bulkJsonPreviewContainer");
+  const saveBtn = document.getElementById("btnSaveBulkJsonQuiz");
+  const statusEl = document.getElementById("bulkJsonQuizStatus");
+
+  if (!container || !saveBtn) return;
+
+  if (!items || items.length === 0) {
+    container.style.display = "none";
+    container.innerHTML = "";
+    saveBtn.style.display = "none";
+    saveBtn.textContent = "Simpan Semua (0 Soal)";
+    return;
+  }
+
+  container.style.display = "flex";
+  saveBtn.style.display = "inline-block";
+  saveBtn.textContent = `Simpan Semua (${items.length} Soal)`;
+  if (statusEl) {
+    statusEl.style.color = "#166534";
+    statusEl.textContent = `${items.length} soal siap disimpan ke Materi Target terpilih.`;
+  }
+
+  container.innerHTML = items
+    .map((q, idx) => {
+      const tipe = (q.tipe_soal || "single_choice").toLowerCase();
+      let typeLabel = "PG Sederhana";
+      let typeBg = "#DBEAFE";
+      let typeColor = "#1E40AF";
+      let detailHtml = "";
+
+      if (tipe === "mcma") {
+        typeLabel = "PG Kompleks (MCMA)";
+        typeBg = "#EDE9FE";
+        typeColor = "#5B21B6";
+      } else if (tipe === "category") {
+        typeLabel = "Benar / Salah";
+        typeBg = "#FEF3C7";
+        typeColor = "#92400E";
+      }
+
+      if (tipe === "category") {
+        const labels = q.options?.labels || ["Benar", "Salah"];
+        const stmts = q.options?.statements || [];
+        const ans = Array.isArray(q.answer_key) ? q.answer_key : [];
+        detailHtml = `
+          <div style="font-size:0.72rem;color:#334155;margin-top:4px;display:flex;flex-direction:column;gap:2px;">
+            ${stmts
+              .map(
+                (s, i) =>
+                  `<div>• ${escapeHtmlBulk(s)} — <strong style="color:#166534;">${escapeHtmlBulk(ans[i] || labels[0])}</strong></div>`,
+              )
+              .join("")}
+          </div>
+        `;
+      } else {
+        const opts = q.options || {};
+        const keyDisplay = Array.isArray(q.answer_key)
+          ? q.answer_key.join(", ")
+          : q.answer_key || "-";
+        detailHtml = `
+          <div style="font-size:0.72rem;color:#475569;margin-top:4px;display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;">
+            <div><strong>A.</strong> ${escapeHtmlBulk(opts.A || "-")}</div>
+            <div><strong>B.</strong> ${escapeHtmlBulk(opts.B || "-")}</div>
+            <div><strong>C.</strong> ${escapeHtmlBulk(opts.C || "-")}</div>
+            <div><strong>D.</strong> ${escapeHtmlBulk(opts.D || "-")}</div>
+          </div>
+          <div style="font-size:0.72rem;margin-top:4px;color:#166534;font-weight:700;">
+            Kunci Jawaban: ${escapeHtmlBulk(keyDisplay)}
+          </div>
+        `;
+      }
+
+      return `
+        <div style="background:#FFFFFF;border:1px solid #BBF7D0;border-radius:8px;padding:9px 11px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span style="font-size:0.68rem;font-weight:800;background:#0F172A;color:#FFFFFF;padding:1px 6px;border-radius:4px;">#${idx + 1}</span>
+              <span style="font-size:0.66rem;font-weight:700;background:${typeBg};color:${typeColor};padding:2px 7px;border-radius:999px;">${typeLabel}</span>
+            </div>
+            <button
+              type="button"
+              onclick="removeBulkJsonItem(${idx})"
+              style="background:#FEF2F2;border:1px solid #FECACA;color:#DC2626;border-radius:5px;padding:2px 7px;font-size:0.68rem;font-weight:700;cursor:pointer;"
+            >
+              Hapus
+            </button>
+          </div>
+          <div style="font-size:0.8rem;font-weight:600;color:#0F172A;line-height:1.4;">${escapeHtmlBulk(q.pertanyaan)}</div>
+          ${detailHtml}
+        </div>
+      `;
+    })
+    .join("");
+}
+
+window.removeBulkJsonItem = (idx) => {
+  pendingBulkJsonQuizzes.splice(idx, 1);
+  renderBulkJsonPreview(pendingBulkJsonQuizzes);
+};
 
 // 5. MANAJEMEN BANK SIMULASI TKA
 function updateTryoutMaterialOptions() {
@@ -2445,6 +2554,169 @@ document.addEventListener("DOMContentLoaded", () => {
 
   loadAdminData();
   setInterval(loadAdminData, 30000);
+
+  // ==========================================
+  // EVENT LISTENER: IMPORT MASSAL JSON + PREVIEW
+  // ==========================================
+  document
+    .getElementById("btnFillJsonSample")
+    ?.addEventListener("click", () => {
+      const sample = [
+        {
+          tipe_soal: "single_choice",
+          pertanyaan: "Hasil dari $\\frac{1}{2} + \\frac{1}{4}$ adalah ...",
+          options: {
+            A: "$\\frac{2}{6}$",
+            B: "$\\frac{3}{4}$",
+            C: "$\\frac{1}{8}$",
+            D: "1",
+          },
+          answer_key: "B",
+        },
+        {
+          tipe_soal: "mcma",
+          pertanyaan: "Manakah yang termasuk bilangan prima?",
+          options: {
+            A: "2",
+            B: "4",
+            C: "5",
+            D: "9",
+          },
+          answer_key: ["A", "C"],
+        },
+        {
+          tipe_soal: "category",
+          pertanyaan: "Tentukan Benar atau Salah pernyataan berikut:",
+          options: {
+            labels: ["Benar", "Salah"],
+            statements: [
+              "2 adalah bilangan genap",
+              "4 adalah bilangan ganjil",
+              "10 adalah kelipatan 5",
+            ],
+          },
+          answer_key: ["Benar", "Salah", "Benar"],
+        },
+      ];
+      document.getElementById("bulkJsonQuizInput").value = JSON.stringify(
+        sample,
+        null,
+        2,
+      );
+      document.getElementById("bulkJsonQuizStatus").textContent =
+        "Contoh 3 tipe soal dimuat. Klik 'Preview Soal'.";
+    });
+
+  document.getElementById("btnClearJsonBulk")?.addEventListener("click", () => {
+    document.getElementById("bulkJsonQuizInput").value = "";
+    document.getElementById("bulkJsonQuizStatus").textContent = "";
+    pendingBulkJsonQuizzes = [];
+    renderBulkJsonPreview([]);
+  });
+
+  document
+    .getElementById("btnPreviewJsonQuiz")
+    ?.addEventListener("click", () => {
+      const raw = (
+        document.getElementById("bulkJsonQuizInput")?.value || ""
+      ).trim();
+      const statusEl = document.getElementById("bulkJsonQuizStatus");
+
+      if (!raw) {
+        statusEl.style.color = "#DC2626";
+        statusEl.textContent = "Tempel kode JSON soal terlebih dahulu.";
+        return;
+      }
+
+      try {
+        // Bersihkan jika ter-copy dengan ```json ... ```
+        const cleaned = raw
+          .replace(/^```json\s*/i, "")
+          .replace(/^```\s*/i, "")
+          .replace(/```$/i, "")
+          .trim();
+
+        const parsed = JSON.parse(cleaned);
+        if (!Array.isArray(parsed)) {
+          throw new Error(
+            "Format harus berupa array JSON: [ { ... }, { ... } ]",
+          );
+        }
+
+        const normalized = parsed
+          .filter((item) => item && item.pertanyaan)
+          .map((item) => ({
+            tipe_soal: (item.tipe_soal || "single_choice").toLowerCase().trim(),
+            pertanyaan: String(item.pertanyaan).trim(),
+            options: item.options || {},
+            answer_key: item.answer_key,
+            pembahasan: item.pembahasan || "",
+          }));
+
+        if (normalized.length === 0) {
+          throw new Error("Tidak ada soal valid dengan field 'pertanyaan'.");
+        }
+
+        pendingBulkJsonQuizzes = normalized;
+        renderBulkJsonPreview(pendingBulkJsonQuizzes);
+      } catch (err) {
+        pendingBulkJsonQuizzes = [];
+        renderBulkJsonPreview([]);
+        statusEl.style.color = "#DC2626";
+        statusEl.textContent = "JSON tidak valid: " + err.message;
+      }
+    });
+
+  document
+    .getElementById("btnSaveBulkJsonQuiz")
+    ?.addEventListener("click", async () => {
+      const matId = document.getElementById("quizMaterialId").value;
+      const statusEl = document.getElementById("bulkJsonQuizStatus");
+      const btn = document.getElementById("btnSaveBulkJsonQuiz");
+
+      if (!matId) {
+        alert(
+          "Pilih Materi Target di dropdown '1. Pilih Materi Target' terlebih dahulu.",
+        );
+        return;
+      }
+      if (pendingBulkJsonQuizzes.length === 0) {
+        alert("Belum ada soal pada preview.");
+        return;
+      }
+
+      btn.disabled = true;
+      let successCount = 0;
+      const total = pendingBulkJsonQuizzes.length;
+
+      for (const q of pendingBulkJsonQuizzes) {
+        statusEl.style.color = "#166534";
+        statusEl.textContent = `Menyimpan ${successCount + 1} / ${total} soal...`;
+
+        const { error } = await supabaseClient.rpc("admin_upsert_quiz", {
+          p_username: adminUser,
+          p_token: adminToken,
+          p_id: null,
+          p_material_id: matId,
+          p_group_id: null,
+          p_tipe_soal: q.tipe_soal,
+          p_pertanyaan: q.pertanyaan,
+          p_options: q.options || {},
+          p_answer_key: q.answer_key,
+          p_pembahasan: q.pembahasan || "",
+        });
+
+        if (!error) successCount++;
+      }
+
+      btn.disabled = false;
+      document.getElementById("bulkJsonQuizInput").value = "";
+      pendingBulkJsonQuizzes = [];
+      renderBulkJsonPreview([]);
+      statusEl.style.color = "#166534";
+      statusEl.textContent = `Selesai! ${successCount} dari ${total} soal berhasil disimpan.`;
+      loadAdminData();
+    });
 
   // Listener Navigation Segmented Buttons pada Form Eval Bab
   document.querySelectorAll(".nav-seg-btn").forEach((btn) => {
@@ -3483,11 +3755,11 @@ document.addEventListener("DOMContentLoaded", () => {
             btn.textContent = editingTqId
               ? "Perbarui Soal Simulasi"
               : "Tambahkan ke Bank Soal";
-            alert("Pilih minimal 1 kunci MCMA!");
+            alert("Pilih minimal 1 kunci jawaban MCMA!");
             return;
           }
         }
-      } else if (qType === "category") {
+      } else {
         optionsData = {
           labels: ["Benar", "Salah"],
           statements: [
@@ -3505,37 +3777,47 @@ document.addEventListener("DOMContentLoaded", () => {
         ].slice(0, optionsData.statements.length);
       }
 
-      const rpcName = editingTqId
-        ? "admin_update_tryout_question"
-        : "admin_insert_tryout_question";
-      const rpcPayload = {
-        p_username: adminUser,
-        p_token: adminToken,
-        p_package_id: pkgId,
-        p_group_id: groupId,
-        p_material_id: selectedMat.id,
-        p_topik: `${selectedMat.bab} - ${selectedMat.judul}`,
-        p_tipe_soal: qType,
-        p_pertanyaan: document.getElementById("tqPertanyaan").value,
-        p_options: optionsData,
-        p_answer_key: answerKey,
-        p_pembahasan: document.getElementById("tqPembahasan").value,
-      };
-      if (editingTqId) rpcPayload.p_id = editingTqId;
+      const topikText = `${selectedMat.bab} - ${selectedMat.judul}`;
+      const pembahasanText = document.getElementById("tqPembahasan").value;
 
-      const { data: tqRes, error: tqErr } = await supabaseClient.rpc(
-        rpcName,
-        rpcPayload,
-      );
+      let resErr = null;
+      if (editingTqId) {
+        const { error: delErr } = await supabaseClient.rpc(
+          "admin_delete_tryout_question",
+          {
+            p_username: adminUser,
+            p_token: adminToken,
+            p_id: editingTqId,
+          },
+        );
+        if (delErr) resErr = delErr;
+      }
+
+      if (!resErr) {
+        const { error: qErr } = await supabaseClient.rpc(
+          "admin_insert_tryout_question",
+          {
+            p_username: adminUser,
+            p_token: adminToken,
+            p_package_id: pkgId,
+            p_group_id: groupId,
+            p_material_id: selectedMat.id,
+            p_topik: topikText,
+            p_tipe_soal: qType,
+            p_pertanyaan: document.getElementById("tqPertanyaan").value,
+            p_options: optionsData,
+            p_answer_key: answerKey,
+            p_pembahasan: pembahasanText,
+          },
+        );
+        if (qErr) resErr = qErr;
+      }
 
       btn.disabled = false;
       btn.textContent = "Tambahkan ke Bank Soal";
 
-      if (tqErr || (tqRes && tqRes.status === "error")) {
-        alert(
-          "Gagal menyimpan soal simulasi: " +
-            (tqErr?.message || "Akses ditolak"),
-        );
+      if (resErr) {
+        alert("Gagal menyimpan soal simulasi: " + resErr.message);
         return;
       }
 
@@ -3550,6 +3832,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("btnAdminLogout").addEventListener("click", () => {
     localStorage.removeItem("eduversa_admin_token");
+    localStorage.removeItem("eduversa_username");
     window.location.href = "index.html";
   });
 });

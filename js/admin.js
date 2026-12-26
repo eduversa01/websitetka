@@ -2099,6 +2099,23 @@ function renderAdminTryouts() {
     tqPkgSelect.value = prevSelectedPkg;
   }
 
+  const pullPkgSelect = document.getElementById("pullPackageSelect");
+  if (pullPkgSelect) {
+    const prevPullPkg = pullPkgSelect.value;
+    pullPkgSelect.innerHTML =
+      pkgs.length > 0
+        ? pkgs
+            .map(
+              (p) =>
+                `<option value="${p.id}">[${p.jenjang}] ${p.nama_paket}</option>`,
+            )
+            .join("")
+        : '<option value="">-- Buat Bank Simulasi dulu --</option>';
+    if (prevPullPkg && pkgs.some((p) => p.id === prevPullPkg)) {
+      pullPkgSelect.value = prevPullPkg;
+    }
+  }
+
   updateTryoutMaterialOptions();
 
   const tqGrpSelect = document.getElementById("tqExistingGroup");
@@ -2413,6 +2430,125 @@ function resetTryoutQuestionFormUI() {
 }
 
 // ==========================================
+// 5B. TARIK SOAL OTOMATIS DARI EVALUASI BAB
+// ==========================================
+async function loadPullBankSummary() {
+  const pkgId = document.getElementById("pullPackageSelect")?.value;
+  const listEl = document.getElementById("pullMaterialsList");
+  const statusEl = document.getElementById("pullStatusMsg");
+  if (!pkgId || !listEl) return;
+
+  const pkg = (adminData.tryout_packages || []).find((p) => p.id === pkgId);
+  if (!pkg) return;
+
+  listEl.innerHTML =
+    '<p style="font-size:0.75rem;color:#64748B;text-align:center;">Memuat daftar bab & jumlah soal...</p>';
+  if (statusEl) statusEl.textContent = "";
+
+  const { data, error } = await supabaseClient.rpc(
+    "admin_get_bank_soal_summary",
+    {
+      p_subject_id: pkg.subject_id,
+    },
+  );
+
+  if (error || !data || data.status !== "success") {
+    listEl.innerHTML =
+      '<p style="font-size:0.75rem;color:#DC2626;text-align:center;">Gagal memuat ringkasan bab.</p>';
+    return;
+  }
+
+  const materials = data.materials || [];
+  if (materials.length === 0) {
+    listEl.innerHTML =
+      '<p style="font-size:0.75rem;color:#64748B;text-align:center;">Belum ada bab/materi untuk mapel ini.</p>';
+    return;
+  }
+
+  listEl.innerHTML = materials
+    .map((m) => {
+      const hasSoal = m.total_soal > 0;
+      const defaultAmbil = hasSoal ? Math.min(5, m.total_soal) : 0;
+      return `
+        <div style="background:#FFFFFF;border:1px solid #BBF7D0;border-radius:8px;padding:9px 11px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <div style="min-width:180px;flex:1;">
+            <div style="font-size:0.8rem;font-weight:700;color:#0F172A;">${escapeHtmlBulk(m.topik_label)}</div>
+            <div style="font-size:0.7rem;color:${hasSoal ? "#15803D" : "#94A3B8"};font-weight:600;">
+              Tersedia: ${m.total_soal} soal di Evaluasi Bab
+            </div>
+          </div>
+          ${
+            hasSoal
+              ? `<div style="display:flex;align-items:center;gap:6px;">
+                   <span style="font-size:0.72rem;color:#475569;">Ambil</span>
+                   <input
+                     type="number"
+                     id="pullLimit_${m.material_id}"
+                     class="form-input"
+                     min="1"
+                     max="${m.total_soal}"
+                     value="${defaultAmbil}"
+                     style="width:58px;padding:4px 6px;font-size:0.76rem;text-align:center;"
+                   />
+                   <button
+                     type="button"
+                     onclick="pullQuizzesFromMaterial('${pkgId}', '${m.material_id}', this)"
+                     style="background:#0F172A;color:#FFFFFF;border:none;padding:6px 12px;border-radius:6px;font-size:0.73rem;font-weight:700;cursor:pointer;"
+                   >
+                     Tarik
+                   </button>
+                 </div>`
+              : `<span style="font-size:0.7rem;color:#94A3B8;font-style:italic;">Kosong</span>`
+          }
+        </div>
+      `;
+    })
+    .join("");
+}
+
+window.pullQuizzesFromMaterial = async (pkgId, matId, btnEl) => {
+  const limitInput = document.getElementById(`pullLimit_${matId}`);
+  const limit = parseInt(limitInput?.value || "5", 10);
+  const isRandom = !!document.getElementById("pullRandomToggle")?.checked;
+  const statusEl = document.getElementById("pullStatusMsg");
+
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.textContent = "Menarik...";
+  }
+
+  const { data, error } = await supabaseClient.rpc(
+    "admin_pull_quizzes_to_tryout",
+    {
+      p_package_id: pkgId,
+      p_material_id: matId,
+      p_limit: Number.isNaN(limit) ? 5 : limit,
+      p_random: isRandom,
+    },
+  );
+
+  if (btnEl) {
+    btnEl.disabled = false;
+    btnEl.textContent = "Tarik";
+  }
+
+  if (error || !data || data.status !== "success") {
+    if (statusEl) {
+      statusEl.style.color = "#DC2626";
+      statusEl.textContent =
+        "Gagal menarik soal: " + (data?.message || error?.message);
+    }
+    return;
+  }
+
+  if (statusEl) {
+    statusEl.style.color = "#166534";
+    statusEl.textContent = "✓ " + data.message;
+  }
+  loadAdminData();
+};
+
+// ==========================================
 // 6. HELPER PARSER & DOWNLOAD TEMPLATE CSV
 // ==========================================
 window.downloadCsvTemplate = (mode) => {
@@ -2555,9 +2691,15 @@ document.addEventListener("DOMContentLoaded", () => {
   loadAdminData();
   setInterval(loadAdminData, 30000);
 
-  // ==========================================
+  // Listener Tarik Soal Otomatis dari Evaluasi Bab
+  document
+    .getElementById("btnLoadPullSummary")
+    ?.addEventListener("click", loadPullBankSummary);
+  document
+    .getElementById("pullPackageSelect")
+    ?.addEventListener("change", loadPullBankSummary);
+
   // EVENT LISTENER: IMPORT MASSAL JSON + PREVIEW
-  // ==========================================
   document
     .getElementById("btnFillJsonSample")
     ?.addEventListener("click", () => {
@@ -2629,7 +2771,6 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       try {
-        // Bersihkan jika ter-copy dengan ```json ... ```
         const cleaned = raw
           .replace(/^```json\s*/i, "")
           .replace(/^```\s*/i, "")
@@ -2718,7 +2859,6 @@ document.addEventListener("DOMContentLoaded", () => {
       loadAdminData();
     });
 
-  // Listener Navigation Segmented Buttons pada Form Eval Bab
   document.querySelectorAll(".nav-seg-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       const targetId = btn.dataset.target;
@@ -2748,7 +2888,6 @@ document.addEventListener("DOMContentLoaded", () => {
     .getElementById("btnRefreshStudents")
     .addEventListener("click", loadAdminData);
 
-  // Handler Simpan Kuota Akses Bab
   document
     .getElementById("formAccessQuotas")
     ?.addEventListener("submit", async (e) => {
@@ -2796,7 +2935,6 @@ document.addEventListener("DOMContentLoaded", () => {
       loadAdminData();
     });
 
-  // Listener Pengumuman Massal & Targeted
   const annTargetType = document.getElementById("annTargetType");
   if (annTargetType) {
     annTargetType.addEventListener("change", function () {
@@ -2957,7 +3095,6 @@ document.addEventListener("DOMContentLoaded", () => {
     .getElementById("searchQuizInput")
     .addEventListener("input", renderAdminQuizzes);
 
-  // Listener Bulk Delete Soal Evaluasi Bab
   document
     .getElementById("chkSelectAllQuizzes")
     ?.addEventListener("change", function () {
@@ -3547,7 +3684,7 @@ document.addEventListener("DOMContentLoaded", () => {
       ].slice(0, optionsData.statements.length);
     }
 
-    const { error: qErr } = await supabaseClient.rpc("admin_upsert_quiz", {
+    const { error } = await supabaseClient.rpc("admin_upsert_quiz", {
       p_username: adminUser,
       p_token: adminToken,
       p_id: editingQuizId,
@@ -3561,19 +3698,20 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     btn.disabled = false;
-    btn.textContent = "Simpan Soal Evaluasi";
-
-    if (qErr) {
-      alert("Gagal menyimpan soal: " + qErr.message);
+    if (error) {
+      btn.textContent = editingQuizId
+        ? "Perbarui Soal Evaluasi"
+        : "Simpan Soal Evaluasi";
+      alert("Gagal menyimpan soal: " + error.message);
       return;
     }
 
-    resetQuizFormUI();
     alert(
       editingQuizId
         ? "Soal evaluasi berhasil diperbarui!"
-        : "Soal evaluasi berhasil ditambahkan!",
+        : "Soal evaluasi berhasil disimpan!",
     );
+    resetQuizFormUI();
     loadAdminData();
   });
 
@@ -3596,15 +3734,15 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
   document.getElementById("tqType").addEventListener("change", function () {
-    const v = this.value;
+    const val = this.value;
     document.getElementById("tqTplABCD").style.display =
-      v === "single_choice" || v === "mcma" ? "block" : "none";
+      val === "single_choice" || val === "mcma" ? "block" : "none";
     document.getElementById("tqKeySingleBox").style.display =
-      v === "single_choice" ? "block" : "none";
+      val === "single_choice" ? "block" : "none";
     document.getElementById("tqKeyMcmaBox").style.display =
-      v === "mcma" ? "block" : "none";
+      val === "mcma" ? "block" : "none";
     document.getElementById("tqTplCategory").style.display =
-      v === "category" ? "block" : "none";
+      val === "category" ? "block" : "none";
   });
 
   document
@@ -3615,7 +3753,7 @@ document.addEventListener("DOMContentLoaded", () => {
       btn.disabled = true;
       btn.textContent = "Menyimpan...";
 
-      const { data, error } = await supabaseClient.rpc(
+      const { error } = await supabaseClient.rpc(
         "admin_upsert_tryout_package",
         {
           p_username: adminUser,
@@ -3623,7 +3761,7 @@ document.addEventListener("DOMContentLoaded", () => {
           p_id: null,
           p_subject_id: document.getElementById("pkgSubjectId").value,
           p_jenjang: document.getElementById("pkgJenjang").value,
-          p_nama_paket: document.getElementById("pkgName").value,
+          p_nama: document.getElementById("pkgName").value,
           p_durasi: parseInt(document.getElementById("pkgDuration").value, 10),
           p_min_tier: document.getElementById("pkgTier").value,
         },
@@ -3631,16 +3769,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
       btn.disabled = false;
       btn.textContent = "Simpan Bank Simulasi";
-
-      if (error || (data && data.status === "error")) {
-        alert(
-          "Gagal membuat bank simulasi: " + (error?.message || "Akses ditolak"),
-        );
+      if (error) {
+        alert("Gagal menyimpan bank simulasi: " + error.message);
         return;
       }
-
       e.target.reset();
-      alert("Bank Simulasi TKA berhasil dibuat!");
+      alert("Bank Simulasi berhasil dibuat!");
       loadAdminData();
     });
 
@@ -3649,18 +3783,18 @@ document.addEventListener("DOMContentLoaded", () => {
     .addEventListener("submit", async (e) => {
       e.preventDefault();
       const pkgId = document.getElementById("tqPackageId").value;
+      const matId = document.getElementById("tqMaterialId").value;
+      const selectedMat = (adminData.materials || []).find(
+        (m) => m.id === matId,
+      );
+
       if (!pkgId) {
-        alert("Buat Bank Simulasi terlebih dahulu di Form 1.");
+        alert("Buat dan pilih Bank Simulasi terlebih dahulu!");
         return;
       }
-
-      const selectedMatId = document.getElementById("tqMaterialId").value;
-      const selectedMat = (adminData.materials || []).find(
-        (m) => m.id === selectedMatId,
-      );
       if (!selectedMat) {
         alert(
-          "Pilih Bab / Materi terkait terlebih dahulu (pastikan materi dengan jenjang & mapel yang sama sudah dibuat di tab Materi).",
+          "Pilih Bab / Materi terkait terlebih dahulu! (Jika kosong, buat materi untuk mapel & jenjang ini di tab Materi)",
         );
         return;
       }
@@ -3670,11 +3804,14 @@ document.addEventListener("DOMContentLoaded", () => {
       btn.disabled = true;
       btn.textContent = "Mengunggah & Menyimpan...";
 
+      const structure = document.getElementById("tqStructure").value;
+      const qType = document.getElementById("tqType").value;
       let groupId = null;
-      if (document.getElementById("tqStructure").value === "group") {
-        const ex = document.getElementById("tqExistingGroup").value;
-        if (ex === "NEW") {
-          const { data: gRes, error: gErr } = await supabaseClient.rpc(
+
+      if (structure === "group") {
+        const existingGrp = document.getElementById("tqExistingGroup").value;
+        if (existingGrp === "NEW") {
+          const { data: grpRes } = await supabaseClient.rpc(
             "admin_create_tryout_group",
             {
               p_username: adminUser,
@@ -3682,21 +3819,13 @@ document.addEventListener("DOMContentLoaded", () => {
               p_package_id: pkgId,
               p_judul:
                 document.getElementById("tqStimJudul").value ||
-                "Stimulus Simulasi",
+                "Stimulus Bacaan",
               p_teks: document.getElementById("tqStimTeks").value,
             },
           );
-          if (gErr) {
-            btn.disabled = false;
-            btn.textContent = editingTqId
-              ? "Perbarui Soal Simulasi"
-              : "Tambahkan ke Bank Soal";
-            alert("Gagal membuat stimulus: " + gErr.message);
-            return;
-          }
-          if (gRes && gRes.group_id) groupId = gRes.group_id;
+          if (grpRes && grpRes.group_id) groupId = grpRes.group_id;
         } else {
-          groupId = ex;
+          groupId = existingGrp;
         }
       }
 
@@ -3704,12 +3833,11 @@ document.addEventListener("DOMContentLoaded", () => {
         "tqQuestionImg",
         "soal_img",
       );
-      const tqImgUrl =
+      const qImgUrl =
         uploadedTqImg ||
         document.getElementById("tqExistingQuestionImg").value ||
         null;
 
-      const qType = document.getElementById("tqType").value;
       let optionsData = {};
       let answerKey = null;
 
@@ -3739,7 +3867,7 @@ document.addEventListener("DOMContentLoaded", () => {
           C: document.getElementById("tqOptC").value,
           D: document.getElementById("tqOptD").value,
         };
-        if (tqImgUrl) optionsData.question_image = tqImgUrl;
+        if (qImgUrl) optionsData.question_image = qImgUrl;
         if (imgA || imgB || imgC || imgD) {
           optionsData.images = { A: imgA, B: imgB, C: imgC, D: imgD };
         }
@@ -3759,7 +3887,7 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
           }
         }
-      } else {
+      } else if (qType === "category") {
         optionsData = {
           labels: ["Benar", "Salah"],
           statements: [
@@ -3768,7 +3896,7 @@ document.addEventListener("DOMContentLoaded", () => {
             document.getElementById("tqCatStmt3").value,
           ].filter(Boolean),
         };
-        if (tqImgUrl) optionsData.question_image = tqImgUrl;
+        if (qImgUrl) optionsData.question_image = qImgUrl;
 
         answerKey = [
           document.getElementById("tqCatKey1").value,
@@ -3777,62 +3905,51 @@ document.addEventListener("DOMContentLoaded", () => {
         ].slice(0, optionsData.statements.length);
       }
 
-      const topikText = `${selectedMat.bab} - ${selectedMat.judul}`;
-      const pembahasanText = document.getElementById("tqPembahasan").value;
-
-      let resErr = null;
       if (editingTqId) {
-        const { error: delErr } = await supabaseClient.rpc(
-          "admin_delete_tryout_question",
-          {
-            p_username: adminUser,
-            p_token: adminToken,
-            p_id: editingTqId,
-          },
-        );
-        if (delErr) resErr = delErr;
+        await supabaseClient.rpc("admin_delete_tryout_question", {
+          p_username: adminUser,
+          p_token: adminToken,
+          p_id: editingTqId,
+        });
       }
 
-      if (!resErr) {
-        const { error: qErr } = await supabaseClient.rpc(
-          "admin_insert_tryout_question",
-          {
-            p_username: adminUser,
-            p_token: adminToken,
-            p_package_id: pkgId,
-            p_group_id: groupId,
-            p_material_id: selectedMat.id,
-            p_topik: topikText,
-            p_tipe_soal: qType,
-            p_pertanyaan: document.getElementById("tqPertanyaan").value,
-            p_options: optionsData,
-            p_answer_key: answerKey,
-            p_pembahasan: pembahasanText,
-          },
-        );
-        if (qErr) resErr = qErr;
-      }
+      const { error } = await supabaseClient.rpc(
+        "admin_insert_tryout_question",
+        {
+          p_username: adminUser,
+          p_token: adminToken,
+          p_package_id: pkgId,
+          p_group_id: groupId,
+          p_material_id: selectedMat.id,
+          p_topik: `${selectedMat.bab} - ${selectedMat.judul}`,
+          p_tipe_soal: qType,
+          p_pertanyaan: document.getElementById("tqPertanyaan").value,
+          p_options: optionsData,
+          p_answer_key: answerKey,
+          p_pembahasan: document.getElementById("tqPembahasan").value,
+        },
+      );
 
       btn.disabled = false;
-      btn.textContent = "Tambahkan ke Bank Soal";
-
-      if (resErr) {
-        alert("Gagal menyimpan soal simulasi: " + resErr.message);
+      if (error) {
+        btn.textContent = editingTqId
+          ? "Perbarui Soal Simulasi"
+          : "Tambahkan ke Bank Soal";
+        alert("Gagal menyimpan soal simulasi: " + error.message);
         return;
       }
 
-      resetTryoutQuestionFormUI();
       alert(
         editingTqId
           ? "Soal simulasi berhasil diperbarui!"
-          : "Soal berhasil ditambahkan ke Bank Simulasi!",
+          : "Soal simulasi berhasil ditambahkan!",
       );
+      resetTryoutQuestionFormUI();
       loadAdminData();
     });
 
   document.getElementById("btnAdminLogout").addEventListener("click", () => {
-    localStorage.removeItem("eduversa_admin_token");
-    localStorage.removeItem("eduversa_username");
+    localStorage.clear();
     window.location.href = "index.html";
   });
 });

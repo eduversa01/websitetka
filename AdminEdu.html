@@ -737,7 +737,7 @@
         ></div>
       </div>
 
-      <!-- TAB 3: CRUD MATERI MULTIMEDIA (TANPA DROPDOWN MIN_TIER) -->
+      <!-- TAB 3: CRUD MATERI MULTIMEDIA -->
       <div id="tabMateri" style="display: none">
         <form
           id="formMaterial"
@@ -926,7 +926,6 @@
           </button>
         </form>
 
-        <!-- FILTER, PENCARIAN & AKSI HAPUS BANYAK MATERI -->
         <div
           style="
             background: #f8fafc;
@@ -1043,7 +1042,7 @@
         ></div>
       </div>
 
-      <!-- TAB BARU: PENGATURAN KUOTA AKSES BAB (FREE / BASIC / PREMIUM) -->
+      <!-- TAB 4: PENGATURAN KUOTA AKSES BAB -->
       <div id="tabAksesBab" style="display: none">
         <form
           id="formAccessQuotas"
@@ -1145,9 +1144,8 @@
         </form>
       </div>
 
-      <!-- TAB 4: TEMPLATE PEMBUAT, EDITOR, IMPORT JSON MASSAL & CSV SOAL EVALUASI BAB -->
+      <!-- TAB 5: SOAL EVALUASI BAB -->
       <div id="tabSoal" style="display: none">
-        <!-- FITUR BARU: IMPORT MASSAL JSON + PREVIEW (REKOMENDASI UTAMA) -->
         <details
           open
           style="
@@ -1817,7 +1815,6 @@
           </button>
         </form>
 
-        <!-- FILTER NAVIGATION BUTTON & AKSI HAPUS BANYAK SOAL EVALUASI -->
         <div
           style="
             background: #f8fafc;
@@ -1972,7 +1969,7 @@
         ></div>
       </div>
 
-      <!-- TAB 5: BANK SIMULASI TKA -->
+      <!-- TAB 6: BANK SIMULASI TKA -->
       <div id="tabSimulasiAdmin" style="display: none">
         <form
           id="formTryoutPkg"
@@ -2049,6 +2046,110 @@
             margin-bottom: 20px;
           "
         ></div>
+
+        <!-- FITUR BARU: TARIK SOAL OTOMATIS DARI EVALUASI BAB -->
+        <div
+          id="boxPullFromQuiz"
+          style="
+            background: #f0fdf4;
+            border: 1px solid #86efac;
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 16px;
+          "
+        >
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              flex-wrap: wrap;
+              gap: 8px;
+              margin-bottom: 10px;
+            "
+          >
+            <div>
+              <h3 style="font-size: 0.88rem; color: #166534; margin: 0">
+                ⚡ Tarik Soal Otomatis dari Evaluasi Bab
+              </h3>
+              <p style="font-size: 0.72rem; color: #15803d; margin: 2px 0 0">
+                Pilih Bank Simulasi, lalu tarik soal per bab tanpa perlu ketik
+                ulang.
+              </p>
+            </div>
+            <label
+              style="
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                font-size: 0.74rem;
+                font-weight: 700;
+                color: #166534;
+                cursor: pointer;
+              "
+            >
+              <input type="checkbox" id="pullRandomToggle" checked />
+              Acak Soal
+            </label>
+          </div>
+
+          <div
+            style="
+              display: grid;
+              grid-template-columns: 1fr auto;
+              gap: 8px;
+              margin-bottom: 10px;
+            "
+          >
+            <select
+              id="pullPackageSelect"
+              class="form-input"
+              style="background: #ffffff"
+            ></select>
+            <button
+              type="button"
+              id="btnLoadPullSummary"
+              style="
+                background: #16a34a;
+                color: #ffffff;
+                border: none;
+                padding: 0 14px;
+                border-radius: 8px;
+                font-size: 0.76rem;
+                font-weight: 700;
+                cursor: pointer;
+              "
+            >
+              Muat Bab
+            </button>
+          </div>
+
+          <div
+            id="pullStatusMsg"
+            style="
+              font-size: 0.73rem;
+              font-weight: 600;
+              color: #166534;
+              margin-bottom: 8px;
+            "
+          ></div>
+
+          <div
+            id="pullMaterialsList"
+            style="display: flex; flex-direction: column; gap: 6px"
+          >
+            <p
+              style="
+                font-size: 0.75rem;
+                color: #64748b;
+                text-align: center;
+                margin: 6px 0;
+              "
+            >
+              Pilih Bank Simulasi di atas lalu klik <strong>Muat Bab</strong>.
+            </p>
+          </div>
+        </div>
 
         <details
           style="
@@ -2466,7 +2567,7 @@
         ></div>
       </div>
 
-      <!-- TAB 6: PENGUMUMAN MASSAL / TARGETED & WHATSAPP ADMIN -->
+      <!-- TAB 7: PENGUMUMAN MASSAL / TARGETED & WHATSAPP ADMIN -->
       <div id="tabBroadcast" style="display: none">
         <form
           id="formSendAnnouncement"

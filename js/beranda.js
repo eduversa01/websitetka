@@ -1686,11 +1686,17 @@ document.addEventListener("DOMContentLoaded", () => {
   document
     .getElementById("btnStartSimulasiMapel")
     ?.addEventListener("click", () => {
-      if (activeSubjectId) {
-        window.location.href = `simulasi.html?subject_id=${activeSubjectId}`;
-      } else {
-        window.location.href = "simulasi.html";
+      if (!activeSubjectId) {
+        showEduToast("Pilih mata pelajaran terlebih dahulu.", "warning");
+        return;
       }
+      const activeSub = allSubjects.find((s) => s.id === activeSubjectId);
+      localStorage.setItem("eduversa_sim_subject_id", activeSubjectId);
+      localStorage.setItem(
+        "eduversa_sim_subject_name",
+        activeSub ? activeSub.nama_mapel : "",
+      );
+      window.location.href = "SimulasiLogin.html";
     });
 
   document.getElementById("btnCloseModal")?.addEventListener("click", () => {
