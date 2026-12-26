@@ -10,6 +10,9 @@ const JENJANG_LIST = ["SD", "SMP", "SMA", "SMK", "Umum"];
 
 let selectedMaterialIds = new Set();
 let selectedQuizIds = new Set();
+let selectedPullQuizIds = new Set();
+let selectedTryoutQIds = new Set();
+let expandedPullMaterialIds = new Set();
 let quizTargetJenjangFilter = "ALL";
 let quizTargetSubjectFilter = "ALL";
 let pullJenjangFilter = "ALL";
@@ -184,6 +187,20 @@ async function loadAdminData() {
   selectedQuizIds.forEach((id) => {
     if (!validQuizIds.has(String(id))) {
       selectedQuizIds.delete(id);
+    }
+  });
+  selectedPullQuizIds.forEach((id) => {
+    if (!validQuizIds.has(String(id))) {
+      selectedPullQuizIds.delete(id);
+    }
+  });
+
+  const validTryoutQIds = new Set(
+    (adminData.tryout_questions || []).map((q) => String(q.id)),
+  );
+  selectedTryoutQIds.forEach((id) => {
+    if (!validTryoutQIds.has(String(id))) {
+      selectedTryoutQIds.delete(id);
     }
   });
 
@@ -2051,7 +2068,9 @@ window.removeBulkJsonItem = (idx) => {
   renderBulkJsonPreview(pendingBulkJsonQuizzes);
 };
 
-// 5. MANAJEMEN BANK SIMULASI TKA
+// ==========================================
+// 5. MANAJEMEN BANK SIMULASI TKA + BULK DELETE
+// ==========================================
 function updateTryoutMaterialOptions() {
   const pkgId = document.getElementById("tqPackageId").value;
   const matSelect = document.getElementById("tqMaterialId");
@@ -2075,6 +2094,74 @@ function updateTryoutMaterialOptions() {
       .join("");
   }
 }
+
+function getFilteredTryoutQuestionsForBulk() {
+  const pkgs = adminData.tryout_packages || [];
+  const tqs = adminData.tryout_questions || [];
+  const selectedPkgFilter =
+    document.getElementById("filterTryoutPackage")?.value || "ALL";
+  const keyword = (document.getElementById("searchTryoutQInput")?.value || "")
+    .toLowerCase()
+    .trim();
+
+  const targetPkgIds = new Set(
+    (selectedPkgFilter === "ALL"
+      ? pkgs
+      : pkgs.filter((p) => p.id === selectedPkgFilter)
+    ).map((p) => p.id),
+  );
+
+  return tqs.filter((q) => {
+    if (!targetPkgIds.has(q.package_id)) return false;
+    if (!keyword) return true;
+    return (
+      (q.pertanyaan || "").toLowerCase().includes(keyword) ||
+      (q.topik_materi || "").toLowerCase().includes(keyword)
+    );
+  });
+}
+
+function updateTryoutQBulkToolbar(visibleList = null) {
+  const list = visibleList || getFilteredTryoutQuestionsForBulk();
+  const visibleIds = list.map((q) => String(q.id));
+  const selectedCount = selectedTryoutQIds.size;
+
+  const bulkBar = document.getElementById("bulkTryoutQActions");
+  const countBadge = document.getElementById("selectedTryoutQCountBadge");
+  const bulkDeleteBtn = document.getElementById("btnBulkDeleteTryoutQ");
+  const selectAllChk = document.getElementById("chkSelectAllTryoutQ");
+
+  if (bulkBar) {
+    bulkBar.style.display = selectedCount > 0 ? "inline-flex" : "none";
+  }
+  if (countBadge) {
+    countBadge.textContent = `${selectedCount} dipilih`;
+  }
+  if (bulkDeleteBtn) {
+    bulkDeleteBtn.textContent = `Hapus Terpilih (${selectedCount})`;
+  }
+  if (selectAllChk) {
+    selectAllChk.checked =
+      visibleIds.length > 0 &&
+      visibleIds.every((id) => selectedTryoutQIds.has(id));
+  }
+}
+
+window.toggleSelectTryoutQ = (id, checked) => {
+  const idStr = String(id);
+  if (checked) selectedTryoutQIds.add(idStr);
+  else selectedTryoutQIds.delete(idStr);
+  renderAdminTryouts();
+};
+
+window.toggleSelectTryoutQGroup = (ids, checked) => {
+  (ids || []).forEach((id) => {
+    const idStr = String(id);
+    if (checked) selectedTryoutQIds.add(idStr);
+    else selectedTryoutQIds.delete(idStr);
+  });
+  renderAdminTryouts();
+};
 
 function renderAdminTryouts() {
   const pkgSubSelect = document.getElementById("pkgSubjectId");
@@ -2174,8 +2261,12 @@ function renderAdminTryouts() {
   if (pkgs.length === 0 && tqs.length === 0) {
     listTqContainer.innerHTML =
       '<p style="text-align:center;color:#64748B;font-size:0.84rem;">Belum ada bank simulasi maupun soal simulasi.</p>';
+    updateTryoutQBulkToolbar([]);
     return;
   }
+
+  const visibleTryoutQs = getFilteredTryoutQuestionsForBulk();
+  updateTryoutQBulkToolbar(visibleTryoutQs);
 
   const selectedPkgFilter = filterPkgSelect ? filterPkgSelect.value : "ALL";
   const keyword = (
@@ -2201,6 +2292,10 @@ function renderAdminTryouts() {
 
       if (keyword && pkgQuestions.length === 0) return "";
 
+      const pkgQIds = pkgQuestions.map((q) => String(q.id));
+      const allPkgSelected =
+        pkgQIds.length > 0 && pkgQIds.every((id) => selectedTryoutQIds.has(id));
+
       const countBadgeStyle =
         pkgQuestions.length > 0
           ? "background:#DCFCE7;color:#166534;border:1px solid #A7F3D0;"
@@ -2210,17 +2305,30 @@ function renderAdminTryouts() {
         pkgQuestions.length > 0
           ? pkgQuestions
               .map((q, idx) => {
+                const qIdStr = String(q.id);
+                const isChecked = selectedTryoutQIds.has(qIdStr);
+                const cardBg = isChecked ? "#FEF2F2" : "#FFFFFF";
+                const borderCol = isChecked ? "#FCA5A5" : "#E2E8F0";
                 const hasImg =
                   q.options_data &&
                   (q.options_data.question_image || q.options_data.images);
                 return `
-                  <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:7px;padding:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-                    <div style="flex:1;min-width:0;">
-                      <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
-                        <span style="font-size:0.7rem;font-weight:800;color:#0F172A;background:#F1F5F9;padding:1px 6px;border-radius:4px;">#${idx + 1}</span>
-                        <span class="badge badge-basic" style="font-size:0.65rem;">${q.tipe_soal} • ${q.topik_materi} ${hasImg ? "• BERGAMBAR" : ""}</span>
+                  <div style="background:${cardBg};border:1px solid ${borderCol};border-radius:7px;padding:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                    <div style="display:flex;align-items:flex-start;gap:8px;flex:1;min-width:0;">
+                      <input
+                        type="checkbox"
+                        class="tryoutq-item-checkbox"
+                        ${isChecked ? "checked" : ""}
+                        onchange="toggleSelectTryoutQ('${qIdStr}', this.checked)"
+                        style="margin-top:3px;cursor:pointer;flex-shrink:0;"
+                      />
+                      <div style="flex:1;min-width:0;">
+                        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                          <span style="font-size:0.7rem;font-weight:800;color:#0F172A;background:#F1F5F9;padding:1px 6px;border-radius:4px;">#${idx + 1}</span>
+                          <span class="badge badge-basic" style="font-size:0.65rem;">${q.tipe_soal} • ${q.topik_materi} ${hasImg ? "• BERGAMBAR" : ""}</span>
+                        </div>
+                        <div style="font-size:0.82rem;font-weight:600;color:#0F172A;margin-top:4px;line-height:1.4;">${q.pertanyaan}</div>
                       </div>
-                      <div style="font-size:0.82rem;font-weight:600;color:#0F172A;margin-top:4px;line-height:1.4;">${q.pertanyaan}</div>
                     </div>
                     <div style="display:flex;gap:4px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;">
                       <button type="button" onclick="duplicateTryoutQ('${q.id}')" title="Salin Soal" style="padding:4px 7px;border-radius:5px;border:1px solid #BFDBFE;background:#EFF6FF;color:#1D4ED8;font-size:0.7rem;font-weight:600;cursor:pointer;">Duplikat</button>
@@ -2236,13 +2344,27 @@ function renderAdminTryouts() {
       return `
         <details open style="background:#F8FAFC;border:1px solid #CBD5E1;border-radius:10px;padding:10px 12px;">
           <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;">
-            <div>
-              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                <span style="font-size:0.66rem;font-weight:700;background:#0F172A;color:#FFFFFF;padding:2px 6px;border-radius:4px;">${pkg.jenjang}</span>
-                ${sub ? `<span style="font-size:0.66rem;font-weight:700;background:#E2E8F0;color:#334155;padding:2px 6px;border-radius:4px;">${sub.kode_mapel}</span>` : ""}
-                <strong style="font-size:0.85rem;color:#0F172A;">${pkg.nama_paket}</strong>
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+              ${
+                pkgQIds.length > 0
+                  ? `<input
+                      type="checkbox"
+                      ${allPkgSelected ? "checked" : ""}
+                      onclick="event.stopPropagation()"
+                      onchange="toggleSelectTryoutQGroup(${JSON.stringify(pkgQIds).replace(/"/g, "&quot;")}, this.checked)"
+                      title="Pilih semua soal pada bank simulasi ini"
+                      style="cursor:pointer;flex-shrink:0;"
+                    />`
+                  : ""
+              }
+              <div>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span style="font-size:0.66rem;font-weight:700;background:#0F172A;color:#FFFFFF;padding:2px 6px;border-radius:4px;">${pkg.jenjang}</span>
+                  ${sub ? `<span style="font-size:0.66rem;font-weight:700;background:#E2E8F0;color:#334155;padding:2px 6px;border-radius:4px;">${sub.kode_mapel}</span>` : ""}
+                  <strong style="font-size:0.85rem;color:#0F172A;">${pkg.nama_paket}</strong>
+                </div>
+                <div style="font-size:0.7rem;color:#64748B;margin-top:2px;">Durasi: ${pkg.durasi_menit} Menit • Akses: ${pkg.min_tier.toUpperCase()}</div>
               </div>
-              <div style="font-size:0.7rem;color:#64748B;margin-top:2px;">Durasi: ${pkg.durasi_menit} Menit • Akses: ${pkg.min_tier.toUpperCase()}</div>
             </div>
             <span style="${countBadgeStyle}font-size:0.68rem;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;">
               ${pkgQuestions.length} Soal
@@ -2403,6 +2525,7 @@ window.deleteTryoutQ = async (id) => {
     p_token: adminToken,
     p_id: id,
   });
+  selectedTryoutQIds.delete(String(id));
   loadAdminData();
 };
 
@@ -2433,7 +2556,7 @@ function resetTryoutQuestionFormUI() {
 }
 
 // ==========================================
-// 5B. TARIK SOAL OTOMATIS (DENGAN CHIP FILTER JENJANG & MAPEL)
+// 5B. TARIK SOAL OTOMATIS (KLIK BAB -> CENTANG SOAL -> TOMBOL TARIK TERAKHIR)
 // ==========================================
 window.setPullJenjang = (jenjang) => {
   pullJenjangFilter = jenjang;
@@ -2444,6 +2567,56 @@ window.setPullSubject = (subjectId) => {
   pullSubjectFilter = subjectId;
   renderPullFilterChipsAndList();
 };
+
+window.togglePullMaterialExpand = (matId, isOpen) => {
+  const key = String(matId);
+  if (isOpen) expandedPullMaterialIds.add(key);
+  else expandedPullMaterialIds.delete(key);
+};
+
+window.togglePullQuizSelect = (quizId, checked) => {
+  const key = String(quizId);
+  if (checked) selectedPullQuizIds.add(key);
+  else selectedPullQuizIds.delete(key);
+  updatePullActionToolbar();
+  renderPullFilterChipsAndList();
+};
+
+window.togglePullQuizGroupSelect = (quizIds, checked) => {
+  (quizIds || []).forEach((id) => {
+    const key = String(id);
+    if (checked) selectedPullQuizIds.add(key);
+    else selectedPullQuizIds.delete(key);
+  });
+  updatePullActionToolbar();
+  renderPullFilterChipsAndList();
+};
+
+function updatePullActionToolbar() {
+  const count = selectedPullQuizIds.size;
+  const badge = document.getElementById("pullSelectedCountBadge");
+  const clearBtn = document.getElementById("btnClearPullSelection");
+  const pullBtn = document.getElementById("btnPullSelectedQuizzes");
+
+  if (badge) {
+    badge.textContent = `${count} soal dipilih`;
+  }
+  if (clearBtn) {
+    clearBtn.style.display = count > 0 ? "inline-block" : "none";
+  }
+  if (pullBtn) {
+    pullBtn.textContent = `Tarik Soal Terpilih (${count})`;
+    if (count > 0) {
+      pullBtn.disabled = false;
+      pullBtn.style.background = "#16A34A";
+      pullBtn.style.cursor = "pointer";
+    } else {
+      pullBtn.disabled = true;
+      pullBtn.style.background = "#94A3B8";
+      pullBtn.style.cursor = "not-allowed";
+    }
+  }
+}
 
 function renderPullFilterChipsAndList() {
   const pkgId = document.getElementById("pullPackageSelect")?.value;
@@ -2494,6 +2667,7 @@ function renderPullFilterChipsAndList() {
         .join("");
   }
 
+  updatePullActionToolbar();
   if (!listEl) return;
 
   if (!pkgId) {
@@ -2502,16 +2676,15 @@ function renderPullFilterChipsAndList() {
     return;
   }
 
-  if (statusEl) statusEl.textContent = "";
+  const subMap = new Map(subjects.map((s) => [String(s.id), s]));
 
-  // Hitung jumlah soal per material_id
-  const soalCountMap = {};
+  // Kelompokkan soal per material_id
+  const quizzesByMat = {};
   quizzes.forEach((q) => {
     const key = String(q.material_id);
-    soalCountMap[key] = (soalCountMap[key] || 0) + 1;
+    if (!quizzesByMat[key]) quizzesByMat[key] = [];
+    quizzesByMat[key].push(q);
   });
-
-  const subMap = new Map(subjects.map((s) => [String(s.id), s]));
 
   // Filter materi sesuai chip Jenjang & Mapel
   const filteredMaterials = materials
@@ -2544,95 +2717,97 @@ function renderPullFilterChipsAndList() {
 
   listEl.innerHTML = filteredMaterials
     .map((m) => {
-      const totalSoal = soalCountMap[String(m.id)] || 0;
+      const matIdStr = String(m.id);
+      const matQuizzes = quizzesByMat[matIdStr] || [];
+      const totalSoal = matQuizzes.length;
       const hasSoal = totalSoal > 0;
-      const defaultAmbil = hasSoal ? Math.min(5, totalSoal) : 0;
       const sub = subMap.get(String(m.subject_id));
       const subLabel = sub ? `${sub.kode_mapel} • ${sub.nama_mapel}` : "Mapel";
       const topikLabel = `${m.bab} - ${m.judul}`;
 
+      const matQuizIds = matQuizzes.map((q) => String(q.id));
+      const selectedInMat = matQuizIds.filter((id) =>
+        selectedPullQuizIds.has(id),
+      ).length;
+      const allSelectedInMat = hasSoal && selectedInMat === matQuizIds.length;
+      const isOpen = expandedPullMaterialIds.has(matIdStr);
+
+      const questionsHtml = hasSoal
+        ? matQuizzes
+            .map((q, idx) => {
+              const qIdStr = String(q.id);
+              const isChecked = selectedPullQuizIds.has(qIdStr);
+              const tipeLabel =
+                q.tipe_soal === "mcma"
+                  ? "MCMA"
+                  : q.tipe_soal === "category"
+                    ? "Benar/Salah"
+                    : "PG";
+              return `
+                <label style="display:flex;align-items:flex-start;gap:8px;background:${isChecked ? "#ECFDF5" : "#F8FAFC"};border:1px solid ${isChecked ? "#86EFAC" : "#E2E8F0"};border-radius:6px;padding:7px 9px;cursor:pointer;">
+                  <input
+                    type="checkbox"
+                    ${isChecked ? "checked" : ""}
+                    onchange="togglePullQuizSelect('${qIdStr}', this.checked)"
+                    style="margin-top:2px;cursor:pointer;flex-shrink:0;"
+                  />
+                  <div style="flex:1;min-width:0;">
+                    <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:2px;">
+                      <span style="font-size:0.65rem;font-weight:800;color:#0F172A;background:#E2E8F0;padding:1px 5px;border-radius:3px;">#${idx + 1}</span>
+                      <span style="font-size:0.63rem;font-weight:700;color:#1D4ED8;background:#DBEAFE;padding:1px 5px;border-radius:3px;">${tipeLabel}</span>
+                    </div>
+                    <div style="font-size:0.76rem;color:#0F172A;line-height:1.35;">${escapeHtmlBulk(q.pertanyaan || "")}</div>
+                  </div>
+                </label>
+              `;
+            })
+            .join("")
+        : `<p style="font-size:0.72rem;color:#94A3B8;font-style:italic;margin:4px 0;">Belum ada soal di Evaluasi Bab untuk materi ini.</p>`;
+
       return `
-        <div style="background:#FFFFFF;border:1px solid #BBF7D0;border-radius:8px;padding:9px 11px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-          <div style="min-width:180px;flex:1;">
-            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:2px;">
-              <span style="font-size:0.64rem;font-weight:700;background:#EFF6FF;color:#1D4ED8;padding:1px 6px;border-radius:4px;">${escapeHtmlBulk(subLabel)}</span>
-              <span style="font-size:0.64rem;font-weight:700;background:#F1F5F9;color:#334155;padding:1px 6px;border-radius:4px;">${escapeHtmlBulk(m.jenjang || "-")}</span>
+        <details ${isOpen ? "open" : ""} ontoggle="togglePullMaterialExpand('${matIdStr}', this.open)" style="background:#FFFFFF;border:1px solid #BBF7D0;border-radius:8px;padding:9px 11px;">
+          <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div style="display:flex;align-items:center;gap:7px;min-width:0;flex:1;">
+              ${
+                hasSoal
+                  ? `<input
+                      type="checkbox"
+                      ${allSelectedInMat ? "checked" : ""}
+                      onclick="event.stopPropagation()"
+                      onchange="togglePullQuizGroupSelect(${JSON.stringify(matQuizIds).replace(/"/g, "&quot;")}, this.checked)"
+                      title="Pilih semua soal pada bab ini"
+                      style="cursor:pointer;flex-shrink:0;"
+                    />`
+                  : ""
+              }
+              <div style="min-width:0;flex:1;">
+                <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:2px;">
+                  <span style="font-size:0.63rem;font-weight:700;background:#EFF6FF;color:#1D4ED8;padding:1px 6px;border-radius:4px;">${escapeHtmlBulk(subLabel)}</span>
+                  <span style="font-size:0.63rem;font-weight:700;background:#F1F5F9;color:#334155;padding:1px 6px;border-radius:4px;">${escapeHtmlBulk(m.jenjang || "-")}</span>
+                </div>
+                <div style="font-size:0.8rem;font-weight:700;color:#0F172A;">${escapeHtmlBulk(topikLabel)}</div>
+              </div>
             </div>
-            <div style="font-size:0.8rem;font-weight:700;color:#0F172A;">${escapeHtmlBulk(topikLabel)}</div>
-            <div style="font-size:0.7rem;color:${hasSoal ? "#15803D" : "#94A3B8"};font-weight:600;">
-              Tersedia: ${totalSoal} soal di Evaluasi Bab
+            <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+              ${
+                selectedInMat > 0
+                  ? `<span style="font-size:0.66rem;font-weight:800;background:#16A34A;color:#FFFFFF;padding:2px 7px;border-radius:999px;">${selectedInMat} dipilih</span>`
+                  : ""
+              }
+              <span style="font-size:0.68rem;font-weight:700;color:${hasSoal ? "#166534" : "#94A3B8"};background:${hasSoal ? "#DCFCE7" : "#F1F5F9"};padding:2px 7px;border-radius:999px;white-space:nowrap;">
+                ${totalSoal} Soal ▾
+              </span>
             </div>
+          </summary>
+
+          <div style="margin-top:8px;padding-top:8px;border-top:1px dashed #BBF7D0;display:flex;flex-direction:column;gap:5px;">
+            ${questionsHtml}
           </div>
-          ${
-            hasSoal
-              ? `<div style="display:flex;align-items:center;gap:6px;">
-                   <span style="font-size:0.72rem;color:#475569;">Ambil</span>
-                   <input
-                     type="number"
-                     id="pullLimit_${m.id}"
-                     class="form-input"
-                     min="1"
-                     max="${totalSoal}"
-                     value="${defaultAmbil}"
-                     style="width:58px;padding:4px 6px;font-size:0.76rem;text-align:center;"
-                   />
-                   <button
-                     type="button"
-                     onclick="pullQuizzesFromMaterial('${pkgId}', '${m.id}', this)"
-                     style="background:#0F172A;color:#FFFFFF;border:none;padding:6px 12px;border-radius:6px;font-size:0.73rem;font-weight:700;cursor:pointer;"
-                   >
-                     Tarik
-                   </button>
-                 </div>`
-              : `<span style="font-size:0.7rem;color:#94A3B8;font-style:italic;">Kosong</span>`
-          }
-        </div>
+        </details>
       `;
     })
     .join("");
 }
-
-window.pullQuizzesFromMaterial = async (pkgId, matId, btnEl) => {
-  const limitInput = document.getElementById(`pullLimit_${matId}`);
-  const limit = parseInt(limitInput?.value || "5", 10);
-  const isRandom = !!document.getElementById("pullRandomToggle")?.checked;
-  const statusEl = document.getElementById("pullStatusMsg");
-
-  if (btnEl) {
-    btnEl.disabled = true;
-    btnEl.textContent = "Menarik...";
-  }
-
-  const { data, error } = await supabaseClient.rpc(
-    "admin_pull_quizzes_to_tryout",
-    {
-      p_package_id: pkgId,
-      p_material_id: matId,
-      p_limit: Number.isNaN(limit) ? 5 : limit,
-      p_random: isRandom,
-    },
-  );
-
-  if (btnEl) {
-    btnEl.disabled = false;
-    btnEl.textContent = "Tarik";
-  }
-
-  if (error || !data || data.status !== "success") {
-    if (statusEl) {
-      statusEl.style.color = "#DC2626";
-      statusEl.textContent =
-        "Gagal menarik soal: " + (data?.message || error?.message);
-    }
-    return;
-  }
-
-  if (statusEl) {
-    statusEl.style.color = "#166534";
-    statusEl.textContent = "✓ " + data.message;
-  }
-  loadAdminData();
-};
 
 // ==========================================
 // 6. HELPER PARSER & DOWNLOAD TEMPLATE CSV (EVAL BAB)
@@ -2783,6 +2958,146 @@ document.addEventListener("DOMContentLoaded", () => {
         pullSubjectFilter = pkg.subject_id ? String(pkg.subject_id) : "ALL";
       }
       renderPullFilterChipsAndList();
+    });
+
+  // Tombol Batal Pilih pada Tarik Soal
+  document
+    .getElementById("btnClearPullSelection")
+    ?.addEventListener("click", () => {
+      selectedPullQuizIds.clear();
+      renderPullFilterChipsAndList();
+    });
+
+  // Tombol Terakhir: Tarik Soal Terpilih ke Bank Simulasi
+  document
+    .getElementById("btnPullSelectedQuizzes")
+    ?.addEventListener("click", async () => {
+      const pkgId = document.getElementById("pullPackageSelect")?.value;
+      const statusEl = document.getElementById("pullStatusMsg");
+      const btn = document.getElementById("btnPullSelectedQuizzes");
+
+      if (!pkgId) {
+        alert("Pilih Bank Simulasi tujuan terlebih dahulu.");
+        return;
+      }
+
+      const idsToPull = Array.from(selectedPullQuizIds);
+      if (idsToPull.length === 0) return;
+
+      const matMap = new Map(
+        (adminData.materials || []).map((m) => [String(m.id), m]),
+      );
+      const quizMap = new Map(
+        (adminData.quizzes || []).map((q) => [String(q.id), q]),
+      );
+
+      btn.disabled = true;
+      btn.textContent = `Menarik (${idsToPull.length})...`;
+      let successCount = 0;
+
+      for (const qId of idsToPull) {
+        const q = quizMap.get(String(qId));
+        if (!q) continue;
+        const mat = matMap.get(String(q.material_id));
+        const topikName = mat ? `${mat.bab} - ${mat.judul}` : "Materi Umum";
+
+        if (statusEl) {
+          statusEl.style.color = "#166534";
+          statusEl.textContent = `Menarik ${successCount + 1} / ${idsToPull.length} soal...`;
+        }
+
+        const { data, error } = await supabaseClient.rpc(
+          "admin_insert_tryout_question",
+          {
+            p_username: adminUser,
+            p_token: adminToken,
+            p_package_id: pkgId,
+            p_group_id: null,
+            p_material_id: q.material_id,
+            p_topik: topikName,
+            p_tipe_soal: q.tipe_soal,
+            p_pertanyaan: q.pertanyaan,
+            p_options: q.options_data || {},
+            p_answer_key: q.answer_key,
+            p_pembahasan: q.pembahasan || "",
+          },
+        );
+
+        if (!error && (!data || data.status !== "error")) {
+          successCount++;
+        }
+      }
+
+      selectedPullQuizIds.clear();
+      if (statusEl) {
+        statusEl.style.color = "#166534";
+        statusEl.textContent = `✓ Berhasil menarik ${successCount} dari ${idsToPull.length} soal ke Bank Simulasi!`;
+      }
+      loadAdminData();
+    });
+
+  // BULK DELETE SOAL BANK SIMULASI
+  document
+    .getElementById("chkSelectAllTryoutQ")
+    ?.addEventListener("change", function () {
+      const visibleQs = getFilteredTryoutQuestionsForBulk();
+      visibleQs.forEach((q) => {
+        const idStr = String(q.id);
+        if (this.checked) selectedTryoutQIds.add(idStr);
+        else selectedTryoutQIds.delete(idStr);
+      });
+      renderAdminTryouts();
+    });
+
+  document
+    .getElementById("btnClearTryoutQSelection")
+    ?.addEventListener("click", () => {
+      selectedTryoutQIds.clear();
+      renderAdminTryouts();
+    });
+
+  document
+    .getElementById("btnBulkDeleteTryoutQ")
+    ?.addEventListener("click", async () => {
+      const idsToDelete = Array.from(selectedTryoutQIds);
+      if (idsToDelete.length === 0) return;
+
+      if (
+        !confirm(
+          `Yakin ingin menghapus ${idsToDelete.length} soal simulasi yang dipilih secara permanen?`,
+        )
+      ) {
+        return;
+      }
+
+      const btn = document.getElementById("btnBulkDeleteTryoutQ");
+      btn.disabled = true;
+      btn.textContent = `Menghapus (${idsToDelete.length})...`;
+
+      let failedCount = 0;
+      for (const id of idsToDelete) {
+        const { error } = await supabaseClient.rpc(
+          "admin_delete_tryout_question",
+          {
+            p_username: adminUser,
+            p_token: adminToken,
+            p_id: id,
+          },
+        );
+        if (error) failedCount++;
+        else selectedTryoutQIds.delete(String(id));
+      }
+
+      btn.disabled = false;
+      if (failedCount > 0) {
+        alert(
+          `${idsToDelete.length - failedCount} soal berhasil dihapus, ${failedCount} soal gagal dihapus.`,
+        );
+      } else {
+        alert(`${idsToDelete.length} soal simulasi berhasil dihapus!`);
+      }
+
+      loadAdminData();
     });
 
   // EVENT LISTENER: IMPORT MASSAL JSON + PREVIEW
@@ -3274,51 +3589,53 @@ document.addEventListener("DOMContentLoaded", () => {
     .getElementById("btnImportQuizCsv")
     .addEventListener("click", async () => {
       const matId = document.getElementById("quizMaterialId").value;
-      const file = document.getElementById("csvQuizFile").files[0];
+      const fileInput = document.getElementById("csvQuizFile");
       const statusEl = document.getElementById("csvQuizStatus");
 
       if (!matId) {
-        alert("Pilih Materi Target di formulir bawah terlebih dahulu.");
+        alert(
+          "Pilih Materi Target di dropdown '1. Pilih Materi Target' terlebih dahulu.",
+        );
         return;
       }
-      if (!file) {
+      if (!fileInput.files || fileInput.files.length === 0) {
         alert("Pilih file CSV terlebih dahulu.");
         return;
       }
 
-      const text = await file.text();
-      const rows = parseCsvRows(text).slice(1);
-      if (rows.length === 0) {
-        alert("File CSV kosong atau format tidak sesuai.");
+      const text = await fileInput.files[0].text();
+      const rows = parseCsvRows(text);
+      if (rows.length < 2) {
+        alert("File CSV kosong atau tidak memiliki baris soal.");
         return;
       }
 
+      const dataRows = rows.slice(1);
+      statusEl.textContent = `Mengimport 0 / ${dataRows.length} soal...`;
       let successCount = 0;
-      statusEl.textContent = `Mengimpor 0 / ${rows.length} soal...`;
 
-      for (const r of rows) {
-        const parsed = buildQuestionPayloadFromCsvRow(r);
-        if (!parsed) continue;
+      for (const cols of dataRows) {
+        const payload = buildQuestionPayloadFromCsvRow(cols);
+        if (!payload) continue;
+
         const { error } = await supabaseClient.rpc("admin_upsert_quiz", {
           p_username: adminUser,
           p_token: adminToken,
           p_id: null,
           p_material_id: matId,
           p_group_id: null,
-          p_tipe_soal: parsed.tipe_soal,
-          p_pertanyaan: parsed.pertanyaan,
-          p_options: parsed.options,
-          p_answer_key: parsed.answer_key,
-          p_pembahasan: parsed.pembahasan,
+          p_tipe_soal: payload.tipe_soal,
+          p_pertanyaan: payload.pertanyaan,
+          p_options: payload.options,
+          p_answer_key: payload.answer_key,
+          p_pembahasan: "",
         });
-        if (!error) {
-          successCount++;
-          statusEl.textContent = `Mengimpor ${successCount} / ${rows.length} soal...`;
-        }
+        if (!error) successCount++;
+        statusEl.textContent = `Mengimport ${successCount} / ${dataRows.length} soal...`;
       }
 
-      document.getElementById("csvQuizFile").value = "";
-      statusEl.textContent = `Selesai! ${successCount} soal berhasil diimpor.`;
+      fileInput.value = "";
+      statusEl.textContent = `Selesai! ${successCount} soal evaluasi berhasil diimport.`;
       loadAdminData();
     });
 
@@ -3330,58 +3647,33 @@ document.addEventListener("DOMContentLoaded", () => {
       btn.disabled = true;
       btn.textContent = "Menyimpan...";
 
-      const { data, error } = await supabaseClient.rpc("admin_save_broadcast", {
+      const { error } = await supabaseClient.rpc("admin_update_settings", {
         p_username: adminUser,
         p_token: adminToken,
-        p_active: document.getElementById("bcActive").value === "true",
-        p_title: document.getElementById("bcTitle").value,
-        p_message: document.getElementById("bcMessage").value,
-        p_whatsapp: document.getElementById("bcWhatsapp").value.trim(),
+        p_broadcast_title: document.getElementById("bcTitle").value.trim(),
+        p_broadcast_message: document.getElementById("bcMessage").value.trim(),
+        p_broadcast_active: document.getElementById("bcActive").value,
+        p_admin_whatsapp: document
+          .getElementById("bcWhatsapp")
+          .value.replace(/[^0-9]/g, ""),
       });
 
       btn.disabled = false;
       btn.textContent = "Simpan Pengaturan & Kontak WA";
 
-      if (error || (data && data.status === "error")) {
-        alert(
-          "Gagal menyimpan pengaturan: " + (data?.message || error?.message),
-        );
+      if (error) {
+        alert("Gagal menyimpan pengaturan: " + error.message);
         return;
       }
-
-      alert("Pengaturan pengumuman & nomor WhatsApp admin berhasil disimpan!");
+      alert(
+        "Pengaturan pengumuman fallback & WhatsApp Admin berhasil disimpan!",
+      );
+      loadAdminData();
     });
 
   document
     .getElementById("btnResetStudentForm")
     .addEventListener("click", resetStudentForm);
-
-  document
-    .getElementById("btnResetQuizForm")
-    .addEventListener("click", resetQuizFormUI);
-
-  document
-    .getElementById("btnResetTryoutQForm")
-    .addEventListener("click", resetTryoutQuestionFormUI);
-
-  document.getElementById("btnResetSubForm").addEventListener("click", () => {
-    document.getElementById("formSubject").reset();
-    document.getElementById("subId").value = "";
-    document.getElementById("btnResetSubForm").style.display = "none";
-  });
-
-  document.getElementById("btnResetMatForm").addEventListener("click", () => {
-    document.getElementById("formMaterial").reset();
-    document.getElementById("matId").value = "";
-    document.getElementById("matExistingPdf").value = "";
-    document.getElementById("matExistingAudio").value = "";
-    document.getElementById("pdfStatusText").textContent = "";
-    document.getElementById("audioStatusText").textContent = "";
-    const vidContainer = document.getElementById("matVideoListContainer");
-    vidContainer.innerHTML = "";
-    addMaterialVideoRow();
-    document.getElementById("btnResetMatForm").style.display = "none";
-  });
 
   document
     .getElementById("formStudent")
@@ -3391,81 +3683,82 @@ document.addEventListener("DOMContentLoaded", () => {
       btn.disabled = true;
       btn.textContent = "Menyimpan...";
 
-      const existingId = document.getElementById("stuId").value || null;
-      const desiredActive =
-        document.getElementById("stuIsActive").value === "true";
-      const rawDaysInput = document.getElementById("stuDays").value.trim();
-      const parsedDays = rawDaysInput === "" ? 0 : parseInt(rawDaysInput, 10);
+      const stuId = document.getElementById("stuId").value || null;
+      const username = document.getElementById("stuUsername").value.trim();
+      const password = document.getElementById("stuPassword").value;
+      const parentPin = document.getElementById("stuParentPin").value.trim();
+      const jenjang = document.getElementById("stuJenjang").value;
+      const tier = document.getElementById("stuTier").value;
+      const daysVal = document.getElementById("stuDays").value;
+      const isActive = document.getElementById("stuIsActive").value === "true";
 
       const { data, error } = await supabaseClient.rpc("admin_upsert_student", {
         p_admin_user: adminUser,
         p_admin_token: adminToken,
-        p_student_id: existingId,
-        p_username: document.getElementById("stuUsername").value,
-        p_password: document.getElementById("stuPassword").value || null,
-        p_parent_pin: document.getElementById("stuParentPin").value,
-        p_jenjang: document.getElementById("stuJenjang").value,
-        p_tier: document.getElementById("stuTier").value,
-        p_tambah_hari: existingId ? 0 : parsedDays,
+        p_id: stuId,
+        p_username: username,
+        p_password: password,
+        p_parent_pin: parentPin,
+        p_jenjang: jenjang,
+        p_tier: tier,
+        p_expired_days: daysVal === "" ? null : parseInt(daysVal, 10),
+        p_is_active: isActive,
       });
-
-      if (error || (data && data.status === "error")) {
-        btn.disabled = false;
-        btn.textContent = "Simpan Akun Siswa";
-        alert("Gagal menyimpan siswa: " + (data?.message || error.message));
-        return;
-      }
-
-      if (existingId && rawDaysInput !== "" && !Number.isNaN(parsedDays)) {
-        await supabaseClient.rpc("admin_set_student_expiry", {
-          p_username: adminUser,
-          p_token: adminToken,
-          p_student_id: existingId,
-          p_hari: parsedDays,
-        });
-      }
-
-      const targetStudentId = existingId || data?.student_id;
-      if (targetStudentId) {
-        await supabaseClient.rpc("admin_toggle_student_status", {
-          p_username: adminUser,
-          p_token: adminToken,
-          p_student_id: targetStudentId,
-          p_is_active: desiredActive,
-        });
-      }
 
       btn.disabled = false;
       btn.textContent = "Simpan Akun Siswa";
 
-      alert("Data akun siswa berhasil disimpan!");
+      if (error || (data && data.status === "error")) {
+        alert("Gagal: " + (data?.message || error?.message));
+        return;
+      }
+
+      alert(
+        stuId
+          ? "Akun siswa berhasil diperbarui!"
+          : "Siswa baru berhasil didaftarkan!",
+      );
       resetStudentForm();
       loadAdminData();
     });
+
+  document.getElementById("btnResetSubForm").addEventListener("click", () => {
+    document.getElementById("formSubject").reset();
+    document.getElementById("subId").value = "";
+    document.getElementById("btnResetSubForm").style.display = "none";
+  });
 
   document
     .getElementById("formSubject")
     .addEventListener("submit", async (e) => {
       e.preventDefault();
-      const { error } = await supabaseClient.rpc("admin_upsert_subject", {
+      await supabaseClient.rpc("admin_upsert_subject", {
         p_username: adminUser,
         p_token: adminToken,
         p_id: document.getElementById("subId").value || null,
-        p_kode: document.getElementById("subKode").value.toUpperCase(),
-        p_nama: document.getElementById("subNama").value,
+        p_kode: document.getElementById("subKode").value.trim(),
+        p_nama: document.getElementById("subNama").value.trim(),
         p_jenjang: document.getElementById("subJenjang").value,
-        p_ikon: document.getElementById("subIkon").value || "MAPEL",
-        p_urutan: 1,
+        p_ikon: document.getElementById("subIkon").value.trim() || "MAPEL",
       });
-      if (error) {
-        alert("Gagal menyimpan mapel: " + error.message);
-        return;
-      }
-      e.target.reset();
-      document.getElementById("subId").value = "";
-      document.getElementById("btnResetSubForm").style.display = "none";
+      document.getElementById("btnResetSubForm").click();
       loadAdminData();
     });
+
+  document.getElementById("btnResetMatForm").addEventListener("click", () => {
+    document.getElementById("formMaterial").reset();
+    document.getElementById("matId").value = "";
+    document.getElementById("matExistingPdf").value = "";
+    document.getElementById("matExistingAudio").value = "";
+    document.getElementById("pdfStatusText").textContent = "";
+    document.getElementById("audioStatusText").textContent = "";
+    const vidContainer = document.getElementById("matVideoListContainer");
+    if (vidContainer) {
+      vidContainer.innerHTML = "";
+      addMaterialVideoRow();
+    }
+    document.getElementById("btnResetMatForm").style.display = "none";
+  });
 
   document
     .getElementById("formMaterial")
@@ -3476,101 +3769,75 @@ document.addEventListener("DOMContentLoaded", () => {
       btn.textContent = "Mengunggah & Menyimpan...";
 
       let pdfPath = document.getElementById("matExistingPdf").value || null;
-      let audioPath = document.getElementById("matExistingAudio").value || null;
-
       const pdfFile = document.getElementById("matPdfFile").files[0];
       if (pdfFile) {
-        const isHtml =
+        const isHtmlFile =
           /\.html?$/i.test(pdfFile.name) || pdfFile.type === "text/html";
-        const targetFolder = isHtml ? "html" : "pdf";
-        const contentType = isHtml
+        const contentType = isHtmlFile
           ? "text/html; charset=utf-8"
-          : "application/pdf";
-
-        const { data, error: upErr } = await supabaseClient.storage
+          : pdfFile.type || "application/pdf";
+        const safeName = pdfFile.name.replace(/\s+/g, "_");
+        const { data: upData, error: upErr } = await supabaseClient.storage
           .from("eduversa_media")
-          .upload(
-            `${targetFolder}/${Date.now()}_${pdfFile.name.replace(/\s+/g, "_")}`,
-            pdfFile,
-            { contentType },
-          );
+          .upload(`pdfs/${Date.now()}_${safeName}`, pdfFile, {
+            contentType,
+          });
         if (upErr) {
           btn.disabled = false;
           btn.textContent = "Publish Materi";
           alert("Gagal mengunggah file modul: " + upErr.message);
           return;
         }
-        if (data) pdfPath = data.path;
+        if (upData) pdfPath = upData.path;
       }
 
+      let audioPath = document.getElementById("matExistingAudio").value || null;
       const audioFile = document.getElementById("matAudioFile").files[0];
       if (audioFile) {
-        const { data, error: audErr } = await supabaseClient.storage
+        const { data: upAudio } = await supabaseClient.storage
           .from("eduversa_media")
           .upload(
-            `audio/${Date.now()}_${audioFile.name.replace(/\s+/g, "_")}`,
+            `audios/${Date.now()}_${audioFile.name.replace(/\s+/g, "_")}`,
             audioFile,
           );
-        if (audErr) {
-          btn.disabled = false;
-          btn.textContent = "Publish Materi";
-          alert("Gagal mengunggah Audio: " + audErr.message);
-          return;
-        }
-        if (data) audioPath = data.path;
+        if (upAudio) audioPath = upAudio.path;
       }
 
-      const videoPayload = collectMaterialVideosJson();
+      const videosJson = collectMaterialVideosJson();
 
-      const { data: resMat, error: matErr } = await supabaseClient.rpc(
-        "admin_upsert_material",
-        {
-          p_username: adminUser,
-          p_token: adminToken,
-          p_id: document.getElementById("matId").value || null,
-          p_subject_id: document.getElementById("matSubjectId").value,
-          p_jenjang: document.getElementById("matJenjang").value,
-          p_bab: document.getElementById("matBab").value.trim(),
-          p_judul: document.getElementById("matJudul").value,
-          p_ringkasan: document.getElementById("matRingkasan").value,
-          p_konten_teks: document.getElementById("matKonten").value,
-          p_video_url: videoPayload,
-          p_pdf_path: pdfPath,
-          p_audio_path: audioPath,
-          p_min_tier: "free",
-        },
-      );
+      await supabaseClient.rpc("admin_upsert_material", {
+        p_username: adminUser,
+        p_token: adminToken,
+        p_id: document.getElementById("matId").value || null,
+        p_subject_id: document.getElementById("matSubjectId").value,
+        p_jenjang: document.getElementById("matJenjang").value,
+        p_bab: document.getElementById("matBab").value.trim(),
+        p_judul: document.getElementById("matJudul").value.trim(),
+        p_ringkasan: document.getElementById("matRingkasan").value.trim(),
+        p_konten_teks: document.getElementById("matKonten").value.trim(),
+        p_pdf_path: pdfPath,
+        p_video_url: videosJson,
+        p_audio_path: audioPath,
+        p_min_tier: "free",
+      });
 
       btn.disabled = false;
       btn.textContent = "Publish Materi";
-
-      if (matErr || (resMat && resMat.status === "error")) {
-        alert(
-          "Gagal menyimpan materi ke database: " +
-            (matErr?.message || "Akses ditolak"),
-        );
-        return;
-      }
-
-      e.target.reset();
-      document.getElementById("matId").value = "";
-      document.getElementById("matExistingPdf").value = "";
-      document.getElementById("matExistingAudio").value = "";
-      document.getElementById("pdfStatusText").textContent = "";
-      document.getElementById("audioStatusText").textContent = "";
-      const vidContainer = document.getElementById("matVideoListContainer");
-      vidContainer.innerHTML = "";
-      addMaterialVideoRow();
-      document.getElementById("btnResetMatForm").style.display = "none";
-      alert("Materi berhasil dipublikasikan!");
+      document.getElementById("btnResetMatForm").click();
+      alert("Materi berhasil dipublish!");
       loadAdminData();
     });
+
+  document
+    .getElementById("btnResetQuizForm")
+    .addEventListener("click", resetQuizFormUI);
 
   document
     .getElementById("quizStructure")
     .addEventListener("change", function () {
       document.getElementById("groupStimulusBox").style.display =
         this.value === "group" ? "block" : "none";
+      syncQuizNavButtons();
     });
 
   document
@@ -3583,160 +3850,147 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("quizType").addEventListener("change", function () {
     const val = this.value;
     document.getElementById("tplOptionsABCD").style.display =
-      val === "single_choice" || val === "mcma" ? "block" : "none";
+      val === "category" ? "none" : "block";
+    document.getElementById("tplOptionsCategory").style.display =
+      val === "category" ? "block" : "none";
     document.getElementById("keySingleBox").style.display =
       val === "single_choice" ? "block" : "none";
     document.getElementById("keyMcmaBox").style.display =
       val === "mcma" ? "block" : "none";
-    document.getElementById("tplOptionsCategory").style.display =
-      val === "category" ? "block" : "none";
+    syncQuizNavButtons();
   });
 
   document.getElementById("formQuiz").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const matId = document.getElementById("quizMaterialId").value;
-    if (!matId) {
-      alert("Buat materi terlebih dahulu di tab Materi.");
-      return;
-    }
-
-    const editingQuizId = document.getElementById("quizId").value || null;
     const btn = document.getElementById("btnSaveQuiz");
     btn.disabled = true;
-    btn.textContent = "Mengunggah & Menyimpan...";
+    btn.textContent = "Menyimpan & Mengunggah Gambar...";
 
+    const quizId = document.getElementById("quizId").value || null;
+    const matId = document.getElementById("quizMaterialId").value;
     const structure = document.getElementById("quizStructure").value;
-    const qType = document.getElementById("quizType").value;
     let groupId = null;
 
     if (structure === "group") {
-      const existingGrp = document.getElementById("quizExistingGroup").value;
-      if (existingGrp === "NEW") {
-        const { data: grpRes } = await supabaseClient.rpc(
+      const grpSel = document.getElementById("quizExistingGroup").value;
+      if (grpSel === "NEW") {
+        const { data: gData } = await supabaseClient.rpc(
           "admin_create_question_group",
           {
             p_username: adminUser,
             p_token: adminToken,
             p_material_id: matId,
-            p_judul:
-              document.getElementById("stimJudul").value || "Stimulus Bacaan",
-            p_teks: document.getElementById("stimTeks").value,
-            p_gambar_path: null,
+            p_judul: document.getElementById("stimJudul").value.trim(),
+            p_teks: document.getElementById("stimTeks").value.trim(),
           },
         );
-        if (grpRes && grpRes.group_id) groupId = grpRes.group_id;
+        if (gData && gData.id) groupId = gData.id;
       } else {
-        groupId = existingGrp;
+        groupId = grpSel;
       }
     }
 
-    const uploadedQImg = await uploadQuestionImage(
-      "quizQuestionImg",
-      "soal_img",
-    );
     const qImgUrl =
-      uploadedQImg ||
+      (await uploadQuestionImage("quizQuestionImg", "quiz_images")) ||
       document.getElementById("quizExistingQuestionImg").value ||
       null;
 
+    let savedOptImgs = {};
+    try {
+      const rawSaved = document.getElementById("quizExistingOptImgs").value;
+      if (rawSaved) savedOptImgs = JSON.parse(rawSaved);
+    } catch (_) {}
+
+    const imgA =
+      (await uploadQuestionImage("optAImg", "quiz_images")) ||
+      savedOptImgs.A ||
+      null;
+    const imgB =
+      (await uploadQuestionImage("optBImg", "quiz_images")) ||
+      savedOptImgs.B ||
+      null;
+    const imgC =
+      (await uploadQuestionImage("optCImg", "quiz_images")) ||
+      savedOptImgs.C ||
+      null;
+    const imgD =
+      (await uploadQuestionImage("optDImg", "quiz_images")) ||
+      savedOptImgs.D ||
+      null;
+
+    const qType = document.getElementById("quizType").value;
     let optionsData = {};
     let answerKey = null;
 
-    if (qType === "single_choice" || qType === "mcma") {
-      const [newA, newB, newC, newD] = await Promise.all([
-        uploadQuestionImage("optAImg", "opsi_img"),
-        uploadQuestionImage("optBImg", "opsi_img"),
-        uploadQuestionImage("optCImg", "opsi_img"),
-        uploadQuestionImage("optDImg", "opsi_img"),
-      ]);
-
-      let prevImgs = {};
-      try {
-        prevImgs = JSON.parse(
-          document.getElementById("quizExistingOptImgs").value || "{}",
-        );
-      } catch (_) {}
-
-      const imgA = newA || prevImgs.A || null;
-      const imgB = newB || prevImgs.B || null;
-      const imgC = newC || prevImgs.C || null;
-      const imgD = newD || prevImgs.D || null;
-
+    if (qType === "single_choice") {
       optionsData = {
-        A: document.getElementById("optA").value,
-        B: document.getElementById("optB").value,
-        C: document.getElementById("optC").value,
-        D: document.getElementById("optD").value,
+        A: document.getElementById("optA").value.trim(),
+        B: document.getElementById("optB").value.trim(),
+        C: document.getElementById("optC").value.trim(),
+        D: document.getElementById("optD").value.trim(),
       };
       if (qImgUrl) optionsData.question_image = qImgUrl;
       if (imgA || imgB || imgC || imgD) {
         optionsData.images = { A: imgA, B: imgB, C: imgC, D: imgD };
       }
-
-      if (qType === "single_choice") {
-        answerKey = document.getElementById("keySingle").value;
-      } else {
-        answerKey = Array.from(document.querySelectorAll(".mcma-key:checked"))
-          .map((el) => el.value)
-          .sort();
-        if (answerKey.length === 0) {
-          btn.disabled = false;
-          btn.textContent = editingQuizId
-            ? "Perbarui Soal Evaluasi"
-            : "Simpan Soal Evaluasi";
-          alert("Pilih minimal 1 kunci jawaban MCMA!");
-          return;
-        }
-      }
-    } else if (qType === "category") {
-      const l1 = document.getElementById("catLabel1").value || "Benar";
-      const l2 = document.getElementById("catLabel2").value || "Salah";
+      answerKey = document.getElementById("keySingle").value;
+    } else if (qType === "mcma") {
       optionsData = {
-        labels: [l1, l2],
-        statements: [
-          document.getElementById("catStmt1").value,
-          document.getElementById("catStmt2").value,
-          document.getElementById("catStmt3").value,
-        ].filter(Boolean),
+        A: document.getElementById("optA").value.trim(),
+        B: document.getElementById("optB").value.trim(),
+        C: document.getElementById("optC").value.trim(),
+        D: document.getElementById("optD").value.trim(),
       };
       if (qImgUrl) optionsData.question_image = qImgUrl;
-
-      answerKey = [
-        document.getElementById("catKey1").value === "1" ? l1 : l2,
-        document.getElementById("catKey2").value === "1" ? l1 : l2,
-        document.getElementById("catKey3").value === "1" ? l1 : l2,
-      ].slice(0, optionsData.statements.length);
+      if (imgA || imgB || imgC || imgD) {
+        optionsData.images = { A: imgA, B: imgB, C: imgC, D: imgD };
+      }
+      answerKey = Array.from(
+        document.querySelectorAll(".mcma-key:checked"),
+      ).map((cb) => cb.value);
+    } else if (qType === "category") {
+      const lbl1 = document.getElementById("catLabel1").value.trim() || "Benar";
+      const lbl2 = document.getElementById("catLabel2").value.trim() || "Salah";
+      const s1 = document.getElementById("catStmt1").value.trim();
+      const s2 = document.getElementById("catStmt2").value.trim();
+      const s3 = document.getElementById("catStmt3").value.trim();
+      const stmts = [s1, s2, s3].filter(Boolean);
+      const ans = [
+        document.getElementById("catKey1").value === "1" ? lbl1 : lbl2,
+        document.getElementById("catKey2").value === "1" ? lbl1 : lbl2,
+        document.getElementById("catKey3").value === "1" ? lbl1 : lbl2,
+      ].slice(0, stmts.length);
+      optionsData = { labels: [lbl1, lbl2], statements: stmts };
+      if (qImgUrl) optionsData.question_image = qImgUrl;
+      answerKey = ans;
     }
 
-    const { error } = await supabaseClient.rpc("admin_upsert_quiz", {
+    await supabaseClient.rpc("admin_upsert_quiz", {
       p_username: adminUser,
       p_token: adminToken,
-      p_id: editingQuizId,
+      p_id: quizId,
       p_material_id: matId,
       p_group_id: groupId,
       p_tipe_soal: qType,
-      p_pertanyaan: document.getElementById("quizQuestion").value,
+      p_pertanyaan: document.getElementById("quizQuestion").value.trim(),
       p_options: optionsData,
       p_answer_key: answerKey,
       p_pembahasan: "",
     });
 
     btn.disabled = false;
-    btn.textContent = "Simpan Soal Evaluasi";
-
-    if (error) {
-      alert("Gagal menyimpan soal: " + error.message);
-      return;
-    }
-
+    resetQuizFormUI();
     alert(
-      editingQuizId
+      quizId
         ? "Soal evaluasi berhasil diperbarui!"
         : "Soal evaluasi berhasil disimpan!",
     );
-    resetQuizFormUI();
     loadAdminData();
   });
+
+  document
+    .getElementById("btnResetTryoutQForm")
+    .addEventListener("click", resetTryoutQuestionFormUI);
 
   document
     .getElementById("tqPackageId")
@@ -3757,49 +4011,33 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("tqType").addEventListener("change", function () {
     const val = this.value;
     document.getElementById("tqTplABCD").style.display =
-      val === "single_choice" || val === "mcma" ? "block" : "none";
+      val === "category" ? "none" : "block";
+    document.getElementById("tqTplCategory").style.display =
+      val === "category" ? "block" : "none";
     document.getElementById("tqKeySingleBox").style.display =
       val === "single_choice" ? "block" : "none";
     document.getElementById("tqKeyMcmaBox").style.display =
       val === "mcma" ? "block" : "none";
-    document.getElementById("tqTplCategory").style.display =
-      val === "category" ? "block" : "none";
   });
 
   document
     .getElementById("formTryoutPkg")
     .addEventListener("submit", async (e) => {
       e.preventDefault();
-      const btn = document.getElementById("btnSaveTryoutPkg");
-      btn.disabled = true;
-      btn.textContent = "Menyimpan...";
-
-      const { data, error } = await supabaseClient.rpc(
-        "admin_upsert_tryout_package",
-        {
-          p_username: adminUser,
-          p_token: adminToken,
-          p_id: null,
-          p_subject_id: document.getElementById("pkgSubjectId").value,
-          p_jenjang: document.getElementById("pkgJenjang").value,
-          p_nama: document.getElementById("pkgName").value,
-          p_durasi: parseInt(document.getElementById("pkgDuration").value, 10),
-          p_min_tier: document.getElementById("pkgTier").value,
-        },
-      );
-
-      btn.disabled = false;
-      btn.textContent = "Simpan Bank Simulasi";
-
-      if (error || (data && data.status === "error")) {
-        alert(
-          "Gagal menyimpan bank simulasi: " + (data?.message || error?.message),
-        );
-        return;
-      }
-
-      alert("Bank Simulasi berhasil dibuat!");
+      await supabaseClient.rpc("admin_create_tryout_package", {
+        p_username: adminUser,
+        p_token: adminToken,
+        p_subject_id: document.getElementById("pkgSubjectId").value,
+        p_jenjang: document.getElementById("pkgJenjang").value,
+        p_nama_paket: document.getElementById("pkgName").value.trim(),
+        p_durasi_menit: parseInt(
+          document.getElementById("pkgDuration").value,
+          10,
+        ),
+        p_min_tier: document.getElementById("pkgTier").value,
+      });
       e.target.reset();
+      alert("Bank Simulasi berhasil dibuat!");
       loadAdminData();
     });
 
@@ -3807,171 +4045,148 @@ document.addEventListener("DOMContentLoaded", () => {
     .getElementById("formTryoutQuestion")
     .addEventListener("submit", async (e) => {
       e.preventDefault();
+      const tqId = document.getElementById("tqId").value || null;
       const pkgId = document.getElementById("tqPackageId").value;
       const matId = document.getElementById("tqMaterialId").value;
-
-      if (!pkgId) {
-        alert("Buat Bank Simulasi terlebih dahulu!");
-        return;
-      }
-      if (!matId) {
-        alert(
-          "Pilih Bab / Materi terlebih dahulu (pastikan sudah ada materi di Tab Materi untuk mapel & jenjang ini)!",
-        );
+      if (!pkgId || !matId) {
+        alert("Pastikan Bank Simulasi dan Bab/Materi terkait sudah dipilih.");
         return;
       }
 
-      const editingTqId = document.getElementById("tqId").value || null;
       const btn = document.getElementById("btnSaveTryoutQ");
       btn.disabled = true;
-      btn.textContent = "Mengunggah & Menyimpan...";
+      btn.textContent = "Menyimpan & Mengunggah Gambar...";
 
-      const matObj = (adminData.materials || []).find((m) => m.id === matId);
-      const topikName = matObj
-        ? `${matObj.bab} - ${matObj.judul}`
-        : "Materi Umum";
+      const selectedMat = (adminData.materials || []).find(
+        (m) => m.id === matId,
+      );
+      const topikName = selectedMat
+        ? `${selectedMat.bab} - ${selectedMat.judul}`
+        : "Umum";
 
       const struct = document.getElementById("tqStructure").value;
-      const qType = document.getElementById("tqType").value;
       let groupId = null;
 
       if (struct === "group") {
-        const ext = document.getElementById("tqExistingGroup").value;
-        if (ext === "NEW") {
-          const { data: grpRes } = await supabaseClient.rpc(
+        const gSel = document.getElementById("tqExistingGroup").value;
+        if (gSel === "NEW") {
+          const { data: gData } = await supabaseClient.rpc(
             "admin_create_tryout_group",
             {
               p_username: adminUser,
               p_token: adminToken,
               p_package_id: pkgId,
-              p_judul:
-                document.getElementById("tqStimJudul").value || "Stimulus TKA",
-              p_teks: document.getElementById("tqStimTeks").value,
+              p_judul: document.getElementById("tqStimJudul").value.trim(),
+              p_teks: document.getElementById("tqStimTeks").value.trim(),
             },
           );
-          if (grpRes && grpRes.group_id) groupId = grpRes.group_id;
+          if (gData && gData.id) groupId = gData.id;
         } else {
-          groupId = ext;
+          groupId = gSel;
         }
       }
 
-      const uploadedTqImg = await uploadQuestionImage(
-        "tqQuestionImg",
-        "simulasi_img",
-      );
-      const tqImgUrl =
-        uploadedTqImg ||
+      const qImgUrl =
+        (await uploadQuestionImage("tqQuestionImg", "tryout_images")) ||
         document.getElementById("tqExistingQuestionImg").value ||
         null;
 
-      let optionsData = {};
-      let answerKey = null;
+      let savedOptImgs = {};
+      try {
+        const rawSaved = document.getElementById("tqExistingOptImgs").value;
+        if (rawSaved) savedOptImgs = JSON.parse(rawSaved);
+      } catch (_) {}
 
-      if (qType === "single_choice" || qType === "mcma") {
-        const [newA, newB, newC, newD] = await Promise.all([
-          uploadQuestionImage("tqOptAImg", "simulasi_opsi"),
-          uploadQuestionImage("tqOptBImg", "simulasi_opsi"),
-          uploadQuestionImage("tqOptCImg", "simulasi_opsi"),
-          uploadQuestionImage("tqOptDImg", "simulasi_opsi"),
-        ]);
+      const imgA =
+        (await uploadQuestionImage("tqOptAImg", "tryout_images")) ||
+        savedOptImgs.A ||
+        null;
+      const imgB =
+        (await uploadQuestionImage("tqOptBImg", "tryout_images")) ||
+        savedOptImgs.B ||
+        null;
+      const imgC =
+        (await uploadQuestionImage("tqOptCImg", "tryout_images")) ||
+        savedOptImgs.C ||
+        null;
+      const imgD =
+        (await uploadQuestionImage("tqOptDImg", "tryout_images")) ||
+        savedOptImgs.D ||
+        null;
 
-        let prevImgs = {};
-        try {
-          prevImgs = JSON.parse(
-            document.getElementById("tqExistingOptImgs").value || "{}",
-          );
-        } catch (_) {}
+      const qType = document.getElementById("tqType").value;
+      let opts = {};
+      let ans = null;
 
-        const imgA = newA || prevImgs.A || null;
-        const imgB = newB || prevImgs.B || null;
-        const imgC = newC || prevImgs.C || null;
-        const imgD = newD || prevImgs.D || null;
-
-        optionsData = {
-          A: document.getElementById("tqOptA").value,
-          B: document.getElementById("tqOptB").value,
-          C: document.getElementById("tqOptC").value,
-          D: document.getElementById("tqOptD").value,
+      if (qType === "single_choice") {
+        opts = {
+          A: document.getElementById("tqOptA").value.trim(),
+          B: document.getElementById("tqOptB").value.trim(),
+          C: document.getElementById("tqOptC").value.trim(),
+          D: document.getElementById("tqOptD").value.trim(),
         };
-        if (tqImgUrl) optionsData.question_image = tqImgUrl;
+        if (qImgUrl) opts.question_image = qImgUrl;
         if (imgA || imgB || imgC || imgD) {
-          optionsData.images = { A: imgA, B: imgB, C: imgC, D: imgD };
+          opts.images = { A: imgA, B: imgB, C: imgC, D: imgD };
         }
-
-        if (qType === "single_choice") {
-          answerKey = document.getElementById("tqKeySingle").value;
-        } else {
-          answerKey = Array.from(document.querySelectorAll(".tq-mcma:checked"))
-            .map((x) => x.value)
-            .sort();
-          if (answerKey.length === 0) {
-            btn.disabled = false;
-            btn.textContent = editingTqId
-              ? "Perbarui Soal Simulasi"
-              : "Tambahkan ke Bank Soal";
-            alert("Pilih minimal 1 kunci jawaban MCMA!");
-            return;
-          }
-        }
-      } else {
-        optionsData = {
-          labels: ["Benar", "Salah"],
-          statements: [
-            document.getElementById("tqCatStmt1").value,
-            document.getElementById("tqCatStmt2").value,
-            document.getElementById("tqCatStmt3").value,
-          ].filter(Boolean),
+        ans = document.getElementById("tqKeySingle").value;
+      } else if (qType === "mcma") {
+        opts = {
+          A: document.getElementById("tqOptA").value.trim(),
+          B: document.getElementById("tqOptB").value.trim(),
+          C: document.getElementById("tqOptC").value.trim(),
+          D: document.getElementById("tqOptD").value.trim(),
         };
-        if (tqImgUrl) optionsData.question_image = tqImgUrl;
-
-        answerKey = [
+        if (qImgUrl) opts.question_image = qImgUrl;
+        if (imgA || imgB || imgC || imgD) {
+          opts.images = { A: imgA, B: imgB, C: imgC, D: imgD };
+        }
+        ans = Array.from(document.querySelectorAll(".tq-mcma:checked")).map(
+          (cb) => cb.value,
+        );
+      } else if (qType === "category") {
+        const s1 = document.getElementById("tqCatStmt1").value.trim();
+        const s2 = document.getElementById("tqCatStmt2").value.trim();
+        const s3 = document.getElementById("tqCatStmt3").value.trim();
+        const stmts = [s1, s2, s3].filter(Boolean);
+        ans = [
           document.getElementById("tqCatKey1").value,
           document.getElementById("tqCatKey2").value,
           document.getElementById("tqCatKey3").value,
-        ].slice(0, optionsData.statements.length);
+        ].slice(0, stmts.length);
+        opts = { labels: ["Benar", "Salah"], statements: stmts };
+        if (qImgUrl) opts.question_image = qImgUrl;
       }
 
-      if (editingTqId) {
+      if (tqId) {
         await supabaseClient.rpc("admin_delete_tryout_question", {
           p_username: adminUser,
           p_token: adminToken,
-          p_id: editingTqId,
+          p_id: tqId,
         });
       }
 
-      const { data: qRes, error: qErr } = await supabaseClient.rpc(
-        "admin_insert_tryout_question",
-        {
-          p_username: adminUser,
-          p_token: adminToken,
-          p_package_id: pkgId,
-          p_group_id: groupId,
-          p_material_id: matId,
-          p_topik: topikName,
-          p_tipe_soal: qType,
-          p_pertanyaan: document.getElementById("tqPertanyaan").value,
-          p_options: optionsData,
-          p_answer_key: answerKey,
-          p_pembahasan: document.getElementById("tqPembahasan").value,
-        },
-      );
+      await supabaseClient.rpc("admin_insert_tryout_question", {
+        p_username: adminUser,
+        p_token: adminToken,
+        p_package_id: pkgId,
+        p_group_id: groupId,
+        p_material_id: matId,
+        p_topik: topikName,
+        p_tipe_soal: qType,
+        p_pertanyaan: document.getElementById("tqPertanyaan").value.trim(),
+        p_options: opts,
+        p_answer_key: ans,
+        p_pembahasan: document.getElementById("tqPembahasan").value.trim(),
+      });
 
       btn.disabled = false;
-      btn.textContent = "Tambahkan ke Bank Soal";
-
-      if (qErr || (qRes && qRes.status === "error")) {
-        alert(
-          "Gagal menyimpan soal simulasi: " + (qRes?.message || qErr?.message),
-        );
-        return;
-      }
-
+      resetTryoutQuestionFormUI();
       alert(
-        editingTqId
+        tqId
           ? "Soal simulasi berhasil diperbarui!"
           : "Soal simulasi berhasil ditambahkan!",
       );
-      resetTryoutQuestionFormUI();
       loadAdminData();
     });
 

@@ -2047,7 +2047,7 @@
           "
         ></div>
 
-        <!-- TARIK SOAL OTOMATIS DARI EVALUASI BAB (DENGAN CHIP FILTER JENJANG & MAPEL) -->
+        <!-- TARIK SOAL OTOMATIS DARI EVALUASI BAB (KLIK BAB -> PILIH SOAL PER BUTIR) -->
         <div
           id="boxPullFromQuiz"
           style="
@@ -2058,39 +2058,15 @@
             margin-bottom: 16px;
           "
         >
-          <div
-            style="
-              display: flex;
-              justify-content: space-between;
-              align-items: center;
-              flex-wrap: wrap;
-              gap: 8px;
-              margin-bottom: 10px;
-            "
-          >
-            <div>
-              <h3 style="font-size: 0.88rem; color: #166534; margin: 0">
-                ⚡ Tarik Soal Otomatis dari Evaluasi Bab
-              </h3>
-              <p style="font-size: 0.72rem; color: #15803d; margin: 2px 0 0">
-                Pilih Bank Simulasi tujuan, lalu filter sumber soal dengan chip
-                jenjang &amp; mapel di bawah.
-              </p>
-            </div>
-            <label
-              style="
-                display: inline-flex;
-                align-items: center;
-                gap: 5px;
-                font-size: 0.74rem;
-                font-weight: 700;
-                color: #166534;
-                cursor: pointer;
-              "
-            >
-              <input type="checkbox" id="pullRandomToggle" checked />
-              Acak Soal
-            </label>
+          <div style="margin-bottom: 10px">
+            <h3 style="font-size: 0.88rem; color: #166534; margin: 0">
+              ⚡ Tarik Soal Otomatis dari Evaluasi Bab
+            </h3>
+            <p style="font-size: 0.72rem; color: #15803d; margin: 2px 0 0">
+              Pilih Bank Simulasi tujuan, filter dengan chip, klik bab untuk
+              membuka soalnya, centang soal yang diinginkan, lalu klik tombol
+              <strong>Tarik Soal Terpilih</strong> di bawah.
+            </p>
           </div>
 
           <div style="margin-bottom: 10px">
@@ -2157,7 +2133,7 @@
 
           <div
             id="pullMaterialsList"
-            style="display: flex; flex-direction: column; gap: 6px"
+            style="display: flex; flex-direction: column; gap: 8px"
           >
             <p
               style="
@@ -2169,6 +2145,63 @@
             >
               Memuat daftar bab...
             </p>
+          </div>
+
+          <!-- BAR AKSI TERAKHIR: COUNTER & TOMBOL TARIK SOAL TERPILIH -->
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              flex-wrap: wrap;
+              gap: 8px;
+              margin-top: 12px;
+              padding-top: 10px;
+              border-top: 1px solid #86efac;
+            "
+          >
+            <span
+              id="pullSelectedCountBadge"
+              style="font-size: 0.78rem; font-weight: 800; color: #166534"
+            >
+              0 soal dipilih
+            </span>
+            <div style="display: flex; align-items: center; gap: 6px">
+              <button
+                type="button"
+                id="btnClearPullSelection"
+                style="
+                  display: none;
+                  background: #ffffff;
+                  border: 1px solid #cbd5e1;
+                  color: #475569;
+                  padding: 6px 12px;
+                  border-radius: 6px;
+                  font-size: 0.74rem;
+                  font-weight: 600;
+                  cursor: pointer;
+                "
+              >
+                Batal Pilih
+              </button>
+              <button
+                type="button"
+                id="btnPullSelectedQuizzes"
+                disabled
+                style="
+                  background: #94a3b8;
+                  color: #ffffff;
+                  border: none;
+                  padding: 8px 16px;
+                  border-radius: 6px;
+                  font-size: 0.76rem;
+                  font-weight: 700;
+                  cursor: not-allowed;
+                "
+              >
+                Tarik Soal Terpilih (0)
+              </button>
+            </div>
           </div>
         </div>
 
@@ -2478,21 +2511,103 @@
           </button>
         </form>
 
-        <div class="grid-2" style="margin-bottom: 10px">
-          <select
-            id="filterTryoutPackage"
-            class="form-input"
-            style="font-size: 0.76rem; padding: 6px 8px"
+        <!-- FILTER & BULK DELETE BAR UNTUK SOAL SIMULASI -->
+        <div
+          style="
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 10px;
+            margin-bottom: 10px;
+          "
+        >
+          <div class="grid-2">
+            <select
+              id="filterTryoutPackage"
+              class="form-input"
+              style="font-size: 0.76rem; padding: 6px 8px"
+            >
+              <option value="ALL">Semua Bank Simulasi</option>
+            </select>
+            <input
+              type="text"
+              id="searchTryoutQInput"
+              class="form-input"
+              placeholder="Cari soal simulasi..."
+              style="font-size: 0.76rem; padding: 6px 10px"
+            />
+          </div>
+
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              flex-wrap: wrap;
+              gap: 6px;
+              margin-top: 8px;
+              padding-top: 8px;
+              border-top: 1px solid #e2e8f0;
+            "
           >
-            <option value="ALL">Semua Bank Simulasi</option>
-          </select>
-          <input
-            type="text"
-            id="searchTryoutQInput"
-            class="form-input"
-            placeholder="Cari soal simulasi..."
-            style="font-size: 0.76rem; padding: 6px 10px"
-          />
+            <label
+              style="
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                font-size: 0.74rem;
+                font-weight: 600;
+                color: #334155;
+                cursor: pointer;
+              "
+            >
+              <input type="checkbox" id="chkSelectAllTryoutQ" />
+              <span>Pilih Semua Soal Simulasi Tampil</span>
+            </label>
+
+            <div
+              id="bulkTryoutQActions"
+              style="display: none; align-items: center; gap: 6px"
+            >
+              <span
+                id="selectedTryoutQCountBadge"
+                style="font-size: 0.72rem; font-weight: 700; color: #0f172a"
+                >0 dipilih</span
+              >
+              <button
+                type="button"
+                id="btnClearTryoutQSelection"
+                style="
+                  background: #ffffff;
+                  border: 1px solid #cbd5e1;
+                  color: #475569;
+                  padding: 4px 8px;
+                  border-radius: 6px;
+                  font-size: 0.71rem;
+                  font-weight: 600;
+                  cursor: pointer;
+                "
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                id="btnBulkDeleteTryoutQ"
+                style="
+                  background: #dc2626;
+                  border: 1px solid #b91c1c;
+                  color: #ffffff;
+                  padding: 4px 10px;
+                  border-radius: 6px;
+                  font-size: 0.72rem;
+                  font-weight: 700;
+                  cursor: pointer;
+                "
+              >
+                Hapus Terpilih (0)
+              </button>
+            </div>
+          </div>
         </div>
 
         <div
