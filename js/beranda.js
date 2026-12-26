@@ -1505,7 +1505,7 @@ async function loadMaterialQuiz(materialId) {
       const stmts = opts.statements || [];
       answerHtml = `
         <div style="overflow-x:auto;">
-          <table style="width:100%;border-collapse:collapse;font-size:0.82rem;margin-top:6px;">
+          <table class="eval-cat-table" style="width:100%;border-collapse:collapse;font-size:0.82rem;margin-top:6px;">
             <thead>
               <tr style="background:#F8FAFC;">
                 <th style="border:1px solid #CBD5E1;padding:7px;text-align:left;">Pernyataan</th>
@@ -1785,7 +1785,7 @@ document.addEventListener("DOMContentLoaded", () => {
           ).map((el) => el.value);
           if (checkedVals.length > 0) answers[qId] = checkedVals;
         } else if (qType === "category") {
-          const rows = card.querySelectorAll("tbody tr");
+          const rows = card.querySelectorAll("table.eval-cat-table tbody tr");
           const catAns = [];
           rows.forEach((row, rIdx) => {
             const c = row.querySelector(
