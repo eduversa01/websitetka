@@ -9,6 +9,9 @@ const adminToken = localStorage.getItem("eduversa_admin_token");
 const JENJANG_LIST = ["SD", "SMP", "SMA", "SMK", "Umum"];
 
 let selectedMaterialIds = new Set();
+let selectedQuizIds = new Set();
+let quizTargetJenjangFilter = "ALL";
+let quizTargetSubjectFilter = "ALL";
 let selectedAnnouncementUserIds = new Set();
 let adminAnnouncements = [];
 
@@ -169,6 +172,15 @@ async function loadAdminData() {
   selectedMaterialIds.forEach((id) => {
     if (!validMaterialIds.has(String(id))) {
       selectedMaterialIds.delete(id);
+    }
+  });
+
+  const validQuizIds = new Set(
+    (adminData.quizzes || []).map((q) => String(q.id)),
+  );
+  selectedQuizIds.forEach((id) => {
+    if (!validQuizIds.has(String(id))) {
+      selectedQuizIds.delete(id);
     }
   });
 
@@ -998,33 +1010,125 @@ function buildMaterialCardHtml(m) {
   `;
 }
 
-function renderAdminMaterials() {
-  const list = document.getElementById("listMaterialsAdmin");
+function renderQuizTargetMaterialOptions(preserveSelectedId = null) {
   const quizMatSelect = document.getElementById("quizMaterialId");
-  const prevSelectedQuizMat = quizMatSelect.value;
-  quizMatSelect.innerHTML = "";
+  const jenjangContainer = document.getElementById("chipQuizTargetJenjang");
+  const subjectContainer = document.getElementById("chipQuizTargetSubject");
+  if (!quizMatSelect) return;
 
   const allMaterials = adminData.materials || [];
   const subjects = adminData.subjects || [];
+  const targetVal = preserveSelectedId ?? quizMatSelect.value;
+
+  // Render chip satuan pendidikan (jenjang)
+  if (jenjangContainer) {
+    const jenjangOptions = ["ALL", ...JENJANG_LIST];
+    jenjangContainer.innerHTML = jenjangOptions
+      .map((j) => {
+        const label = j === "ALL" ? "Semua Jenjang" : j;
+        const activeClass = quizTargetJenjangFilter === j ? "active" : "";
+        return `<button type="button" class="chip-btn ${activeClass}" onclick="setQuizTargetJenjang('${j}')">${label}</button>`;
+      })
+      .join("");
+  }
+
+  // Render chip mata pelajaran
+  if (subjectContainer) {
+    const filteredSubjects = subjects.filter(
+      (s) =>
+        quizTargetJenjangFilter === "ALL" ||
+        s.jenjang === "ALL" ||
+        s.jenjang === quizTargetJenjangFilter,
+    );
+    if (
+      quizTargetSubjectFilter !== "ALL" &&
+      !filteredSubjects.some(
+        (s) => String(s.id) === String(quizTargetSubjectFilter),
+      )
+    ) {
+      quizTargetSubjectFilter = "ALL";
+    }
+
+    subjectContainer.innerHTML =
+      `<button type="button" class="chip-btn ${quizTargetSubjectFilter === "ALL" ? "active" : ""}" onclick="setQuizTargetSubject('ALL')">Semua Mapel</button>` +
+      filteredSubjects
+        .map((s) => {
+          const activeClass =
+            String(quizTargetSubjectFilter) === String(s.id) ? "active" : "";
+          return `<button type="button" class="chip-btn ${activeClass}" onclick="setQuizTargetSubject('${s.id}')">${s.kode_mapel || s.nama_mapel} • ${s.nama_mapel}</button>`;
+        })
+        .join("");
+  }
+
+  const filteredMats = allMaterials.filter((m) => {
+    if (
+      quizTargetJenjangFilter !== "ALL" &&
+      m.jenjang !== quizTargetJenjangFilter
+    )
+      return false;
+    if (
+      quizTargetSubjectFilter !== "ALL" &&
+      String(m.subject_id) !== String(quizTargetSubjectFilter)
+    )
+      return false;
+    return true;
+  });
+
+  if (filteredMats.length === 0) {
+    quizMatSelect.innerHTML =
+      '<option value="">-- Tidak ada materi sesuai filter chip --</option>';
+    return;
+  }
+
+  quizMatSelect.innerHTML = filteredMats
+    .map(
+      (m) =>
+        `<option value="${m.id}">[${m.jenjang}] ${m.bab} - ${m.judul}</option>`,
+    )
+    .join("");
+
+  if (
+    targetVal &&
+    filteredMats.some((m) => String(m.id) === String(targetVal))
+  ) {
+    quizMatSelect.value = targetVal;
+  }
+}
+
+window.setQuizTargetJenjang = (jenjang) => {
+  quizTargetJenjangFilter = jenjang;
+  renderQuizTargetMaterialOptions();
+};
+
+window.setQuizTargetSubject = (subjectId) => {
+  quizTargetSubjectFilter = subjectId;
+  renderQuizTargetMaterialOptions();
+};
+
+function syncQuizNavButtons() {
+  const structVal = document.getElementById("quizStructure")?.value || "single";
+  document.querySelectorAll("#navQuizStructure .nav-seg-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.value === structVal);
+  });
+
+  const typeVal = document.getElementById("quizType")?.value || "single_choice";
+  document.querySelectorAll("#navQuizType .nav-seg-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.value === typeVal);
+  });
+}
+
+function renderAdminMaterials() {
+  const list = document.getElementById("listMaterialsAdmin");
+  const allMaterials = adminData.materials || [];
+  const subjects = adminData.subjects || [];
+
+  renderQuizTargetMaterialOptions();
 
   if (allMaterials.length === 0) {
-    quizMatSelect.innerHTML =
-      '<option value="">-- Belum ada materi (buat di tab Materi dulu) --</option>';
     list.innerHTML =
       '<p style="text-align:center;color:#64748B;font-size:0.84rem;padding:12px;">Belum ada materi yang dibuat.</p>';
     updateMaterialBulkToolbar([]);
     return;
-  }
-
-  allMaterials.forEach((m) => {
-    quizMatSelect.innerHTML += `<option value="${m.id}">[${m.jenjang}] ${m.bab} - ${m.judul}</option>`;
-  });
-
-  if (
-    prevSelectedQuizMat &&
-    allMaterials.some((m) => String(m.id) === String(prevSelectedQuizMat))
-  ) {
-    quizMatSelect.value = prevSelectedQuizMat;
   }
 
   const filtered = getFilteredMaterials();
@@ -1226,6 +1330,98 @@ window.deleteMaterial = async (id) => {
 };
 
 // 4. MANAJEMEN SOAL EVALUASI BAB
+function getFilteredQuizzesForBulk() {
+  const materials = adminData.materials || [];
+  const quizzes = adminData.quizzes || [];
+  const jenjangFilter =
+    document.getElementById("filterQuizJenjang")?.value || "ALL";
+  const subjectFilter =
+    document.getElementById("filterQuizSubject")?.value || "ALL";
+  const selectedMatFilter =
+    document.getElementById("filterQuizMaterial")?.value || "ALL";
+  const keyword = (document.getElementById("searchQuizInput")?.value || "")
+    .toLowerCase()
+    .trim();
+
+  const matMap = new Map(materials.map((m) => [String(m.id), m]));
+
+  return quizzes.filter((q) => {
+    const mat = matMap.get(String(q.material_id));
+    if (!mat) return false;
+    if (jenjangFilter !== "ALL" && mat.jenjang !== jenjangFilter) return false;
+    if (
+      subjectFilter !== "ALL" &&
+      String(mat.subject_id) !== String(subjectFilter)
+    )
+      return false;
+    if (
+      selectedMatFilter !== "ALL" &&
+      String(mat.id) !== String(selectedMatFilter)
+    )
+      return false;
+    if (keyword) {
+      const hay =
+        `${q.pertanyaan || ""} ${mat.bab || ""} ${mat.judul || ""}`.toLowerCase();
+      if (!hay.includes(keyword)) return false;
+    }
+    return true;
+  });
+}
+
+function updateQuizBulkToolbar(visibleQuizzes = null) {
+  const list = visibleQuizzes || getFilteredQuizzesForBulk();
+  const visibleIds = list.map((q) => String(q.id));
+  const selectedCount = selectedQuizIds.size;
+
+  const bulkBar = document.getElementById("bulkQuizActions");
+  const countBadge = document.getElementById("selectedQuizCountBadge");
+  const bulkDeleteBtn = document.getElementById("btnBulkDeleteQuizzes");
+  const selectAllChk = document.getElementById("chkSelectAllQuizzes");
+
+  if (bulkBar) {
+    bulkBar.style.display = selectedCount > 0 ? "inline-flex" : "none";
+  }
+  if (countBadge) {
+    countBadge.textContent = `${selectedCount} dipilih`;
+  }
+  if (bulkDeleteBtn) {
+    bulkDeleteBtn.textContent = `Hapus Terpilih (${selectedCount})`;
+  }
+  if (selectAllChk) {
+    selectAllChk.checked =
+      visibleIds.length > 0 &&
+      visibleIds.every((id) => selectedQuizIds.has(id));
+  }
+}
+
+window.toggleSelectQuiz = (id, checked) => {
+  const idStr = String(id);
+  if (checked) selectedQuizIds.add(idStr);
+  else selectedQuizIds.delete(idStr);
+  renderAdminQuizzes();
+};
+
+window.toggleSelectQuizGroup = (ids, checked) => {
+  (ids || []).forEach((id) => {
+    const idStr = String(id);
+    if (checked) selectedQuizIds.add(idStr);
+    else selectedQuizIds.delete(idStr);
+  });
+  renderAdminQuizzes();
+};
+
+window.setFilterQuizJenjang = (jenjang) => {
+  const sel = document.getElementById("filterQuizJenjang");
+  if (sel) sel.value = jenjang;
+  renderAdminQuizzes();
+};
+
+window.setFilterQuizSubject = (subjectId) => {
+  const sel = document.getElementById("filterQuizSubject");
+  if (sel) sel.value = subjectId;
+  renderAdminQuizzes();
+};
+
 function renderAdminQuizzes() {
   const groupSelect = document.getElementById("quizExistingGroup");
   groupSelect.innerHTML =
@@ -1247,6 +1443,38 @@ function renderAdminQuizzes() {
   const keyword = (document.getElementById("searchQuizInput")?.value || "")
     .toLowerCase()
     .trim();
+
+  // Render navigation button chips untuk Filter Jenjang
+  const chipJenjangEl = document.getElementById("chipFilterQuizJenjang");
+  if (chipJenjangEl) {
+    chipJenjangEl.innerHTML = ["ALL", ...JENJANG_LIST]
+      .map((j) => {
+        const label = j === "ALL" ? "Semua Jenjang" : j;
+        const activeClass = jenjangFilter === j ? "active" : "";
+        return `<button type="button" class="chip-btn ${activeClass}" onclick="setFilterQuizJenjang('${j}')">${label}</button>`;
+      })
+      .join("");
+  }
+
+  // Render navigation button chips untuk Filter Mapel
+  const chipSubjectEl = document.getElementById("chipFilterQuizSubject");
+  if (chipSubjectEl) {
+    const filteredSubs = subjects.filter(
+      (s) =>
+        jenjangFilter === "ALL" ||
+        s.jenjang === "ALL" ||
+        s.jenjang === jenjangFilter,
+    );
+    chipSubjectEl.innerHTML =
+      `<button type="button" class="chip-btn ${subjectFilter === "ALL" ? "active" : ""}" onclick="setFilterQuizSubject('ALL')">Semua Mapel</button>` +
+      filteredSubs
+        .map((s) => {
+          const activeClass =
+            String(subjectFilter) === String(s.id) ? "active" : "";
+          return `<button type="button" class="chip-btn ${activeClass}" onclick="setFilterQuizSubject('${s.id}')">${s.kode_mapel || s.nama_mapel} • ${s.nama_mapel}</button>`;
+        })
+        .join("");
+  }
 
   const matsForDropdown = materials.filter((m) => {
     if (jenjangFilter !== "ALL" && m.jenjang !== jenjangFilter) return false;
@@ -1284,8 +1512,12 @@ function renderAdminQuizzes() {
   if (materials.length === 0 && quizzes.length === 0) {
     list.innerHTML =
       '<p style="text-align:center;color:#64748B;font-size:0.84rem;">Belum ada materi maupun soal evaluasi bab.</p>';
+    updateQuizBulkToolbar([]);
     return;
   }
+
+  const visibleQuizzes = getFilteredQuizzesForBulk();
+  updateQuizBulkToolbar(visibleQuizzes);
 
   const selectedMatFilter = filterMatSelect ? filterMatSelect.value : "ALL";
   const targetMaterials =
@@ -1317,6 +1549,7 @@ function renderAdminQuizzes() {
       if (jenjangMats.length === 0) return "";
 
       let totalJenjangSoal = 0;
+      const jenjangQuizIds = [];
       const subjectGroups = [];
       const seenSubjectIds = new Set();
 
@@ -1356,6 +1589,8 @@ function renderAdminQuizzes() {
           );
 
           let totalSubjectSoal = 0;
+          const subjectQuizIds = [];
+
           const babHtml = sortedMats
             .map((mat) => {
               const matQuizzes = quizzes.filter((q) => {
@@ -1367,6 +1602,16 @@ function renderAdminQuizzes() {
               });
 
               if (keyword && matQuizzes.length === 0) return "";
+
+              const matQuizIds = matQuizzes.map((q) => String(q.id));
+              matQuizIds.forEach((qid) => {
+                subjectQuizIds.push(qid);
+                jenjangQuizIds.push(qid);
+              });
+
+              const allMatSelected =
+                matQuizIds.length > 0 &&
+                matQuizIds.every((id) => selectedQuizIds.has(id));
 
               totalSubjectSoal += matQuizzes.length;
               totalJenjangSoal += matQuizzes.length;
@@ -1380,18 +1625,31 @@ function renderAdminQuizzes() {
                 matQuizzes.length > 0
                   ? matQuizzes
                       .map((q, idx) => {
+                        const qIdStr = String(q.id);
+                        const isChecked = selectedQuizIds.has(qIdStr);
+                        const cardBg = isChecked ? "#FEF2F2" : "#FFFFFF";
+                        const borderCol = isChecked ? "#FCA5A5" : "#E2E8F0";
                         const hasImg =
                           q.options_data &&
                           (q.options_data.question_image ||
                             q.options_data.images);
                         return `
-                          <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:7px;padding:9px 10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-                            <div style="flex:1;min-width:0;">
-                              <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
-                                <span style="font-size:0.68rem;font-weight:800;color:#0F172A;background:#F1F5F9;padding:1px 6px;border-radius:4px;">#${idx + 1}</span>
-                                <span class="badge badge-basic" style="font-size:0.63rem;">${q.tipe_soal} ${q.group_id ? "• GRUP" : ""} ${hasImg ? "• BERGAMBAR" : ""}</span>
+                          <div style="background:${cardBg};border:1px solid ${borderCol};border-radius:7px;padding:9px 10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                            <div style="display:flex;align-items:flex-start;gap:8px;flex:1;min-width:0;">
+                              <input
+                                type="checkbox"
+                                class="quiz-item-checkbox"
+                                ${isChecked ? "checked" : ""}
+                                onchange="toggleSelectQuiz('${qIdStr}', this.checked)"
+                                style="margin-top:3px;cursor:pointer;flex-shrink:0;"
+                              />
+                              <div style="flex:1;min-width:0;">
+                                <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                                  <span style="font-size:0.68rem;font-weight:800;color:#0F172A;background:#F1F5F9;padding:1px 6px;border-radius:4px;">#${idx + 1}</span>
+                                  <span class="badge badge-basic" style="font-size:0.63rem;">${q.tipe_soal} ${q.group_id ? "• GRUP" : ""} ${hasImg ? "• BERGAMBAR" : ""}</span>
+                                </div>
+                                <div style="font-weight:600;font-size:0.81rem;color:#0F172A;margin-top:4px;line-height:1.4;">${q.pertanyaan}</div>
                               </div>
-                              <div style="font-weight:600;font-size:0.81rem;color:#0F172A;margin-top:4px;line-height:1.4;">${q.pertanyaan}</div>
                             </div>
                             <div style="display:flex;gap:4px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;">
                               <button type="button" onclick="duplicateQuiz('${q.id}')" title="Salin Soal" style="padding:4px 7px;border-radius:5px;border:1px solid #BFDBFE;background:#EFF6FF;color:#1D4ED8;font-size:0.69rem;font-weight:600;cursor:pointer;">Duplikat</button>
@@ -1407,7 +1665,21 @@ function renderAdminQuizzes() {
               return `
                 <details ${selectedMatFilter !== "ALL" || keyword ? "open" : ""} style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:8px 10px;">
                   <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                    <strong style="font-size:0.8rem;color:#0F172A;">${mat.bab} — ${mat.judul}</strong>
+                    <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+                      ${
+                        matQuizIds.length > 0
+                          ? `<input
+                              type="checkbox"
+                              ${allMatSelected ? "checked" : ""}
+                              onclick="event.stopPropagation()"
+                              onchange="toggleSelectQuizGroup(${JSON.stringify(matQuizIds).replace(/"/g, "&quot;")}, this.checked)"
+                              title="Pilih semua soal di ${mat.bab}"
+                              style="cursor:pointer;flex-shrink:0;"
+                            />`
+                          : ""
+                      }
+                      <strong style="font-size:0.8rem;color:#0F172A;">${mat.bab} — ${mat.judul}</strong>
+                    </div>
                     <span style="${countBadgeStyle}font-size:0.66rem;font-weight:700;padding:2px 7px;border-radius:999px;white-space:nowrap;">
                       ${matQuizzes.length} Soal
                     </span>
@@ -1432,10 +1704,26 @@ function renderAdminQuizzes() {
 
           if (!babHtml) return "";
 
+          const allSubjectSelected =
+            subjectQuizIds.length > 0 &&
+            subjectQuizIds.every((id) => selectedQuizIds.has(id));
+
           return `
             <details ${autoOpen ? "open" : ""} style="background:#FFFFFF;border:1px solid #CBD5E1;border-radius:8px;padding:8px 10px;">
               <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:6px;">
                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  ${
+                    subjectQuizIds.length > 0
+                      ? `<input
+                          type="checkbox"
+                          ${allSubjectSelected ? "checked" : ""}
+                          onclick="event.stopPropagation()"
+                          onchange="toggleSelectQuizGroup(${JSON.stringify(subjectQuizIds).replace(/"/g, "&quot;")}, this.checked)"
+                          title="Pilih semua soal mapel ${grp.label}"
+                          style="cursor:pointer;"
+                        />`
+                      : ""
+                  }
                   <span style="background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE;font-size:0.66rem;font-weight:700;padding:1px 6px;border-radius:4px;">
                     ${grp.kode}
                   </span>
@@ -1456,10 +1744,26 @@ function renderAdminQuizzes() {
 
       if (!subjectHtml) return "";
 
+      const allJenjangSelected =
+        jenjangQuizIds.length > 0 &&
+        jenjangQuizIds.every((id) => selectedQuizIds.has(id));
+
       return `
         <details ${autoOpen ? "open" : ""} style="background:#F8FAFC;border:1px solid #CBD5E1;border-radius:10px;padding:10px 12px;">
           <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;">
             <div style="display:flex;align-items:center;gap:7px;">
+              ${
+                jenjangQuizIds.length > 0
+                  ? `<input
+                      type="checkbox"
+                      ${allJenjangSelected ? "checked" : ""}
+                      onclick="event.stopPropagation()"
+                      onchange="toggleSelectQuizGroup(${JSON.stringify(jenjangQuizIds).replace(/"/g, "&quot;")}, this.checked)"
+                      title="Pilih semua soal Jenjang ${jenjang}"
+                      style="cursor:pointer;"
+                    />`
+                  : ""
+              }
               <span style="background:#0F172A;color:#FFFFFF;font-size:0.72rem;font-weight:800;padding:3px 8px;border-radius:5px;">
                 JENJANG ${jenjang}
               </span>
@@ -1487,6 +1791,9 @@ function renderAdminQuizzes() {
 
 window.selectMaterialForNewQuiz = (materialId) => {
   resetQuizFormUI();
+  quizTargetJenjangFilter = "ALL";
+  quizTargetSubjectFilter = "ALL";
+  renderQuizTargetMaterialOptions(materialId);
   document.getElementById("quizMaterialId").value = materialId;
   document.getElementById("formQuiz").scrollIntoView({ behavior: "smooth" });
   document.getElementById("quizQuestion").focus();
@@ -1517,6 +1824,10 @@ window.duplicateQuiz = async (id) => {
 window.editQuiz = (id) => {
   const q = adminData.quizzes.find((x) => x.id === id);
   if (!q) return;
+
+  quizTargetJenjangFilter = "ALL";
+  quizTargetSubjectFilter = "ALL";
+  renderQuizTargetMaterialOptions(q.material_id);
 
   document.getElementById("quizId").value = q.id;
   document.getElementById("quizMaterialId").value = q.material_id;
@@ -1553,6 +1864,7 @@ window.editQuiz = (id) => {
   const typeSelect = document.getElementById("quizType");
   typeSelect.value = qType;
   typeSelect.dispatchEvent(new Event("change"));
+  syncQuizNavButtons();
 
   if (qType === "single_choice" || qType === "mcma") {
     document.getElementById("optA").value = opts.A || "";
@@ -1596,6 +1908,7 @@ window.deleteQuiz = async (id) => {
     p_token: adminToken,
     p_id: id,
   });
+  selectedQuizIds.delete(String(id));
   loadAdminData();
 };
 
@@ -1614,6 +1927,10 @@ function resetQuizFormUI() {
     "Buat Soal Evaluasi Bab";
   document.getElementById("btnSaveQuiz").textContent = "Simpan Soal Evaluasi";
   document.getElementById("btnResetQuizForm").style.display = "none";
+
+  document.getElementById("quizStructure").value = "single";
+  document.getElementById("quizType").value = "single_choice";
+  syncQuizNavButtons();
 
   document.getElementById("groupStimulusBox").style.display = "none";
   document.getElementById("newStimulusFields").style.display = "block";
@@ -2129,6 +2446,20 @@ document.addEventListener("DOMContentLoaded", () => {
   loadAdminData();
   setInterval(loadAdminData, 30000);
 
+  // Listener Navigation Segmented Buttons pada Form Eval Bab
+  document.querySelectorAll(".nav-seg-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const targetId = btn.dataset.target;
+      const val = btn.dataset.value;
+      const sel = document.getElementById(targetId);
+      if (sel) {
+        sel.value = val;
+        sel.dispatchEvent(new Event("change"));
+      }
+      syncQuizNavButtons();
+    });
+  });
+
   document
     .getElementById("searchStudentInput")
     .addEventListener("input", renderAdminStudents);
@@ -2353,6 +2684,67 @@ document.addEventListener("DOMContentLoaded", () => {
   document
     .getElementById("searchQuizInput")
     .addEventListener("input", renderAdminQuizzes);
+
+  // Listener Bulk Delete Soal Evaluasi Bab
+  document
+    .getElementById("chkSelectAllQuizzes")
+    ?.addEventListener("change", function () {
+      const visibleQuizzes = getFilteredQuizzesForBulk();
+      visibleQuizzes.forEach((q) => {
+        const idStr = String(q.id);
+        if (this.checked) selectedQuizIds.add(idStr);
+        else selectedQuizIds.delete(idStr);
+      });
+      renderAdminQuizzes();
+    });
+
+  document
+    .getElementById("btnClearQuizSelection")
+    ?.addEventListener("click", () => {
+      selectedQuizIds.clear();
+      renderAdminQuizzes();
+    });
+
+  document
+    .getElementById("btnBulkDeleteQuizzes")
+    ?.addEventListener("click", async () => {
+      const idsToDelete = Array.from(selectedQuizIds);
+      if (idsToDelete.length === 0) return;
+
+      if (
+        !confirm(
+          `Yakin ingin menghapus ${idsToDelete.length} soal evaluasi yang dipilih secara permanen?`,
+        )
+      ) {
+        return;
+      }
+
+      const btn = document.getElementById("btnBulkDeleteQuizzes");
+      btn.disabled = true;
+      btn.textContent = `Menghapus (${idsToDelete.length})...`;
+
+      let failedCount = 0;
+      for (const id of idsToDelete) {
+        const { error } = await supabaseClient.rpc("admin_delete_quiz", {
+          p_username: adminUser,
+          p_token: adminToken,
+          p_id: id,
+        });
+        if (error) failedCount++;
+        else selectedQuizIds.delete(String(id));
+      }
+
+      btn.disabled = false;
+      if (failedCount > 0) {
+        alert(
+          `${idsToDelete.length - failedCount} soal berhasil dihapus, ${failedCount} soal gagal dihapus.`,
+        );
+      } else {
+        alert(`${idsToDelete.length} soal evaluasi berhasil dihapus!`);
+      }
+
+      loadAdminData();
+    });
 
   document
     .getElementById("filterTryoutPackage")
