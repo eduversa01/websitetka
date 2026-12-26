@@ -12,6 +12,8 @@ let selectedMaterialIds = new Set();
 let selectedQuizIds = new Set();
 let quizTargetJenjangFilter = "ALL";
 let quizTargetSubjectFilter = "ALL";
+let pullJenjangFilter = "ALL";
+let pullSubjectFilter = "ALL";
 let selectedAnnouncementUserIds = new Set();
 let adminAnnouncements = [];
 let pendingBulkJsonQuizzes = [];
@@ -2117,6 +2119,7 @@ function renderAdminTryouts() {
   }
 
   updateTryoutMaterialOptions();
+  renderPullFilterChipsAndList();
 
   const tqGrpSelect = document.getElementById("tqExistingGroup");
   tqGrpSelect.innerHTML =
@@ -2430,51 +2433,134 @@ function resetTryoutQuestionFormUI() {
 }
 
 // ==========================================
-// 5B. TARIK SOAL OTOMATIS DARI EVALUASI BAB
+// 5B. TARIK SOAL OTOMATIS (DENGAN CHIP FILTER JENJANG & MAPEL)
 // ==========================================
-async function loadPullBankSummary() {
+window.setPullJenjang = (jenjang) => {
+  pullJenjangFilter = jenjang;
+  renderPullFilterChipsAndList();
+};
+
+window.setPullSubject = (subjectId) => {
+  pullSubjectFilter = subjectId;
+  renderPullFilterChipsAndList();
+};
+
+function renderPullFilterChipsAndList() {
   const pkgId = document.getElementById("pullPackageSelect")?.value;
+  const jenjangContainer = document.getElementById("chipPullJenjang");
+  const subjectContainer = document.getElementById("chipPullSubject");
   const listEl = document.getElementById("pullMaterialsList");
   const statusEl = document.getElementById("pullStatusMsg");
-  if (!pkgId || !listEl) return;
 
-  const pkg = (adminData.tryout_packages || []).find((p) => p.id === pkgId);
-  if (!pkg) return;
+  const subjects = adminData.subjects || [];
+  const materials = adminData.materials || [];
+  const quizzes = adminData.quizzes || [];
 
-  listEl.innerHTML =
-    '<p style="font-size:0.75rem;color:#64748B;text-align:center;">Memuat daftar bab & jumlah soal...</p>';
+  // Render Chip Jenjang
+  if (jenjangContainer) {
+    const jenjangOptions = ["ALL", ...JENJANG_LIST];
+    jenjangContainer.innerHTML = jenjangOptions
+      .map((j) => {
+        const label = j === "ALL" ? "Semua Jenjang" : j;
+        const activeClass = pullJenjangFilter === j ? "active" : "";
+        return `<button type="button" class="chip-btn ${activeClass}" onclick="setPullJenjang('${j}')">${label}</button>`;
+      })
+      .join("");
+  }
+
+  // Render Chip Mapel
+  if (subjectContainer) {
+    const filteredSubjects = subjects.filter(
+      (s) =>
+        pullJenjangFilter === "ALL" ||
+        s.jenjang === "ALL" ||
+        s.jenjang === pullJenjangFilter,
+    );
+    if (
+      pullSubjectFilter !== "ALL" &&
+      !filteredSubjects.some((s) => String(s.id) === String(pullSubjectFilter))
+    ) {
+      pullSubjectFilter = "ALL";
+    }
+
+    subjectContainer.innerHTML =
+      `<button type="button" class="chip-btn ${pullSubjectFilter === "ALL" ? "active" : ""}" onclick="setPullSubject('ALL')">Semua Mapel</button>` +
+      filteredSubjects
+        .map((s) => {
+          const activeClass =
+            String(pullSubjectFilter) === String(s.id) ? "active" : "";
+          return `<button type="button" class="chip-btn ${activeClass}" onclick="setPullSubject('${s.id}')">${s.kode_mapel || s.nama_mapel} • ${s.nama_mapel}</button>`;
+        })
+        .join("");
+  }
+
+  if (!listEl) return;
+
+  if (!pkgId) {
+    listEl.innerHTML =
+      '<p style="font-size:0.75rem;color:#64748B;text-align:center;margin:6px 0;">Buat dan pilih Bank Simulasi tujuan terlebih dahulu.</p>';
+    return;
+  }
+
   if (statusEl) statusEl.textContent = "";
 
-  const { data, error } = await supabaseClient.rpc(
-    "admin_get_bank_soal_summary",
-    {
-      p_subject_id: pkg.subject_id,
-    },
-  );
+  // Hitung jumlah soal per material_id
+  const soalCountMap = {};
+  quizzes.forEach((q) => {
+    const key = String(q.material_id);
+    soalCountMap[key] = (soalCountMap[key] || 0) + 1;
+  });
 
-  if (error || !data || data.status !== "success") {
+  const subMap = new Map(subjects.map((s) => [String(s.id), s]));
+
+  // Filter materi sesuai chip Jenjang & Mapel
+  const filteredMaterials = materials
+    .filter((m) => {
+      if (pullJenjangFilter !== "ALL" && m.jenjang !== pullJenjangFilter)
+        return false;
+      if (
+        pullSubjectFilter !== "ALL" &&
+        String(m.subject_id) !== String(pullSubjectFilter)
+      )
+        return false;
+      return true;
+    })
+    .sort((a, b) => {
+      const subA = subMap.get(String(a.subject_id))?.nama_mapel || "";
+      const subB = subMap.get(String(b.subject_id))?.nama_mapel || "";
+      if (subA !== subB) return subA.localeCompare(subB, "id");
+      return `${a.bab || ""} ${a.judul || ""}`.localeCompare(
+        `${b.bab || ""} ${b.judul || ""}`,
+        "id",
+        { numeric: true, sensitivity: "base" },
+      );
+    });
+
+  if (filteredMaterials.length === 0) {
     listEl.innerHTML =
-      '<p style="font-size:0.75rem;color:#DC2626;text-align:center;">Gagal memuat ringkasan bab.</p>';
+      '<p style="font-size:0.75rem;color:#64748B;text-align:center;margin:6px 0;">Tidak ada bab/materi yang sesuai dengan filter chip di atas.</p>';
     return;
   }
 
-  const materials = data.materials || [];
-  if (materials.length === 0) {
-    listEl.innerHTML =
-      '<p style="font-size:0.75rem;color:#64748B;text-align:center;">Belum ada bab/materi untuk mapel ini.</p>';
-    return;
-  }
-
-  listEl.innerHTML = materials
+  listEl.innerHTML = filteredMaterials
     .map((m) => {
-      const hasSoal = m.total_soal > 0;
-      const defaultAmbil = hasSoal ? Math.min(5, m.total_soal) : 0;
+      const totalSoal = soalCountMap[String(m.id)] || 0;
+      const hasSoal = totalSoal > 0;
+      const defaultAmbil = hasSoal ? Math.min(5, totalSoal) : 0;
+      const sub = subMap.get(String(m.subject_id));
+      const subLabel = sub ? `${sub.kode_mapel} • ${sub.nama_mapel}` : "Mapel";
+      const topikLabel = `${m.bab} - ${m.judul}`;
+
       return `
         <div style="background:#FFFFFF;border:1px solid #BBF7D0;border-radius:8px;padding:9px 11px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <div style="min-width:180px;flex:1;">
-            <div style="font-size:0.8rem;font-weight:700;color:#0F172A;">${escapeHtmlBulk(m.topik_label)}</div>
+            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:2px;">
+              <span style="font-size:0.64rem;font-weight:700;background:#EFF6FF;color:#1D4ED8;padding:1px 6px;border-radius:4px;">${escapeHtmlBulk(subLabel)}</span>
+              <span style="font-size:0.64rem;font-weight:700;background:#F1F5F9;color:#334155;padding:1px 6px;border-radius:4px;">${escapeHtmlBulk(m.jenjang || "-")}</span>
+            </div>
+            <div style="font-size:0.8rem;font-weight:700;color:#0F172A;">${escapeHtmlBulk(topikLabel)}</div>
             <div style="font-size:0.7rem;color:${hasSoal ? "#15803D" : "#94A3B8"};font-weight:600;">
-              Tersedia: ${m.total_soal} soal di Evaluasi Bab
+              Tersedia: ${totalSoal} soal di Evaluasi Bab
             </div>
           </div>
           ${
@@ -2483,16 +2569,16 @@ async function loadPullBankSummary() {
                    <span style="font-size:0.72rem;color:#475569;">Ambil</span>
                    <input
                      type="number"
-                     id="pullLimit_${m.material_id}"
+                     id="pullLimit_${m.id}"
                      class="form-input"
                      min="1"
-                     max="${m.total_soal}"
+                     max="${totalSoal}"
                      value="${defaultAmbil}"
                      style="width:58px;padding:4px 6px;font-size:0.76rem;text-align:center;"
                    />
                    <button
                      type="button"
-                     onclick="pullQuizzesFromMaterial('${pkgId}', '${m.material_id}', this)"
+                     onclick="pullQuizzesFromMaterial('${pkgId}', '${m.id}', this)"
                      style="background:#0F172A;color:#FFFFFF;border:none;padding:6px 12px;border-radius:6px;font-size:0.73rem;font-weight:700;cursor:pointer;"
                    >
                      Tarik
@@ -2549,7 +2635,7 @@ window.pullQuizzesFromMaterial = async (pkgId, matId, btnEl) => {
 };
 
 // ==========================================
-// 6. HELPER PARSER & DOWNLOAD TEMPLATE CSV
+// 6. HELPER PARSER & DOWNLOAD TEMPLATE CSV (EVAL BAB)
 // ==========================================
 window.downloadCsvTemplate = (mode) => {
   let csvContent = "";
@@ -2563,15 +2649,9 @@ window.downloadCsvTemplate = (mode) => {
       'mcma,"Pilih dua bilangan prima di bawah ini:","2","4","5","9","A,C"',
       'category,"Tentukan Benar atau Salah pernyataan berikut:","2 adalah bilangan genap|4 adalah bilangan ganjil|10 kelipatan 5","","","","Benar|Salah|Benar"',
     ].join("\n");
-  } else {
-    filename = "template_soal_simulasi_eduversa.csv";
-    csvContent = [
-      "tipe_soal,pertanyaan,opsi_a,opsi_b,opsi_c,opsi_d,kunci,pembahasan",
-      'single_choice,"Berapakah nilai dari $\\sqrt{144}$?","10","11","12","14",C,"Karena $12 \\times 12 = 144$."',
-      'mcma,"Manakah yang merupakan bangun datar segi empat?","Persegi","Segitiga","Trapesium","Lingkaran","A,C","Persegi dan Trapesium memiliki 4 sisi."',
-      'category,"Tentukan Benar atau Salah:","Air mendidih pada 100 derajat C|Es mencair pada -50 derajat C","","","","Benar|Salah","Titik didih air 100 C dan titik lebur es 0 C."',
-    ].join("\n");
   }
+
+  if (!csvContent) return;
 
   const blob = new Blob(["\uFEFF" + csvContent], {
     type: "text/csv;charset=utf-8;",
@@ -2691,13 +2771,19 @@ document.addEventListener("DOMContentLoaded", () => {
   loadAdminData();
   setInterval(loadAdminData, 30000);
 
-  // Listener Tarik Soal Otomatis dari Evaluasi Bab
-  document
-    .getElementById("btnLoadPullSummary")
-    ?.addEventListener("click", loadPullBankSummary);
+  // Otomatis sesuaikan chip filter saat Bank Simulasi tujuan diganti
   document
     .getElementById("pullPackageSelect")
-    ?.addEventListener("change", loadPullBankSummary);
+    ?.addEventListener("change", function () {
+      const pkg = (adminData.tryout_packages || []).find(
+        (p) => p.id === this.value,
+      );
+      if (pkg) {
+        pullJenjangFilter = pkg.jenjang || "ALL";
+        pullSubjectFilter = pkg.subject_id ? String(pkg.subject_id) : "ALL";
+      }
+      renderPullFilterChipsAndList();
+    });
 
   // EVENT LISTENER: IMPORT MASSAL JSON + PREVIEW
   document
@@ -3237,68 +3323,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
   document
-    .getElementById("btnImportTryoutCsv")
-    .addEventListener("click", async () => {
-      const pkgId = document.getElementById("tqPackageId").value;
-      const matId = document.getElementById("tqMaterialId").value;
-      const selectedMat = (adminData.materials || []).find(
-        (m) => m.id === matId,
-      );
-      const file = document.getElementById("csvTryoutFile").files[0];
-      const statusEl = document.getElementById("csvTryoutStatus");
-
-      if (!pkgId || !selectedMat) {
-        alert(
-          "Pilih Bank Simulasi Target dan Bab / Materi Terkait di Form 2 terlebih dahulu.",
-        );
-        return;
-      }
-      if (!file) {
-        alert("Pilih file CSV terlebih dahulu.");
-        return;
-      }
-
-      const text = await file.text();
-      const rows = parseCsvRows(text).slice(1);
-      if (rows.length === 0) {
-        alert("File CSV kosong atau format tidak sesuai.");
-        return;
-      }
-
-      let successCount = 0;
-      statusEl.textContent = `Mengimpor 0 / ${rows.length} soal...`;
-
-      for (const r of rows) {
-        const parsed = buildQuestionPayloadFromCsvRow(r);
-        if (!parsed) continue;
-        const { error } = await supabaseClient.rpc(
-          "admin_insert_tryout_question",
-          {
-            p_username: adminUser,
-            p_token: adminToken,
-            p_package_id: pkgId,
-            p_group_id: null,
-            p_material_id: selectedMat.id,
-            p_topik: `${selectedMat.bab} - ${selectedMat.judul}`,
-            p_tipe_soal: parsed.tipe_soal,
-            p_pertanyaan: parsed.pertanyaan,
-            p_options: parsed.options,
-            p_answer_key: parsed.answer_key,
-            p_pembahasan: parsed.pembahasan,
-          },
-        );
-        if (!error) {
-          successCount++;
-          statusEl.textContent = `Mengimpor ${successCount} / ${rows.length} soal...`;
-        }
-      }
-
-      document.getElementById("csvTryoutFile").value = "";
-      statusEl.textContent = `Selesai! ${successCount} soal simulasi berhasil diimpor.`;
-      loadAdminData();
-    });
-
-  document
     .getElementById("formBroadcast")
     .addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -3698,10 +3722,9 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     btn.disabled = false;
+    btn.textContent = "Simpan Soal Evaluasi";
+
     if (error) {
-      btn.textContent = editingQuizId
-        ? "Perbarui Soal Evaluasi"
-        : "Simpan Soal Evaluasi";
       alert("Gagal menyimpan soal: " + error.message);
       return;
     }
@@ -3725,14 +3748,12 @@ document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("tqStimulusBox").style.display =
         this.value === "group" ? "block" : "none";
     });
-
   document
     .getElementById("tqExistingGroup")
     .addEventListener("change", function () {
       document.getElementById("tqNewStimFields").style.display =
         this.value === "NEW" ? "block" : "none";
     });
-
   document.getElementById("tqType").addEventListener("change", function () {
     const val = this.value;
     document.getElementById("tqTplABCD").style.display =
@@ -3753,7 +3774,7 @@ document.addEventListener("DOMContentLoaded", () => {
       btn.disabled = true;
       btn.textContent = "Menyimpan...";
 
-      const { error } = await supabaseClient.rpc(
+      const { data, error } = await supabaseClient.rpc(
         "admin_upsert_tryout_package",
         {
           p_username: adminUser,
@@ -3769,12 +3790,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
       btn.disabled = false;
       btn.textContent = "Simpan Bank Simulasi";
-      if (error) {
-        alert("Gagal menyimpan bank simulasi: " + error.message);
+
+      if (error || (data && data.status === "error")) {
+        alert(
+          "Gagal menyimpan bank simulasi: " + (data?.message || error?.message),
+        );
         return;
       }
-      e.target.reset();
+
       alert("Bank Simulasi berhasil dibuat!");
+      e.target.reset();
       loadAdminData();
     });
 
@@ -3784,17 +3809,14 @@ document.addEventListener("DOMContentLoaded", () => {
       e.preventDefault();
       const pkgId = document.getElementById("tqPackageId").value;
       const matId = document.getElementById("tqMaterialId").value;
-      const selectedMat = (adminData.materials || []).find(
-        (m) => m.id === matId,
-      );
 
       if (!pkgId) {
-        alert("Buat dan pilih Bank Simulasi terlebih dahulu!");
+        alert("Buat Bank Simulasi terlebih dahulu!");
         return;
       }
-      if (!selectedMat) {
+      if (!matId) {
         alert(
-          "Pilih Bab / Materi terkait terlebih dahulu! (Jika kosong, buat materi untuk mapel & jenjang ini di tab Materi)",
+          "Pilih Bab / Materi terlebih dahulu (pastikan sudah ada materi di Tab Materi untuk mapel & jenjang ini)!",
         );
         return;
       }
@@ -3804,13 +3826,18 @@ document.addEventListener("DOMContentLoaded", () => {
       btn.disabled = true;
       btn.textContent = "Mengunggah & Menyimpan...";
 
-      const structure = document.getElementById("tqStructure").value;
+      const matObj = (adminData.materials || []).find((m) => m.id === matId);
+      const topikName = matObj
+        ? `${matObj.bab} - ${matObj.judul}`
+        : "Materi Umum";
+
+      const struct = document.getElementById("tqStructure").value;
       const qType = document.getElementById("tqType").value;
       let groupId = null;
 
-      if (structure === "group") {
-        const existingGrp = document.getElementById("tqExistingGroup").value;
-        if (existingGrp === "NEW") {
+      if (struct === "group") {
+        const ext = document.getElementById("tqExistingGroup").value;
+        if (ext === "NEW") {
           const { data: grpRes } = await supabaseClient.rpc(
             "admin_create_tryout_group",
             {
@@ -3818,22 +3845,21 @@ document.addEventListener("DOMContentLoaded", () => {
               p_token: adminToken,
               p_package_id: pkgId,
               p_judul:
-                document.getElementById("tqStimJudul").value ||
-                "Stimulus Bacaan",
+                document.getElementById("tqStimJudul").value || "Stimulus TKA",
               p_teks: document.getElementById("tqStimTeks").value,
             },
           );
           if (grpRes && grpRes.group_id) groupId = grpRes.group_id;
         } else {
-          groupId = existingGrp;
+          groupId = ext;
         }
       }
 
       const uploadedTqImg = await uploadQuestionImage(
         "tqQuestionImg",
-        "soal_img",
+        "simulasi_img",
       );
-      const qImgUrl =
+      const tqImgUrl =
         uploadedTqImg ||
         document.getElementById("tqExistingQuestionImg").value ||
         null;
@@ -3843,10 +3869,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (qType === "single_choice" || qType === "mcma") {
         const [newA, newB, newC, newD] = await Promise.all([
-          uploadQuestionImage("tqOptAImg", "opsi_img"),
-          uploadQuestionImage("tqOptBImg", "opsi_img"),
-          uploadQuestionImage("tqOptCImg", "opsi_img"),
-          uploadQuestionImage("tqOptDImg", "opsi_img"),
+          uploadQuestionImage("tqOptAImg", "simulasi_opsi"),
+          uploadQuestionImage("tqOptBImg", "simulasi_opsi"),
+          uploadQuestionImage("tqOptCImg", "simulasi_opsi"),
+          uploadQuestionImage("tqOptDImg", "simulasi_opsi"),
         ]);
 
         let prevImgs = {};
@@ -3867,7 +3893,7 @@ document.addEventListener("DOMContentLoaded", () => {
           C: document.getElementById("tqOptC").value,
           D: document.getElementById("tqOptD").value,
         };
-        if (qImgUrl) optionsData.question_image = qImgUrl;
+        if (tqImgUrl) optionsData.question_image = tqImgUrl;
         if (imgA || imgB || imgC || imgD) {
           optionsData.images = { A: imgA, B: imgB, C: imgC, D: imgD };
         }
@@ -3876,7 +3902,7 @@ document.addEventListener("DOMContentLoaded", () => {
           answerKey = document.getElementById("tqKeySingle").value;
         } else {
           answerKey = Array.from(document.querySelectorAll(".tq-mcma:checked"))
-            .map((el) => el.value)
+            .map((x) => x.value)
             .sort();
           if (answerKey.length === 0) {
             btn.disabled = false;
@@ -3887,7 +3913,7 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
           }
         }
-      } else if (qType === "category") {
+      } else {
         optionsData = {
           labels: ["Benar", "Salah"],
           statements: [
@@ -3896,7 +3922,7 @@ document.addEventListener("DOMContentLoaded", () => {
             document.getElementById("tqCatStmt3").value,
           ].filter(Boolean),
         };
-        if (qImgUrl) optionsData.question_image = qImgUrl;
+        if (tqImgUrl) optionsData.question_image = tqImgUrl;
 
         answerKey = [
           document.getElementById("tqCatKey1").value,
@@ -3913,15 +3939,15 @@ document.addEventListener("DOMContentLoaded", () => {
         });
       }
 
-      const { error } = await supabaseClient.rpc(
+      const { data: qRes, error: qErr } = await supabaseClient.rpc(
         "admin_insert_tryout_question",
         {
           p_username: adminUser,
           p_token: adminToken,
           p_package_id: pkgId,
           p_group_id: groupId,
-          p_material_id: selectedMat.id,
-          p_topik: `${selectedMat.bab} - ${selectedMat.judul}`,
+          p_material_id: matId,
+          p_topik: topikName,
           p_tipe_soal: qType,
           p_pertanyaan: document.getElementById("tqPertanyaan").value,
           p_options: optionsData,
@@ -3931,11 +3957,12 @@ document.addEventListener("DOMContentLoaded", () => {
       );
 
       btn.disabled = false;
-      if (error) {
-        btn.textContent = editingTqId
-          ? "Perbarui Soal Simulasi"
-          : "Tambahkan ke Bank Soal";
-        alert("Gagal menyimpan soal simulasi: " + error.message);
+      btn.textContent = "Tambahkan ke Bank Soal";
+
+      if (qErr || (qRes && qRes.status === "error")) {
+        alert(
+          "Gagal menyimpan soal simulasi: " + (qRes?.message || qErr?.message),
+        );
         return;
       }
 
