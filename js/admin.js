@@ -4210,18 +4210,29 @@ document.addEventListener("DOMContentLoaded", () => {
     .getElementById("formTryoutPkg")
     .addEventListener("submit", async (e) => {
       e.preventDefault();
-      await supabaseClient.rpc("admin_create_tryout_package", {
-        p_username: adminUser,
-        p_token: adminToken,
-        p_subject_id: document.getElementById("pkgSubjectId").value,
-        p_jenjang: document.getElementById("pkgJenjang").value,
-        p_nama_paket: document.getElementById("pkgName").value.trim(),
-        p_durasi_menit: parseInt(
-          document.getElementById("pkgDuration").value,
-          10,
-        ),
-        p_min_tier: document.getElementById("pkgTier").value,
-      });
+      const { data, error } = await supabaseClient.rpc(
+        "admin_create_tryout_package",
+        {
+          p_username: adminUser,
+          p_token: adminToken,
+          p_subject_id: document.getElementById("pkgSubjectId").value,
+          p_jenjang: document.getElementById("pkgJenjang").value,
+          p_nama_paket: document.getElementById("pkgName").value.trim(),
+          p_durasi_menit: parseInt(
+            document.getElementById("pkgDuration").value,
+            10,
+          ),
+          p_min_tier: document.getElementById("pkgTier").value,
+        },
+      );
+
+      if (error || (data && data.status === "error")) {
+        alert(
+          "Gagal membuat Bank Simulasi: " + (data?.message || error?.message),
+        );
+        return;
+      }
+
       e.target.reset();
       alert("Bank Simulasi berhasil dibuat!");
       loadAdminData();
