@@ -9,7 +9,6 @@ const username =
 const parentToken = localStorage.getItem("eduversa_parent_token");
 
 let subjectMasteryChart = null;
-let tryoutTrendChart = null;
 let cachedDashboardData = null;
 let activeMapelTab = "ALL";
 let activeSubTab = "materi"; // 'materi' | 'simulasi' | 'log'
@@ -18,6 +17,10 @@ let adminWhatsappNumber = "6285179838108";
 
 let openParentChartMatId = null;
 let parentMatChartInstance = null;
+
+let openParentChartSimKey = null;
+let parentSimChartInstance = null;
+
 let activeLogFilter = "all"; // 'all' | 'score' | 'activity'
 
 const PARENT_CHART_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>`;
@@ -40,6 +43,7 @@ function getActiveSubjectName() {
   return found ? found.nama_mapel : "Mata Pelajaran";
 }
 
+// Perhatikan: Log Aktivitas TIDAK difilter per mapel (selalu utuh seluruh aktivitas anak)
 function getFilteredDataForActiveMapel() {
   const allMaterials = cachedDashboardData?.all_materials || [];
   const allTryouts = cachedDashboardData?.tryouts || [];
@@ -65,12 +69,52 @@ function getFilteredDataForActiveMapel() {
       String(t.subject_id || "") === String(activeMapelTab) ||
       String(t.nama_mapel || "").toLowerCase() === subNameLower,
   );
-  const logs = allLogs.filter((l) => {
-    const text = `${l.aktivitas || ""} ${l.detail || ""}`.toLowerCase();
-    return text.includes(subNameLower) || text.includes("login");
+
+  return {
+    materials,
+    tryouts,
+    logs: allLogs, // Utuh tanpa filter mapel
+    subjectName: subName,
+  };
+}
+
+// Kelompokkan riwayat tryout per judul/paket simulasi agar tiap simulasi punya grafik sendiri
+function groupTryoutsByPackage(tryouts) {
+  const groups = new Map();
+
+  (tryouts || []).forEach((t) => {
+    const key = String(
+      t.package_id || `${t.nama_mapel || ""}__${t.judul_tryout || ""}`,
+    ).trim();
+    if (!groups.has(key)) {
+      groups.set(key, {
+        key,
+        package_id: t.package_id || null,
+        judul_tryout: t.judul_tryout || "Simulasi TKA",
+        nama_mapel: t.nama_mapel || "-",
+        attempts: [],
+      });
+    }
+    groups.get(key).attempts.push(t);
   });
 
-  return { materials, tryouts, logs, subjectName: subName };
+  // Urutkan setiap percobaan di dalam paket dari terlama -> terbaru (Coba #1, #2, #3...)
+  return Array.from(groups.values()).map((grp) => {
+    const sortedAttempts = [...grp.attempts].sort(
+      (a, b) => new Date(a.created_at) - new Date(b.created_at),
+    );
+    const latest = sortedAttempts[sortedAttempts.length - 1];
+    return {
+      ...grp,
+      attempts: sortedAttempts.map((a, idx) => ({
+        ...a,
+        attempt_number: idx + 1,
+        skor: Number(a.skor) || 0,
+      })),
+      latest_score: latest ? Number(latest.skor) || 0 : 0,
+      latest_date: latest ? latest.created_at : null,
+    };
+  });
 }
 
 function renderSubjectMasteryChart(subjectStats) {
@@ -134,57 +178,7 @@ function renderSubjectMasteryChart(subjectStats) {
   });
 }
 
-function renderTryoutTrendChart(tryouts) {
-  const card = document.getElementById("tryoutTrendCard");
-  if (!tryouts || tryouts.length === 0) {
-    card.style.display = "none";
-    return;
-  }
-
-  card.style.display = "block";
-  const ordered = [...tryouts].reverse();
-  const labels = ordered.map((t, i) => {
-    const dt = new Date(t.created_at).toLocaleDateString("id-ID", {
-      day: "2-digit",
-      month: "short",
-    });
-    return `#${i + 1} (${dt})`;
-  });
-  const scores = ordered.map((t) => Number(t.skor) || 0);
-
-  const ctx = document.getElementById("chartTryoutTrend").getContext("2d");
-  if (tryoutTrendChart) tryoutTrendChart.destroy();
-
-  tryoutTrendChart = new Chart(ctx, {
-    type: "line",
-    data: {
-      labels,
-      datasets: [
-        {
-          label: "Skor Simulasi",
-          data: scores,
-          borderColor: "#0F172A",
-          backgroundColor: "rgba(15, 23, 42, 0.08)",
-          borderWidth: 2.2,
-          pointBackgroundColor: "#059669",
-          pointRadius: 4.5,
-          tension: 0.25,
-          fill: true,
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
-      scales: {
-        y: { min: 0, max: 100, ticks: { font: { size: 10 } } },
-        x: { ticks: { font: { size: 10 } } },
-      },
-    },
-  });
-}
-
+// Grafik Riwayat Percobaan Per Bab (Menampilkan seluruh naik-turun skor)
 function renderParentMaterialChart(mat) {
   const key = String(mat.id || mat.bab);
   const canvas = document.getElementById(`pMatChart_${key}`);
@@ -195,29 +189,38 @@ function renderParentMaterialChart(mat) {
     parentMatChartInstance = null;
   }
 
-  const attempts = Array.isArray(mat.attempts) ? mat.attempts : [];
+  let attempts = Array.isArray(mat.attempts) ? [...mat.attempts] : [];
   let labels = ["Belum Dikerjakan"];
   let scores = [0];
 
   if (attempts.length > 0) {
+    // Pastikan urut kronologis (Coba #1, #2, #3...)
+    attempts.sort((a, b) => {
+      if (a.attempt_number && b.attempt_number) {
+        return Number(a.attempt_number) - Number(b.attempt_number);
+      }
+      return new Date(a.created_at || 0) - new Date(b.created_at || 0);
+    });
     labels = attempts.map((a, i) => `Coba #${a.attempt_number || i + 1}`);
     scores = attempts.map((a) => Number(a.skor) || 0);
   } else if (mat.status_belajar === "tuntas") {
-    labels = ["Skor Akhir", "Target"];
-    scores = [100, 100];
+    labels = ["Skor Terakhir"];
+    scores = [100];
   } else if (mat.status_belajar === "belum_tuntas") {
-    labels = ["Skor Terakhir", "Target"];
-    scores = [Number(mat.skor_evaluasi) || 0, 100];
+    labels = ["Skor Terakhir"];
+    scores = [Number(mat.skor_evaluasi) || 0];
   }
 
-  const isTuntas = mat.status_belajar === "tuntas";
+  const latestScore = scores[scores.length - 1] || 0;
+  const isTuntas = latestScore >= 100;
+
   parentMatChartInstance = new Chart(canvas.getContext("2d"), {
     type: "line",
     data: {
       labels,
       datasets: [
         {
-          label: "Skor",
+          label: "Skor Evaluasi",
           data: scores,
           borderColor: isTuntas ? "#059669" : "#2563EB",
           backgroundColor: isTuntas
@@ -227,7 +230,8 @@ function renderParentMaterialChart(mat) {
           tension: 0.25,
           fill: true,
           pointBackgroundColor: isTuntas ? "#059669" : "#2563EB",
-          pointRadius: 4.5,
+          pointRadius: 5,
+          pointHoverRadius: 6,
         },
       ],
     },
@@ -246,6 +250,60 @@ function renderParentMaterialChart(mat) {
 window.toggleParentMatChart = (key) => {
   openParentChartMatId = openParentChartMatId === key ? null : key;
   renderFilteredMaterials();
+};
+
+// Grafik Riwayat Percobaan Per Paket Simulasi TKA (Terpisah tiap simulasi)
+function renderParentSimChart(grp, safeDomId) {
+  const canvas = document.getElementById(`pSimChart_${safeDomId}`);
+  if (!canvas || typeof Chart === "undefined") return;
+
+  if (parentSimChartInstance) {
+    parentSimChartInstance.destroy();
+    parentSimChartInstance = null;
+  }
+
+  const attempts = grp.attempts || [];
+  const labels = attempts.map((a) => `Coba #${a.attempt_number}`);
+  const scores = attempts.map((a) => Number(a.skor) || 0);
+  const latestScore = scores.length > 0 ? scores[scores.length - 1] : 0;
+  const isGood = latestScore >= 80;
+
+  parentSimChartInstance = new Chart(canvas.getContext("2d"), {
+    type: "line",
+    data: {
+      labels,
+      datasets: [
+        {
+          label: "Skor Simulasi",
+          data: scores,
+          borderColor: isGood ? "#059669" : "#0F172A",
+          backgroundColor: isGood
+            ? "rgba(5, 150, 105, 0.12)"
+            : "rgba(15, 23, 42, 0.08)",
+          borderWidth: 2.5,
+          tension: 0.25,
+          fill: true,
+          pointBackgroundColor: isGood ? "#059669" : "#2563EB",
+          pointRadius: 5,
+          pointHoverRadius: 6,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { min: 0, max: 100, ticks: { stepSize: 25, font: { size: 10 } } },
+        x: { ticks: { font: { size: 10 } } },
+      },
+    },
+  });
+}
+
+window.toggleParentSimChart = (key) => {
+  openParentChartSimKey = openParentChartSimKey === key ? null : key;
+  renderFilteredTryouts(getFilteredDataForActiveMapel().tryouts);
 };
 
 function formatSimpleLogItem(l) {
@@ -328,6 +386,8 @@ function renderFilteredMaterials() {
     .map((m) => {
       const matKey = String(m.id || m.bab);
       const isChartOpen = openParentChartMatId === matKey;
+      const attemptCount = Array.isArray(m.attempts) ? m.attempts.length : 0;
+
       let badgeBg = "#F1F5F9";
       let badgeColor = "#475569";
       let badgeText = "Belum";
@@ -358,6 +418,7 @@ function renderFilteredMaterials() {
             <div style="min-width:0;flex:1;">
               <div style="font-size:0.7rem;font-weight:700;color:#475569;">
                 ${activeMapelTab === "ALL" ? `${m.nama_mapel} • ` : ""}${m.bab}
+                ${attemptCount > 0 ? `<span style="color:#64748B;font-weight:600;"> • ${attemptCount}x coba</span>` : ""}
               </div>
               <div style="font-weight:700;font-size:0.86rem;color:#0F172A;margin-top:2px;line-height:1.35;">${m.judul}</div>
             </div>
@@ -368,7 +429,7 @@ function renderFilteredMaterials() {
               <button
                 type="button"
                 onclick="toggleParentMatChart('${matKey.replace(/'/g, "\\'")}')"
-                title="Lihat Grafik Bab"
+                title="Lihat Grafik Riwayat Percobaan Bab Ini"
                 style="width:28px;height:28px;border-radius:6px;border:1px solid ${isChartOpen ? "#0F172A" : "#CBD5E1"};background:${isChartOpen ? "#0F172A" : "#FFFFFF"};color:${isChartOpen ? "#FFFFFF" : "#334155"};display:inline-flex;align-items:center;justify-content:center;cursor:pointer;"
               >
                 ${PARENT_CHART_ICON}
@@ -379,7 +440,11 @@ function renderFilteredMaterials() {
             <div class="bab-progress-fill" style="width:${barWidth}%;background:${barColor};"></div>
           </div>
           <div style="display:${isChartOpen ? "block" : "none"};margin-top:10px;padding-top:10px;border-top:1px dashed #CBD5E1;">
-            <div style="height:140px;width:100%;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;padding:6px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <span style="font-size:0.72rem;font-weight:700;color:#0F172A;">Riwayat Skor Percobaan (${attemptCount > 0 ? `${attemptCount}x coba` : "Skor saat ini"})</span>
+              <span style="font-size:0.68rem;color:#64748B;">Target: 100</span>
+            </div>
+            <div style="height:150px;width:100%;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;padding:6px;">
               <canvas id="pMatChart_${matKey}"></canvas>
             </div>
           </div>
@@ -396,30 +461,77 @@ function renderFilteredMaterials() {
   }
 }
 
+// Render Simulasi TKA dipisah per paket (masing-masing punya tombol grafik sendiri)
 function renderFilteredTryouts(tryouts) {
-  renderTryoutTrendChart(tryouts);
+  const trendCard = document.getElementById("tryoutTrendCard");
+  if (trendCard) trendCard.style.display = "none"; // Sembunyikan grafik gabungan lama
+
   const tryList = document.getElementById("pTryoutList");
-  if (!tryouts || tryouts.length === 0) {
+  const grouped = groupTryoutsByPackage(tryouts);
+
+  if (grouped.length === 0) {
     tryList.innerHTML =
       '<p style="font-size:0.82rem;color:#64748B;text-align:center;padding:14px;background:#F8FAFC;border-radius:8px;border:1px dashed #CBD5E1;">Belum ada riwayat Simulasi TKA pada mata pelajaran ini.</p>';
     return;
   }
 
-  tryList.innerHTML = tryouts
-    .map(
-      (t) => `
-        <div class="tryout-item" style="border:1px solid #E2E8F0;border-radius:10px;padding:12px;background:#FFFFFF;">
-          <div>
-            <div style="font-weight:700;font-size:0.86rem;color:#0F172A;">${t.judul_tryout}</div>
-            <div style="font-size:0.74rem;color:#64748B;">${t.nama_mapel} • ${new Date(t.created_at).toLocaleDateString("id-ID")}</div>
+  tryList.innerHTML = grouped
+    .map((grp, idx) => {
+      const safeDomId = String(idx);
+      const isChartOpen = openParentChartSimKey === grp.key;
+      const attemptCount = grp.attempts.length;
+      const scoreColor = grp.latest_score >= 80 ? "#059669" : "#0F172A";
+      const safeKeyAttr = grp.key.replace(/'/g, "\\'");
+
+      return `
+        <div style="border:1px solid #E2E8F0;border-radius:10px;padding:12px;background:#FFFFFF;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div style="min-width:0;flex:1;">
+              <div style="font-weight:700;font-size:0.88rem;color:#0F172A;">${grp.judul_tryout}</div>
+              <div style="font-size:0.73rem;color:#64748B;margin-top:2px;">
+                ${grp.nama_mapel} • ${attemptCount}x dikerjakan
+                ${grp.latest_date ? ` • Terakhir ${new Date(grp.latest_date).toLocaleDateString("id-ID")}` : ""}
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+              <div style="text-align:right;">
+                <div style="font-size:1.15rem;font-weight:800;color:${scoreColor};line-height:1;">${grp.latest_score}</div>
+                <div style="font-size:0.62rem;color:#64748B;">Skor akhir</div>
+              </div>
+              <button
+                type="button"
+                onclick="toggleParentSimChart('${safeKeyAttr}')"
+                title="Lihat Grafik Riwayat Simulasi Ini"
+                style="width:32px;height:32px;border-radius:8px;border:1px solid ${isChartOpen ? "#0F172A" : "#CBD5E1"};background:${isChartOpen ? "#0F172A" : "#FFFFFF"};color:${isChartOpen ? "#FFFFFF" : "#334155"};display:inline-flex;align-items:center;justify-content:center;cursor:pointer;"
+              >
+                ${PARENT_CHART_ICON}
+              </button>
+            </div>
           </div>
-          <div class="tryout-score" style="color:${Number(t.skor) >= 80 ? "#059669" : "#0F172A"};">${t.skor}</div>
+
+          <div style="display:${isChartOpen ? "block" : "none"};margin-top:12px;padding-top:10px;border-top:1px dashed #CBD5E1;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <span style="font-size:0.72rem;font-weight:700;color:#0F172A;">Grafik Skor: ${grp.judul_tryout} (${attemptCount}x coba)</span>
+              <span style="font-size:0.68rem;color:#64748B;">Target: 100</span>
+            </div>
+            <div style="height:155px;width:100%;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:6px;">
+              <canvas id="pSimChart_${safeDomId}"></canvas>
+            </div>
+          </div>
         </div>
-      `,
-    )
+      `;
+    })
     .join("");
+
+  if (openParentChartSimKey) {
+    const idx = grouped.findIndex((g) => g.key === openParentChartSimKey);
+    if (idx !== -1) {
+      setTimeout(() => renderParentSimChart(grouped[idx], String(idx)), 0);
+    }
+  }
 }
 
+// Render Log Aktivitas UTUH (Berdiri sendiri, tidak terikat mapel)
 function renderFilteredLogs(rawLogs) {
   const logList = document.getElementById("pActivityLogs");
   if (!rawLogs || rawLogs.length === 0) {
@@ -433,6 +545,8 @@ function renderFilteredLogs(rawLogs) {
     .filter((item) =>
       activeLogFilter === "all" ? true : item.category === activeLogFilter,
     );
+
+  const infoNote = `<div style="font-size:0.72rem;color:#64748B;margin-bottom:4px;">Menampilkan seluruh aktivitas anak dari semua mata pelajaran.</div>`;
 
   const filterBar = `
     <div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
@@ -472,12 +586,12 @@ function renderFilteredLogs(rawLogs) {
           })
           .join("");
 
-  logList.innerHTML = filterBar + itemsHtml;
+  logList.innerHTML = infoNote + filterBar + itemsHtml;
 }
 
 window._setLogFilter = (f) => {
   activeLogFilter = f;
-  renderFilteredLogs(getFilteredDataForActiveMapel().logs);
+  renderFilteredLogs(cachedDashboardData?.logs || []);
 };
 
 function buildDiagnosticPanel(
@@ -660,6 +774,7 @@ function updateViewForActiveMapel() {
 function selectMapelTab(tabId) {
   activeMapelTab = String(tabId);
   openParentChartMatId = null;
+  openParentChartSimKey = null;
 
   const container = document.getElementById("mapelTabsContainer");
   container.querySelectorAll(".mapel-pill").forEach((btn) => {
