@@ -1132,7 +1132,7 @@
             </div>
           </div>
 
-          <div class="grid-3" style="margin-bottom: 12px">
+          <div class="grid-2" style="margin-bottom: 8px">
             <div>
               <label
                 for="tierLevel"
@@ -1165,12 +1165,31 @@
                 required
               />
             </div>
+          </div>
+
+          <div class="grid-2" style="margin-bottom: 12px">
+            <div>
+              <label
+                for="tierQuotaBankSim"
+                class="form-label"
+                style="font-size: 0.75rem"
+                >Kuota Simulasi Terbuka</label
+              >
+              <input
+                type="number"
+                id="tierQuotaBankSim"
+                class="form-input"
+                min="0"
+                value="1"
+                required
+              />
+            </div>
             <div>
               <label
                 for="tierQuotaSim"
                 class="form-label"
                 style="font-size: 0.75rem"
-                >Kuota Percobaan Simulasi</label
+                >Maks. Percobaan per Simulasi</label
               >
               <input
                 type="number"

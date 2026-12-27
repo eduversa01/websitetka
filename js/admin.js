@@ -28,6 +28,7 @@ let subscriptionTiers = [
     nama_label: "FREE (Trial)",
     level: 1,
     kuota_bab: 2,
+    kuota_bank_simulasi: 1,
     kuota_simulasi: 1,
   },
   {
@@ -36,6 +37,7 @@ let subscriptionTiers = [
     nama_label: "BASIC",
     level: 2,
     kuota_bab: 5,
+    kuota_bank_simulasi: 3,
     kuota_simulasi: 2,
   },
   {
@@ -44,6 +46,7 @@ let subscriptionTiers = [
     nama_label: "PREMIUM",
     level: 3,
     kuota_bab: 9999,
+    kuota_bank_simulasi: 999,
     kuota_simulasi: 999,
   },
 ];
@@ -3050,6 +3053,10 @@ function renderDynamicTiers() {
     .map((t) => {
       const babText =
         t.kuota_bab >= 9999 ? "Tanpa Batas" : `${t.kuota_bab} Bab`;
+      const bankSimText =
+        (t.kuota_bank_simulasi ?? 1) >= 999
+          ? "Tanpa Batas"
+          : `${t.kuota_bank_simulasi ?? 1} Simulasi`;
       const simText =
         t.kuota_simulasi >= 999
           ? "Tanpa Batas"
@@ -3063,7 +3070,7 @@ function renderDynamicTiers() {
               <span style="font-size:0.72rem;color:#64748B;">(<code>${escapeHtmlBulk(t.slug)}</code>)</span>
             </div>
             <div style="font-size:0.76rem;color:#334155;margin-top:4px;">
-              Akses Bab: <strong>${babText}</strong> &nbsp;•&nbsp; Simulasi TKA: <strong>${simText}</strong>
+              Bab: <strong>${babText}</strong> &nbsp;•&nbsp; Simulasi Terbuka: <strong>${bankSimText}</strong> &nbsp;•&nbsp; Percobaan: <strong>${simText}</strong>
             </div>
           </div>
           <div style="display:flex;gap:6px;">
@@ -3084,6 +3091,8 @@ window.editTierDynamic = (id) => {
   document.getElementById("tierLabel").value = t.nama_label;
   document.getElementById("tierLevel").value = t.level;
   document.getElementById("tierQuotaBab").value = t.kuota_bab;
+  document.getElementById("tierQuotaBankSim").value =
+    t.kuota_bank_simulasi ?? 1;
   document.getElementById("tierQuotaSim").value = t.kuota_simulasi;
 
   document.getElementById("formTierTitle").textContent =
@@ -3491,6 +3500,10 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("tierQuotaBab").value,
         10,
       );
+      const qBankSimVal = parseInt(
+        document.getElementById("tierQuotaBankSim").value,
+        10,
+      );
       const qSimVal = parseInt(
         document.getElementById("tierQuotaSim").value,
         10,
@@ -3504,6 +3517,7 @@ document.addEventListener("DOMContentLoaded", () => {
         p_nama_label: labelVal,
         p_level: Number.isNaN(levelVal) ? 1 : levelVal,
         p_kuota_bab: Number.isNaN(qBabVal) ? 0 : qBabVal,
+        p_kuota_bank_simulasi: Number.isNaN(qBankSimVal) ? 1 : qBankSimVal,
         p_kuota_simulasi: Number.isNaN(qSimVal) ? 0 : qSimVal,
       });
 
