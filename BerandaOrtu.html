@@ -8,47 +8,34 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
-      /* ==========================================
-         RESPONSIVE LAYOUT PORTAL ORANG TUA
-         (Mobile < 640px | Tablet >= 640px | Desktop >= 1024px)
-         ========================================== */
       .ortu-container {
         width: 100%;
         max-width: 480px;
         min-height: 100vh;
         margin: 0 auto;
-        padding: 16px 16px 36px;
+        padding: 16px 16px 40px;
         background: #ffffff;
         box-sizing: border-box;
       }
 
-      .ortu-hero-grid {
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: 12px;
-        margin-bottom: 14px;
-      }
-
-      .ortu-charts-grid {
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: 14px;
-        margin-bottom: 18px;
-      }
-
-      .ortu-bottom-grid {
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: 18px;
-        margin-bottom: 20px;
+      /* Navigasi Utama Pilih Mapel (Sticky) */
+      .mapel-sticky-bar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: rgba(255, 255, 255, 0.96);
+        backdrop-filter: blur(6px);
+        padding: 10px 0 12px;
+        margin-bottom: 12px;
+        border-bottom: 1px solid #e2e8f0;
       }
 
       .mapel-nav-wrapper {
         display: flex;
         align-items: center;
         gap: 6px;
-        margin-bottom: 10px;
       }
+
       .mapel-nav-btn {
         flex-shrink: 0;
         width: 30px;
@@ -61,66 +48,53 @@
         align-items: center;
         justify-content: center;
         cursor: pointer;
-        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
-        transition: all 0.15s ease;
       }
-      .mapel-nav-btn:hover:not(:disabled) {
-        background: #0f172a;
-        color: #ffffff;
-        border-color: #0f172a;
-      }
+
       .mapel-nav-btn:disabled {
         opacity: 0.35;
         cursor: default;
-        box-shadow: none;
       }
+
       .mapel-tabs-scroll {
         flex: 1;
         min-width: 0;
         display: flex;
-        gap: 6px;
+        gap: 8px;
         overflow-x: auto;
         scroll-behavior: smooth;
-        padding: 3px 2px 7px 2px;
-        scrollbar-width: thin;
-        scrollbar-color: #94a3b8 #f1f5f9;
+        padding: 2px;
+        scrollbar-width: none;
       }
       .mapel-tabs-scroll::-webkit-scrollbar {
-        height: 5px;
+        display: none;
       }
-      .mapel-tabs-scroll::-webkit-scrollbar-track {
-        background: #f1f5f9;
-        border-radius: 999px;
-      }
-      .mapel-tabs-scroll::-webkit-scrollbar-thumb {
-        background: #94a3b8;
-        border-radius: 999px;
-      }
-      .mapel-tabs-scroll::-webkit-scrollbar-thumb:hover {
-        background: #64748b;
-      }
+
       .mapel-pill {
         flex-shrink: 0;
-        padding: 6px 12px;
+        padding: 8px 14px;
         border-radius: 999px;
-        border: 1px solid #cbd5e1;
+        border: 1.5px solid #cbd5e1;
         background: #ffffff;
         color: #334155;
-        font-size: 0.75rem;
-        font-weight: 600;
+        font-size: 0.8rem;
+        font-weight: 700;
         cursor: pointer;
         transition: all 0.15s ease;
       }
+
       .mapel-pill.active {
         background: #0f172a;
         color: #ffffff;
         border-color: #0f172a;
+        box-shadow: 0 3px 8px rgba(15, 23, 42, 0.16);
       }
+
+      /* 3 KPI Mini */
       .kpi-grid {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
         gap: 8px;
-        margin-bottom: 16px;
+        margin-bottom: 14px;
       }
       .kpi-box {
         background: #f8fafc;
@@ -138,8 +112,35 @@
         font-size: 0.66rem;
         color: #64748b;
         margin-top: 2px;
-        line-height: 1.25;
       }
+
+      /* Sub-Tab: Materi | Simulasi | Log */
+      .subtab-bar {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        background: #f1f5f9;
+        padding: 5px;
+        border-radius: 10px;
+        margin-bottom: 14px;
+      }
+      .subtab-btn {
+        padding: 8px 6px;
+        border: none;
+        border-radius: 8px;
+        background: transparent;
+        color: #475569;
+        font-size: 0.76rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .subtab-btn.active {
+        background: #ffffff;
+        color: #0f172a;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+      }
+
       .focus-subbox {
         background: #ffffff;
         border: 1px solid #fde68a;
@@ -147,6 +148,7 @@
         padding: 9px 10px;
         margin-top: 8px;
       }
+
       .report-action-bar {
         display: grid;
         grid-template-columns: 1.35fr 1fr;
@@ -155,6 +157,7 @@
         padding-top: 10px;
         border-top: 1px dashed #fcd34d;
       }
+
       .bab-progress-bar {
         width: 100%;
         height: 6px;
@@ -168,6 +171,13 @@
         border-radius: 999px;
       }
 
+      .ortu-summary-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+
       /* Tablet (layar >= 640px) */
       @media (min-width: 640px) {
         .ortu-container {
@@ -179,20 +189,8 @@
           border: 1px solid #e2e8f0;
           box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
         }
-
-        .ortu-charts-grid {
-          grid-template-columns: repeat(2, 1fr);
-          align-items: stretch;
-        }
-
-        .kpi-grid {
-          gap: 12px;
-        }
-        .kpi-box {
-          padding: 14px 12px;
-        }
         .kpi-val {
-          font-size: 1.25rem;
+          font-size: 1.2rem;
         }
         .kpi-lbl {
           font-size: 0.72rem;
@@ -202,29 +200,14 @@
       /* Desktop (layar >= 1024px) */
       @media (min-width: 1024px) {
         .ortu-container {
-          max-width: 1080px;
+          max-width: 1040px;
           margin: 32px auto;
-          padding: 30px 36px 42px;
+          padding: 28px 36px 40px;
         }
-
-        .ortu-hero-grid {
-          grid-template-columns: 1fr 1.25fr;
-          align-items: stretch;
-          gap: 16px;
-          margin-bottom: 18px;
-        }
-
-        .ortu-hero-grid > div {
-          margin-bottom: 0 !important;
-          display: flex;
-          flex-direction: column;
-          justify-content: space-between;
-        }
-
-        .ortu-bottom-grid {
-          grid-template-columns: 1fr 1fr;
+        .ortu-summary-grid {
+          grid-template-columns: 0.9fr 1.1fr;
           align-items: start;
-          gap: 20px;
+          gap: 16px;
         }
       }
     </style>
@@ -237,7 +220,7 @@
         style="
           border-bottom: 1px solid #e2e8f0;
           padding-bottom: 12px;
-          margin-bottom: 16px;
+          margin-bottom: 14px;
         "
       >
         <div class="top-bar-brand">
@@ -247,9 +230,9 @@
             onerror="this.style.display = 'none'"
           />
           <div>
-            <h1 style="font-size: 1.05rem; color: #0f172a">Portal Orang Tua</h1>
+            <h1 style="font-size: 1.02rem; color: #0f172a">Portal Orang Tua</h1>
             <span style="font-size: 0.72rem; color: #64748b"
-              >Monitoring Hasil Belajar Siswa</span
+              >Monitoring Perkembangan Belajar Anak</span
             >
           </div>
         </div>
@@ -266,38 +249,204 @@
             padding: 6px 12px;
             border-radius: 6px;
             font-weight: 600;
-            font-size: 0.76rem;
+            font-size: 0.75rem;
             cursor: pointer;
           "
         >
-          <svg
-            width="13"
-            height="13"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.6"
-          >
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-            <polyline points="16 17 21 12 16 7" />
-            <line x1="21" y1="12" x2="9" y2="12" />
-          </svg>
           Keluar
         </button>
       </div>
 
-      <!-- HERO GRID: IDENTITAS SISWA + DIAGNOSTIK (2 Kolom di Desktop) -->
-      <div class="ortu-hero-grid">
-        <!-- KARTU IDENTITAS SISWA & STATUS PAKET -->
+      <!-- KARTU IDENTITAS SISWA (RINGKAS) -->
+      <div
+        style="
+          background: #0f172a;
+          color: #ffffff;
+          border-radius: 12px;
+          padding: 14px 16px;
+          margin-bottom: 10px;
+        "
+      >
         <div
-          class="student-card"
           style="
-            background: #0f172a;
-            color: white;
-            border: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+          "
+        >
+          <div>
+            <h2 id="pNamaAnak" style="color: #ffffff; font-size: 1.08rem">
+              Memuat data...
+            </h2>
+            <p
+              id="pSekolahAnak"
+              style="color: #94a3b8; font-size: 0.78rem; margin-top: 2px"
+            >
+              -
+            </p>
+          </div>
+          <span
+            id="pTierAnak"
+            style="
+              background: #1e293b;
+              color: #e2e8f0;
+              border: 1px solid #334155;
+              font-size: 0.68rem;
+              font-weight: 700;
+              padding: 3px 8px;
+              border-radius: 5px;
+              white-space: nowrap;
+            "
+            >-</span
+          >
+        </div>
+        <div
+          style="
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            font-size: 0.72rem;
+            color: #cbd5e1;
+          "
+        >
+          <div>
+            Login Terakhir:
+            <strong id="pLastLogin" style="color: #ffffff">-</strong>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px">
+            <span
+              >Paket s.d.
+              <strong id="pExpiredAt" style="color: #38bdf8">-</strong></span
+            >
+            <a
+              id="btnRenewWa"
+              href="#"
+              target="_blank"
+              rel="noopener"
+              style="
+                display: none;
+                background: #f59e0b;
+                color: #0f172a;
+                font-weight: 700;
+                font-size: 0.68rem;
+                padding: 3px 8px;
+                border-radius: 4px;
+                text-decoration: none;
+              "
+              >Perpanjang</a
+            >
+          </div>
+        </div>
+      </div>
+
+      <!-- LANGKAH 1: PILIH MATA PELAJARAN (STICKY UTAMA) -->
+      <div class="mapel-sticky-bar">
+        <div
+          style="
+            font-size: 0.68rem;
+            font-weight: 700;
+            color: #64748b;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+          "
+        >
+          Pilih Mata Pelajaran
+        </div>
+        <div class="mapel-nav-wrapper">
+          <button
+            type="button"
+            id="btnPrevMapelTab"
+            class="mapel-nav-btn"
+            aria-label="Sebelumnya"
+          >
+            &lsaquo;
+          </button>
+          <div id="mapelTabsContainer" class="mapel-tabs-scroll"></div>
+          <button
+            type="button"
+            id="btnNextMapelTab"
+            class="mapel-nav-btn"
+            aria-label="Berikutnya"
+          >
+            &rsaquo;
+          </button>
+        </div>
+      </div>
+
+      <!-- LANGKAH 2: RINGKASAN & DIAGNOSTIK KHUSUS MAPEL AKTIF -->
+      <div class="ortu-summary-grid">
+        <div>
+          <div
+            id="activeMapelTitle"
+            style="
+              font-size: 0.92rem;
+              font-weight: 800;
+              color: #0f172a;
+              margin-bottom: 8px;
+            "
+          >
+            Semua Mata Pelajaran
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi-box">
+              <div class="kpi-val" id="kpiBabTuntas">0/0</div>
+              <div class="kpi-lbl">Bab Tuntas (100)</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-val" id="kpiAvgTryout">-</div>
+              <div class="kpi-lbl">Rata-rata Simulasi</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-val" id="kpiActiveDays">0 Hari</div>
+              <div class="kpi-lbl">Aktif (7 Hari)</div>
+            </div>
+          </div>
+
+          <div
+            style="
+              background: #f8fafc;
+              border: 1px solid #e2e8f0;
+              border-radius: 10px;
+              padding: 12px;
+            "
+          >
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 6px;
+              "
+            >
+              <span style="font-size: 0.78rem; font-weight: 700; color: #0f172a"
+                >Progres Ketuntasan</span
+              >
+              <span
+                id="pProgressRatio"
+                style="font-size: 0.72rem; font-weight: 700; color: #059669"
+                >0%</span
+              >
+            </div>
+            <div style="height: 150px; width: 100%">
+              <canvas id="chartSubjectMastery"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- DIAGNOSTIK & SARAN PENDAMPINGAN -->
+        <div
+          style="
+            background: #fffbeb;
+            border: 1px solid #fde68a;
             border-radius: 12px;
-            margin-bottom: 0;
-            padding: 16px;
+            padding: 14px;
           "
         >
           <div
@@ -306,136 +455,32 @@
               justify-content: space-between;
               align-items: flex-start;
               gap: 8px;
+              margin-bottom: 6px;
+              flex-wrap: wrap;
             "
           >
-            <div>
-              <h2 id="pNamaAnak" style="color: white; font-size: 1.15rem">
-                Memuat data...
-              </h2>
-              <p
-                id="pSekolahAnak"
-                style="color: #94a3b8; font-size: 0.8rem; margin-top: 2px"
-              >
-                -
-              </p>
-            </div>
+            <h3 style="font-size: 0.88rem; color: #92400e">
+              Diagnostik & Saran Pendampingan
+            </h3>
             <span
-              id="pTierAnak"
+              id="pReadinessBadge"
               style="
-                background: #1e293b;
-                color: #e2e8f0;
-                border: 1px solid #334155;
-                font-size: 0.7rem;
+                font-size: 0.66rem;
                 font-weight: 700;
                 padding: 3px 8px;
-                border-radius: 5px;
-                white-space: nowrap;
+                border-radius: 999px;
+                background: #fef3c7;
+                color: #92400e;
               "
-              >-</span
+              >Menganalisis...</span
             >
           </div>
-
           <div
-            style="
-              margin-top: 16px;
-              padding-top: 12px;
-              border-top: 1px solid rgba(255, 255, 255, 0.1);
-              display: flex;
-              flex-direction: column;
-              gap: 6px;
-              font-size: 0.76rem;
-              color: #cbd5e1;
-            "
+            id="pWeakRecommendation"
+            style="font-size: 0.78rem; color: #334155; line-height: 1.5"
           >
-            <div>
-              Aktivitas Terakhir:
-              <strong id="pLastLogin" style="color: white">-</strong>
-            </div>
-            <div
-              style="
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                flex-wrap: wrap;
-                gap: 6px;
-              "
-            >
-              <div>
-                Masa Aktif Paket:
-                <strong id="pExpiredAt" style="color: #38bdf8">-</strong>
-              </div>
-              <a
-                id="btnRenewWa"
-                href="#"
-                target="_blank"
-                rel="noopener"
-                style="
-                  display: none;
-                  background: #f59e0b;
-                  color: #0f172a;
-                  font-weight: 700;
-                  font-size: 0.7rem;
-                  padding: 4px 10px;
-                  border-radius: 4px;
-                  text-decoration: none;
-                "
-              >
-                Perpanjang Paket
-              </a>
-            </div>
+            Memuat saran pendampingan...
           </div>
-        </div>
-
-        <!-- DIAGNOSTIK & REKOMENDASI PENDAMPINGAN ORANG TUA -->
-        <div
-          style="
-            background: #fffbeb;
-            border: 1px solid #fde68a;
-            border-radius: 12px;
-            padding: 15px;
-            margin-bottom: 0;
-          "
-        >
-          <div>
-            <div
-              style="
-                display: flex;
-                justify-content: space-between;
-                align-items: flex-start;
-                gap: 8px;
-                margin-bottom: 6px;
-              "
-            >
-              <div>
-                <h3 style="font-size: 0.88rem; color: #92400e">
-                  Diagnostik & Saran Pendampingan
-                </h3>
-                <span
-                  id="pReadinessBadge"
-                  style="
-                    display: inline-block;
-                    margin-top: 3px;
-                    font-size: 0.67rem;
-                    font-weight: 700;
-                    padding: 2px 7px;
-                    border-radius: 4px;
-                    background: #fef3c7;
-                    color: #92400e;
-                  "
-                  >Menganalisis...</span
-                >
-              </div>
-            </div>
-
-            <div
-              id="pWeakRecommendation"
-              style="font-size: 0.78rem; color: #334155; line-height: 1.5"
-            >
-              Memuat analisis kelemahan materi...
-            </div>
-          </div>
-
-          <!-- TOMBOL KIRIM RAPOR VISUAL + TEKS KE WHATSAPP -->
           <div class="report-action-bar">
             <button
               type="button"
@@ -455,23 +500,8 @@
                 cursor: pointer;
               "
             >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <circle cx="18" cy="5" r="3" />
-                <circle cx="6" cy="12" r="3" />
-                <circle cx="18" cy="19" r="3" />
-                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
-                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
-              </svg>
-              Kirim Kartu Rapor ke WA
+              Kirim Rapor ke WA
             </button>
-
             <button
               type="button"
               id="btnDownloadReportCard"
@@ -490,210 +520,91 @@
                 cursor: pointer;
               "
             >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="7 10 12 15 17 10" />
-                <line x1="12" y1="15" x2="12" y2="3" />
-              </svg>
-              Simpan Gambar Rapor
+              Simpan Gambar
             </button>
           </div>
         </div>
       </div>
 
-      <!-- 3 KARTU RINGKASAN CEPAT (KPI) -->
-      <div class="kpi-grid">
-        <div class="kpi-box">
-          <div class="kpi-val" id="kpiBabTuntas">0/0</div>
-          <div class="kpi-lbl">Bab Tuntas (Nilai 100)</div>
-        </div>
-        <div class="kpi-box">
-          <div class="kpi-val" id="kpiAvgTryout">-</div>
-          <div class="kpi-lbl">Rata-rata Skor Simulasi TKA</div>
-        </div>
-        <div class="kpi-box">
-          <div class="kpi-val" id="kpiActiveDays">0 Hari</div>
-          <div class="kpi-lbl">Hari Aktif (7 Hari Terakhir)</div>
-        </div>
+      <!-- LANGKAH 3: 3 SUB-TAB SEDERHANA -->
+      <div class="subtab-bar">
+        <button type="button" class="subtab-btn active" data-subtab="materi">
+          Materi & Bab
+        </button>
+        <button type="button" class="subtab-btn" data-subtab="simulasi">
+          Simulasi TKA
+        </button>
+        <button type="button" class="subtab-btn" data-subtab="log">
+          Log Aktivitas
+        </button>
       </div>
 
-      <!-- GRAFIK RINGKASAN & TREN (2 Kolom di Tablet & Desktop) -->
-      <div class="ortu-charts-grid">
-        <!-- GRAFIK KETUNTASAN BELAJAR PER MATA PELAJARAN -->
+      <!-- PANEL SUB-TAB 1: MATERI & BAB -->
+      <div id="panelMateri">
         <div
           style="
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 12px;
-            padding: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
           "
         >
-          <div
+          <span style="font-size: 0.84rem; font-weight: 700; color: #0f172a"
+            >Daftar Bab (Urut Abjad)</span
+          >
+          <label
             style="
-              display: flex;
-              justify-content: space-between;
+              display: inline-flex;
               align-items: center;
-              margin-bottom: 6px;
+              gap: 5px;
+              font-size: 0.73rem;
+              color: #475569;
+              font-weight: 600;
+              cursor: pointer;
             "
           >
-            <h3 style="font-size: 0.86rem; color: #0f172a">
-              Ringkasan Ketuntasan per Mata Pelajaran
-            </h3>
-            <span
-              id="pProgressRatio"
-              style="font-size: 0.74rem; font-weight: 700; color: #059669"
-              >0/0 Bab</span
-            >
-          </div>
-          <p style="font-size: 0.71rem; color: #64748b; margin-bottom: 10px">
-            Persentase bab yang telah diselesaikan dengan nilai sempurna (100).
-          </p>
-          <div style="height: 175px; width: 100%">
-            <canvas id="chartSubjectMastery"></canvas>
-          </div>
+            <input type="checkbox" id="chkOnlyIncomplete" />
+            Perlu Perhatian Saja
+          </label>
         </div>
+        <div
+          id="pMaterialsList"
+          style="display: flex; flex-direction: column; gap: 8px"
+        ></div>
+      </div>
 
-        <!-- GRAFIK TREN NILAI SIMULASI TKA -->
+      <!-- PANEL SUB-TAB 2: SIMULASI TKA -->
+      <div id="panelSimulasi" style="display: none">
         <div
           id="tryoutTrendCard"
           style="
             display: none;
             background: #f8fafc;
             border: 1px solid #e2e8f0;
-            border-radius: 12px;
+            border-radius: 10px;
             padding: 14px;
+            margin-bottom: 14px;
           "
         >
-          <h3 style="font-size: 0.86rem; color: #0f172a; margin-bottom: 4px">
-            Grafik Perkembangan Skor Simulasi TKA
+          <h3 style="font-size: 0.84rem; color: #0f172a; margin-bottom: 4px">
+            Grafik Perkembangan Skor Simulasi
           </h3>
-          <p style="font-size: 0.71rem; color: #64748b; margin-bottom: 10px">
-            Memantau kenaikan atau penurunan skor dari setiap sesi ujian CAT.
-          </p>
-          <div style="height: 175px; width: 100%">
+          <div style="height: 165px; width: 100%">
             <canvas id="chartTryoutTrend"></canvas>
           </div>
         </div>
+        <div
+          id="pTryoutList"
+          style="display: flex; flex-direction: column; gap: 8px"
+        ></div>
       </div>
 
-      <!-- RAPOR KETUNTASAN PER BAB (DIPISAH PER TAB MAPEL + PROGRESS BAR) -->
-      <div
-        style="
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          margin-bottom: 8px;
-          flex-wrap: wrap;
-          gap: 8px;
-        "
-      >
-        <h3 style="font-size: 0.92rem; color: #0f172a">
-          Rapor Ketuntasan per Bab
-        </h3>
-        <label
-          style="
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            font-size: 0.74rem;
-            color: #475569;
-            font-weight: 600;
-            cursor: pointer;
-          "
-        >
-          <input type="checkbox" id="chkOnlyIncomplete" />
-          Perlu Perhatian Saja
-        </label>
-      </div>
-
-      <!-- NAVIGASI TOMBOL PINDAH TAB + HORIZONTAL SCROLLBAR -->
-      <div class="mapel-nav-wrapper">
-        <button
-          type="button"
-          id="btnPrevMapelTab"
-          class="mapel-nav-btn"
-          aria-label="Tab Mata Pelajaran Sebelumnya"
-          title="Tab Sebelumnya"
-        >
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <polyline points="15 18 9 12 15 6" />
-          </svg>
-        </button>
-
-        <div id="mapelTabsContainer" class="mapel-tabs-scroll"></div>
-
-        <button
-          type="button"
-          id="btnNextMapelTab"
-          class="mapel-nav-btn"
-          aria-label="Tab Mata Pelajaran Berikutnya"
-          title="Tab Berikutnya"
-        >
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <polyline points="9 18 15 12 9 6" />
-          </svg>
-        </button>
-      </div>
-
-      <!-- DAFTAR BAB SESUAI TAB AKTIF -->
-      <div
-        id="pMaterialsList"
-        style="
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-          margin-bottom: 22px;
-        "
-      ></div>
-
-      <!-- BOTTOM GRID: RIWAYAT SIMULASI & LOG AKTIVITAS (2 Kolom di Desktop) -->
-      <div class="ortu-bottom-grid">
-        <!-- RIWAYAT NILAI SIMULASI TKA -->
-        <div>
-          <h3 style="font-size: 0.9rem; color: #0f172a; margin-bottom: 10px">
-            Riwayat Nilai Simulasi TKA
-          </h3>
-          <div
-            id="pTryoutList"
-            style="display: flex; flex-direction: column; gap: 8px"
-          ></div>
-        </div>
-
-        <!-- LOG AKTIVITAS BELAJAR -->
-        <div>
-          <h3 style="font-size: 0.9rem; color: #0f172a; margin-bottom: 10px">
-            Log Aktivitas Belajar
-          </h3>
-          <div
-            id="pActivityLogs"
-            style="display: flex; flex-direction: column; gap: 8px"
-          ></div>
-        </div>
+      <!-- PANEL SUB-TAB 3: LOG AKTIVITAS -->
+      <div id="panelLog" style="display: none">
+        <div
+          id="pActivityLogs"
+          style="display: flex; flex-direction: column; gap: 8px"
+        ></div>
       </div>
 
       <!-- TOMBOL HUBUNGI ADMIN VIA WHATSAPP -->
@@ -709,28 +620,16 @@
           gap: 8px;
           width: 100%;
           max-width: 420px;
-          margin: 0 auto;
+          margin: 24px auto 0;
           background: #16a34a;
           color: #ffffff;
           font-weight: 700;
-          font-size: 0.86rem;
-          padding: 13px 16px;
+          font-size: 0.84rem;
+          padding: 12px 14px;
           border-radius: 10px;
           text-decoration: none;
         "
       >
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-        >
-          <path
-            d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"
-          />
-        </svg>
         Hubungi Admin via WhatsApp
       </a>
     </main>
