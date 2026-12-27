@@ -11,7 +11,7 @@ const parentToken = localStorage.getItem("eduversa_parent_token");
 let subjectMasteryChart = null;
 let cachedDashboardData = null;
 let activeMapelTab = "ALL";
-let activeSubTab = "materi"; // 'materi' | 'simulasi' | 'log'
+let activeSubTab = "materi"; // 'materi' | 'simulasi'
 let mapelTabsList = [];
 let adminWhatsappNumber = "6285179838108";
 
@@ -43,17 +43,14 @@ function getActiveSubjectName() {
   return found ? found.nama_mapel : "Mata Pelajaran";
 }
 
-// Perhatikan: Log Aktivitas TIDAK difilter per mapel (selalu utuh seluruh aktivitas anak)
 function getFilteredDataForActiveMapel() {
   const allMaterials = cachedDashboardData?.all_materials || [];
   const allTryouts = cachedDashboardData?.tryouts || [];
-  const allLogs = cachedDashboardData?.logs || [];
 
   if (activeMapelTab === "ALL") {
     return {
       materials: allMaterials,
       tryouts: allTryouts,
-      logs: allLogs,
       subjectName: "Semua Mata Pelajaran",
     };
   }
@@ -73,7 +70,6 @@ function getFilteredDataForActiveMapel() {
   return {
     materials,
     tryouts,
-    logs: allLogs, // Utuh tanpa filter mapel
     subjectName: subName,
   };
 }
@@ -98,7 +94,6 @@ function groupTryoutsByPackage(tryouts) {
     groups.get(key).attempts.push(t);
   });
 
-  // Urutkan setiap percobaan di dalam paket dari terlama -> terbaru (Coba #1, #2, #3...)
   return Array.from(groups.values()).map((grp) => {
     const sortedAttempts = [...grp.attempts].sort(
       (a, b) => new Date(a.created_at) - new Date(b.created_at),
@@ -194,7 +189,6 @@ function renderParentMaterialChart(mat) {
   let scores = [0];
 
   if (attempts.length > 0) {
-    // Pastikan urut kronologis (Coba #1, #2, #3...)
     attempts.sort((a, b) => {
       if (a.attempt_number && b.attempt_number) {
         return Number(a.attempt_number) - Number(b.attempt_number);
@@ -463,9 +457,6 @@ function renderFilteredMaterials() {
 
 // Render Simulasi TKA dipisah per paket (masing-masing punya tombol grafik sendiri)
 function renderFilteredTryouts(tryouts) {
-  const trendCard = document.getElementById("tryoutTrendCard");
-  if (trendCard) trendCard.style.display = "none"; // Sembunyikan grafik gabungan lama
-
   const tryList = document.getElementById("pTryoutList");
   const grouped = groupTryoutsByPackage(tryouts);
 
@@ -531,8 +522,9 @@ function renderFilteredTryouts(tryouts) {
   }
 }
 
-// Render Log Aktivitas UTUH (Berdiri sendiri, tidak terikat mapel)
-function renderFilteredLogs(rawLogs) {
+// Render Log Aktivitas UTUH (Berdiri sendiri di bagian bawah, tidak terikat mapel)
+function renderStandaloneLogs() {
+  const rawLogs = cachedDashboardData?.logs || [];
   const logList = document.getElementById("pActivityLogs");
   if (!rawLogs || rawLogs.length === 0) {
     logList.innerHTML =
@@ -545,8 +537,6 @@ function renderFilteredLogs(rawLogs) {
     .filter((item) =>
       activeLogFilter === "all" ? true : item.category === activeLogFilter,
     );
-
-  const infoNote = `<div style="font-size:0.72rem;color:#64748B;margin-bottom:4px;">Menampilkan seluruh aktivitas anak dari semua mata pelajaran.</div>`;
 
   const filterBar = `
     <div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
@@ -586,12 +576,12 @@ function renderFilteredLogs(rawLogs) {
           })
           .join("");
 
-  logList.innerHTML = infoNote + filterBar + itemsHtml;
+  logList.innerHTML = filterBar + itemsHtml;
 }
 
 window._setLogFilter = (f) => {
   activeLogFilter = f;
-  renderFilteredLogs(cachedDashboardData?.logs || []);
+  renderStandaloneLogs();
 };
 
 function buildDiagnosticPanel(
@@ -712,8 +702,7 @@ function buildDiagnosticPanel(
 }
 
 function updateViewForActiveMapel() {
-  const { materials, tryouts, logs, subjectName } =
-    getFilteredDataForActiveMapel();
+  const { materials, tryouts, subjectName } = getFilteredDataForActiveMapel();
   document.getElementById("activeMapelTitle").textContent = subjectName;
 
   const total = materials.length;
@@ -753,7 +742,6 @@ function updateViewForActiveMapel() {
 
   renderFilteredMaterials();
   renderFilteredTryouts(tryouts);
-  renderFilteredLogs(logs);
 
   const summaryObj = {
     anak: cachedDashboardData.anak,
@@ -807,8 +795,6 @@ function switchSubTab(subtab) {
     subtab === "materi" ? "block" : "none";
   document.getElementById("panelSimulasi").style.display =
     subtab === "simulasi" ? "block" : "none";
-  document.getElementById("panelLog").style.display =
-    subtab === "log" ? "block" : "none";
 }
 
 function drawRoundRect(ctx, x, y, w, h, r, fill, stroke = null) {
@@ -1049,6 +1035,10 @@ async function loadParentDashboard() {
     });
   });
 
+  // Render Log Aktivitas yang berdiri sendiri (utuh, tidak ikut berubah saat ganti mapel)
+  renderStandaloneLogs();
+
+  // Render bagian mata pelajaran
   selectMapelTab("ALL");
 }
 

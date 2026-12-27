@@ -114,10 +114,10 @@
         margin-top: 2px;
       }
 
-      /* Sub-Tab: Materi | Simulasi | Log */
+      /* Sub-Tab Khusus Mapel: HANYA Materi & Bab | Simulasi TKA */
       .subtab-bar {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(2, 1fr);
         gap: 6px;
         background: #f1f5f9;
         padding: 5px;
@@ -125,12 +125,12 @@
         margin-bottom: 14px;
       }
       .subtab-btn {
-        padding: 8px 6px;
+        padding: 9px 8px;
         border: none;
         border-radius: 8px;
         background: transparent;
         color: #475569;
-        font-size: 0.76rem;
+        font-size: 0.8rem;
         font-weight: 700;
         cursor: pointer;
         transition: all 0.15s ease;
@@ -139,6 +139,13 @@
         background: #ffffff;
         color: #0f172a;
         box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+      }
+
+      /* Section Log Aktivitas Berdiri Sendiri */
+      .standalone-log-section {
+        margin-top: 26px;
+        padding-top: 20px;
+        border-top: 2px solid #e2e8f0;
       }
 
       .focus-subbox {
@@ -526,16 +533,13 @@
         </div>
       </div>
 
-      <!-- LANGKAH 3: 3 SUB-TAB SEDERHANA -->
+      <!-- LANGKAH 3: 2 SUB-TAB KHUSUS MAPEL (MATERI & BAB | SIMULASI TKA) -->
       <div class="subtab-bar">
         <button type="button" class="subtab-btn active" data-subtab="materi">
           Materi & Bab
         </button>
         <button type="button" class="subtab-btn" data-subtab="simulasi">
           Simulasi TKA
-        </button>
-        <button type="button" class="subtab-btn" data-subtab="log">
-          Log Aktivitas
         </button>
       </div>
 
@@ -573,39 +577,30 @@
         ></div>
       </div>
 
-      <!-- PANEL SUB-TAB 2: SIMULASI TKA -->
+      <!-- PANEL SUB-TAB 2: SIMULASI TKA (DIPISAH PER PAKET) -->
       <div id="panelSimulasi" style="display: none">
-        <div
-          id="tryoutTrendCard"
-          style="
-            display: none;
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            padding: 14px;
-            margin-bottom: 14px;
-          "
-        >
-          <h3 style="font-size: 0.84rem; color: #0f172a; margin-bottom: 4px">
-            Grafik Perkembangan Skor Simulasi
-          </h3>
-          <div style="height: 165px; width: 100%">
-            <canvas id="chartTryoutTrend"></canvas>
-          </div>
-        </div>
         <div
           id="pTryoutList"
           style="display: flex; flex-direction: column; gap: 8px"
         ></div>
       </div>
 
-      <!-- PANEL SUB-TAB 3: LOG AKTIVITAS -->
-      <div id="panelLog" style="display: none">
+      <!-- BAGIAN TERPISAH & BERDIRI SENDIRI: LOG AKTIVITAS BELAJAR (UTUH SEMUA MAPEL) -->
+      <section class="standalone-log-section">
+        <div style="margin-bottom: 10px">
+          <h3 style="font-size: 0.96rem; color: #0f172a; margin: 0">
+            Log Aktivitas Belajar Anak
+          </h3>
+          <p style="font-size: 0.75rem; color: #64748b; margin-top: 3px">
+            Catatan lengkap seluruh aktivitas anak (login, belajar materi,
+            evaluasi, dan simulasi dari semua mata pelajaran).
+          </p>
+        </div>
         <div
           id="pActivityLogs"
           style="display: flex; flex-direction: column; gap: 8px"
         ></div>
-      </div>
+      </section>
 
       <!-- TOMBOL HUBUNGI ADMIN VIA WHATSAPP -->
       <a
@@ -620,7 +615,7 @@
           gap: 8px;
           width: 100%;
           max-width: 420px;
-          margin: 24px auto 0;
+          margin: 28px auto 0;
           background: #16a34a;
           color: #ffffff;
           font-weight: 700;
