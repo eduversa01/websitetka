@@ -3881,14 +3881,13 @@ document.addEventListener("DOMContentLoaded", () => {
       const { data, error } = await supabaseClient.rpc("admin_upsert_student", {
         p_admin_user: adminUser,
         p_admin_token: adminToken,
-        p_id: stuId,
+        p_student_id: stuId,
         p_username: username,
         p_password: password,
         p_parent_pin: parentPin,
         p_jenjang: jenjang,
         p_tier: tier,
-        p_expired_days: daysVal === "" ? null : parseInt(daysVal, 10),
-        p_is_active: isActive,
+        p_tambah_hari: daysVal === "" ? null : parseInt(daysVal, 10),
       });
 
       btn.disabled = false;
