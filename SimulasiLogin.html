@@ -6,6 +6,7 @@
     <title>Portal Simulasi CAT TKA - Eduversa</title>
     <link rel="stylesheet" href="css/style.css" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- RESPONSIVE OVERRIDE UNTUK PORTAL SIMULASI CAT -->
     <style>
@@ -321,6 +322,12 @@
 
       let selectedPkgId = null;
       let adminWaNumber = "";
+      let simPackagesCache = [];
+      let simMaxBankQuota = 1;
+      let openChartPkgId = null;
+      let simChartInstance = null;
+
+      const CHART_ICON_SVG = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>`;
 
       async function loadAdminWa() {
         try {
@@ -329,6 +336,164 @@
             adminWaNumber = data.admin_whatsapp.replace(/[^0-9]/g, "");
           }
         } catch (_) {}
+      }
+
+      function renderSimChart(pkg) {
+        const canvas = document.getElementById(`simChart_${pkg.id}`);
+        if (!canvas || typeof Chart === "undefined") return;
+
+        if (simChartInstance) {
+          simChartInstance.destroy();
+          simChartInstance = null;
+        }
+
+        const attempts = Array.isArray(pkg.attempts) ? pkg.attempts : [];
+        const labels =
+          attempts.length > 0
+            ? attempts.map((a) => `Coba #${a.attempt_number}`)
+            : ["Belum Dikerjakan"];
+        const scores = attempts.length > 0 ? attempts.map((a) => a.skor) : [0];
+        const latestScore =
+          attempts.length > 0 ? attempts[attempts.length - 1].skor : 0;
+        const isPassed = latestScore >= 100;
+
+        simChartInstance = new Chart(canvas.getContext("2d"), {
+          type: "line",
+          data: {
+            labels: labels,
+            datasets: [
+              {
+                label: "Skor Simulasi",
+                data: scores,
+                borderColor: isPassed ? "#059669" : "#2563EB",
+                backgroundColor: isPassed
+                  ? "rgba(5, 150, 105, 0.12)"
+                  : "rgba(37, 99, 235, 0.10)",
+                borderWidth: 2.5,
+                tension: 0.25,
+                fill: true,
+                pointBackgroundColor: isPassed ? "#059669" : "#2563EB",
+                pointRadius: 4.5,
+                pointHoverRadius: 6,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            layout: { padding: { top: 8, right: 10, left: 2, bottom: 2 } },
+            plugins: { legend: { display: false } },
+            scales: {
+              y: {
+                min: 0,
+                max: 100,
+                ticks: {
+                  stepSize: 25,
+                  font: { size: 10, weight: "600" },
+                  color: "#475569",
+                },
+                grid: { color: "#E2E8F0" },
+              },
+              x: {
+                ticks: { font: { size: 10, weight: "600" }, color: "#475569" },
+                grid: { display: false },
+              },
+            },
+          },
+        });
+      }
+
+      window.toggleSimChart = (pkgId) => {
+        openChartPkgId = openChartPkgId === pkgId ? null : pkgId;
+        renderPackageList();
+      };
+
+      function renderPackageList() {
+        const container = document.getElementById("packageListContainer");
+        if (!simPackagesCache || simPackagesCache.length === 0) {
+          container.innerHTML =
+            '<p style="font-size:0.84rem;color:#64748B;text-align:center;padding:20px;background:#F8FAFC;border-radius:10px;border:1px dashed #CBD5E1;grid-column:1 / -1;">Belum ada bank soal simulasi untuk mata pelajaran ini.</p>';
+          return;
+        }
+
+        container.innerHTML = simPackagesCache
+          .map((pkg, idx) => {
+            const isLockedByQuota = idx >= simMaxBankQuota;
+            const isLocked = Boolean(pkg.is_locked) || isLockedByQuota;
+            const isChartOpen = openChartPkgId === pkg.id;
+            const attempts = Array.isArray(pkg.attempts) ? pkg.attempts : [];
+
+            const sisa =
+              pkg.max_attempts >= 999
+                ? "Unlimited"
+                : `${Math.max(0, pkg.max_attempts - pkg.used_attempts)}x sisa`;
+            const habis = pkg.used_attempts >= pkg.max_attempts;
+            const safePkgName = (pkg.nama_paket || "").replace(/'/g, "\\'");
+            const lockLabel = isLockedByQuota
+              ? "Terkunci • Melebihi Kuota Simulasi"
+              : "Terkunci • Khusus Paket " + pkg.min_tier.toUpperCase();
+
+            return `
+              <div style="border:1.5px solid ${isLocked ? "#E2E8F0" : "#CBD5E1"};border-radius:12px;padding:14px;background:${isLocked ? "#F8FAFC" : "#FFFFFF"};">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;flex-wrap:wrap;">
+                  <span style="font-size:0.68rem;font-weight:700;padding:3px 8px;border-radius:999px;background:#F1F5F9;color:#334155;border:1px solid #CBD5E1;">SIMULASI #${idx + 1} • ${pkg.min_tier.toUpperCase()}</span>
+                  <span style="display:inline-flex;align-items:center;gap:4px;font-size:0.74rem;font-weight:700;color:#475569;">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    ${pkg.durasi_menit} Menit • ${pkg.jumlah_soal} Soal
+                  </span>
+                </div>
+                <div style="font-weight:700;font-size:0.95rem;color:#0F172A;margin:4px 0;">${pkg.nama_paket}</div>
+                <div style="font-size:0.75rem;color:#64748B;margin-bottom:12px;">
+                  Kuota Pengerjaan: <strong style="color:#0F172A;">${sisa}</strong>
+                  ${pkg.used_attempts > 0 ? ` • Sudah dikerjakan ${pkg.used_attempts}x` : ""}
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <button
+                    type="button"
+                    onclick="mulaiSimulasi('${pkg.id}', '${safePkgName}', ${pkg.durasi_menit}, ${pkg.jumlah_soal}, ${isLocked}, ${habis}, '${pkg.min_tier}')"
+                    class="btn ${isLocked ? "btn-outline" : "btn-primary"} btn-sm"
+                    style="flex:1;margin-top:0;background:${isLocked ? "#FFFFFF" : habis ? "#94A3B8" : "#0F172A"};"
+                    ${habis && !isLocked ? "disabled" : ""}
+                  >
+                    ${
+                      isLocked
+                        ? lockLabel
+                        : habis
+                          ? "Kuota Pengerjaan Habis"
+                          : "Mulai Kerjakan Simulasi"
+                    }
+                  </button>
+                  <button
+                    type="button"
+                    onclick="toggleSimChart('${pkg.id}')"
+                    title="Lihat Grafik Percobaan Simulasi Ini"
+                    aria-label="Lihat Grafik Percobaan Simulasi Ini"
+                    style="width:36px;height:36px;flex-shrink:0;border-radius:8px;border:1px solid ${isChartOpen ? "#0F172A" : "#CBD5E1"};background:${isChartOpen ? "#0F172A" : "#FFFFFF"};color:${isChartOpen ? "#FFFFFF" : "#334155"};display:inline-flex;align-items:center;justify-content:center;cursor:pointer;"
+                  >
+                    ${CHART_ICON_SVG}
+                  </button>
+                </div>
+
+                <div style="display:${isChartOpen ? "block" : "none"};margin-top:12px;padding-top:12px;border-top:1px dashed #CBD5E1;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                    <span style="font-size:0.74rem;font-weight:700;color:#0F172A;">Riwayat Skor Simulasi (${attempts.length}x percobaan)</span>
+                    <span style="font-size:0.7rem;color:#64748B;">Target: 100</span>
+                  </div>
+                  <div style="height:160px;width:100%;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;padding:8px;">
+                    <canvas id="simChart_${pkg.id}"></canvas>
+                  </div>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+
+        if (openChartPkgId) {
+          const pkg = simPackagesCache.find((p) => p.id === openChartPkgId);
+          if (pkg) {
+            setTimeout(() => renderSimChart(pkg), 0);
+          }
+        }
       }
 
       async function initSimulasiPortal() {
@@ -361,79 +526,23 @@
         document.getElementById("catJenjangTier").textContent =
           `${u.jenjang} (${userTierSlug.toUpperCase()})`;
 
-        const container = document.getElementById("packageListContainer");
-        if (!data.packages || data.packages.length === 0) {
-          container.innerHTML =
-            '<p style="font-size:0.84rem;color:#64748B;text-align:center;padding:20px;background:#F8FAFC;border-radius:10px;border:1px dashed #CBD5E1;grid-column:1 / -1;">Belum ada bank soal simulasi untuk mata pelajaran ini.</p>';
-          return;
-        }
-
-        // Ambil kuota jumlah bank simulasi yang terbuka sesuai tier siswa
-        let maxBankSimulasi = 1;
+        simMaxBankQuota = 1;
         if (Array.isArray(tiersData)) {
           const matchedTier = tiersData.find(
             (t) => String(t.slug || "").toLowerCase() === userTierSlug,
           );
           if (matchedTier && matchedTier.kuota_bank_simulasi != null) {
-            maxBankSimulasi = parseInt(matchedTier.kuota_bank_simulasi, 10);
+            simMaxBankQuota = parseInt(matchedTier.kuota_bank_simulasi, 10);
           }
         }
 
-        // Urutkan otomatis berdasarkan urutan dibuat (terlama ke terbaru)
-        const sortedPackages = [...data.packages].sort((a, b) => {
+        simPackagesCache = [...(data.packages || [])].sort((a, b) => {
           const tA = a.created_at ? new Date(a.created_at).getTime() : 0;
           const tB = b.created_at ? new Date(b.created_at).getTime() : 0;
           return tA - tB;
         });
 
-        container.innerHTML = sortedPackages
-          .map((pkg, idx) => {
-            const isLockedByQuota = idx >= maxBankSimulasi;
-            const isLocked = Boolean(pkg.is_locked) || isLockedByQuota;
-
-            const sisa =
-              pkg.max_attempts >= 999
-                ? "Unlimited"
-                : `${Math.max(0, pkg.max_attempts - pkg.used_attempts)}x sisa`;
-            const habis = pkg.used_attempts >= pkg.max_attempts;
-            const safePkgName = (pkg.nama_paket || "").replace(/'/g, "\\'");
-            const lockLabel = isLockedByQuota
-              ? "Terkunci • Melebihi Kuota Simulasi"
-              : "Terkunci • Khusus Paket " + pkg.min_tier.toUpperCase();
-
-            return `
-              <div style="border:1.5px solid ${isLocked ? "#E2E8F0" : "#CBD5E1"};border-radius:12px;padding:14px;background:${isLocked ? "#F8FAFC" : "#FFFFFF"};">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;flex-wrap:wrap;">
-                  <span style="font-size:0.68rem;font-weight:700;padding:3px 8px;border-radius:999px;background:#F1F5F9;color:#334155;border:1px solid #CBD5E1;">SIMULASI #${idx + 1} • ${pkg.min_tier.toUpperCase()}</span>
-                  <span style="display:inline-flex;align-items:center;gap:4px;font-size:0.74rem;font-weight:700;color:#475569;">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                    ${pkg.durasi_menit} Menit • ${pkg.jumlah_soal} Soal
-                  </span>
-                </div>
-                <div style="font-weight:700;font-size:0.95rem;color:#0F172A;margin:4px 0;">${pkg.nama_paket}</div>
-                <div style="font-size:0.75rem;color:#64748B;margin-bottom:12px;">
-                  Kuota Pengerjaan: <strong style="color:#0F172A;">${sisa}</strong>
-                  ${pkg.used_attempts > 0 ? ` • Sudah dikerjakan ${pkg.used_attempts}x` : ""}
-                </div>
-                <button
-                  type="button"
-                  onclick="mulaiSimulasi('${pkg.id}', '${safePkgName}', ${pkg.durasi_menit}, ${pkg.jumlah_soal}, ${isLocked}, ${habis}, '${pkg.min_tier}')"
-                  class="btn ${isLocked ? "btn-outline" : "btn-primary"} btn-sm"
-                  style="margin-top:0;background:${isLocked ? "#FFFFFF" : habis ? "#94A3B8" : "#0F172A"};"
-                  ${habis && !isLocked ? "disabled" : ""}
-                >
-                  ${
-                    isLocked
-                      ? lockLabel
-                      : habis
-                        ? "Kuota Pengerjaan Habis"
-                        : "Mulai Kerjakan Simulasi"
-                  }
-                </button>
-              </div>
-            `;
-          })
-          .join("");
+        renderPackageList();
       }
 
       window.mulaiSimulasi = (
