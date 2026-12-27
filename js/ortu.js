@@ -15,6 +15,12 @@ let activeMapelTab = "ALL";
 let mapelTabsList = [];
 let adminWhatsappNumber = "6285179838108";
 
+let openParentChartMatId = null;
+let parentMatChartInstance = null;
+let activeLogFilter = "all"; // 'all' | 'score' | 'activity'
+
+const PARENT_CHART_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>`;
+
 async function loadAdminWhatsappSetting() {
   try {
     const { data, error } = await supabaseClient.rpc("get_app_settings");
@@ -23,6 +29,121 @@ async function loadAdminWhatsappSetting() {
       if (cleaned) adminWhatsappNumber = cleaned;
     }
   } catch (_) {}
+}
+
+function renderParentMaterialChart(mat) {
+  const key = String(mat.id || mat.bab);
+  const canvas = document.getElementById(`pMatChart_${key}`);
+  if (!canvas || typeof Chart === "undefined") return;
+
+  if (parentMatChartInstance) {
+    parentMatChartInstance.destroy();
+    parentMatChartInstance = null;
+  }
+
+  const attempts = Array.isArray(mat.attempts) ? mat.attempts : [];
+  let labels = ["Belum Dikerjakan"];
+  let scores = [0];
+
+  if (attempts.length > 0) {
+    labels = attempts.map((a, i) => `Coba #${a.attempt_number || i + 1}`);
+    scores = attempts.map((a) => Number(a.skor) || 0);
+  } else if (mat.status_belajar === "tuntas") {
+    labels = ["Skor Akhir", "Target"];
+    scores = [100, 100];
+  } else if (mat.status_belajar === "belum_tuntas") {
+    labels = ["Skor Terakhir", "Target"];
+    scores = [Number(mat.skor_evaluasi) || 0, 100];
+  }
+
+  const isTuntas = mat.status_belajar === "tuntas";
+  parentMatChartInstance = new Chart(canvas.getContext("2d"), {
+    type: "line",
+    data: {
+      labels,
+      datasets: [
+        {
+          label: "Skor",
+          data: scores,
+          borderColor: isTuntas ? "#059669" : "#2563EB",
+          backgroundColor: isTuntas
+            ? "rgba(5, 150, 105, 0.12)"
+            : "rgba(37, 99, 235, 0.10)",
+          borderWidth: 2.5,
+          tension: 0.25,
+          fill: true,
+          pointBackgroundColor: isTuntas ? "#059669" : "#2563EB",
+          pointRadius: 4.5,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { min: 0, max: 100, ticks: { stepSize: 25, font: { size: 10 } } },
+        x: { ticks: { font: { size: 10 } } },
+      },
+    },
+  });
+}
+
+window.toggleParentMatChart = (key) => {
+  openParentChartMatId = openParentChartMatId === key ? null : key;
+  renderFilteredMaterials();
+};
+
+function formatSimpleLogItem(l) {
+  const act = String(l.aktivitas || "").trim();
+  const det = String(l.detail || "").trim();
+  const combined = `${act} ${det}`.toLowerCase();
+
+  // Ekstrak skor jika ada di teks detail (contoh: "Skor: 85" atau "Nilai 90")
+  const scoreMatch = det.match(/(?:skor|nilai)\s*[:=]?\s*(\d{1,3})/i);
+  const skor = scoreMatch ? parseInt(scoreMatch[1], 10) : null;
+
+  let category = "activity";
+  let badge = "AKTIVITAS";
+  let badgeBg = "#F1F5F9";
+  let badgeColor = "#475569";
+
+  if (combined.includes("simulasi") || combined.includes("tryout")) {
+    category = skor !== null ? "score" : "activity";
+    badge = "SIMULASI";
+    badgeBg = "#EFF6FF";
+    badgeColor = "#1D4ED8";
+  } else if (combined.includes("evaluasi") || combined.includes("kuis")) {
+    category = skor !== null ? "score" : "activity";
+    badge = "EVALUASI";
+    badgeBg = "#ECFDF5";
+    badgeColor = "#047857";
+  } else if (combined.includes("login") || combined.includes("masuk")) {
+    badge = "LOGIN";
+    badgeBg = "#F8FAFC";
+    badgeColor = "#64748B";
+  } else if (combined.includes("belajar") || combined.includes("materi")) {
+    badge = "BELAJAR";
+    badgeBg = "#FFFBEB";
+    badgeColor = "#B45309";
+  }
+
+  const timeStr = new Date(l.created_at).toLocaleString("id-ID", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  return {
+    title: act || "Aktivitas",
+    timeStr,
+    skor,
+    category,
+    badge,
+    badgeBg,
+    badgeColor,
+  };
 }
 
 function renderSubjectMasteryChart(subjectStats) {
@@ -207,21 +328,61 @@ function renderFilteredMaterials() {
   const onlyIncomplete = document.getElementById("chkOnlyIncomplete").checked;
   const allMaterials = cachedDashboardData?.all_materials || [];
 
-  const filtered = allMaterials.filter((m) => {
-    const matchTab =
-      activeMapelTab === "ALL" ||
-      String(m.subject_id) === String(activeMapelTab);
-    const matchStatus = !onlyIncomplete || m.status_belajar !== "tuntas";
-    return matchTab && matchStatus;
-  });
+  // Urutkan berdasarkan Mapel lalu Bab & Judul secara natural (abjad + angka)
+  const filtered = allMaterials
+    .filter((m) => {
+      const matchTab =
+        activeMapelTab === "ALL" ||
+        String(m.subject_id) === String(activeMapelTab);
+      const matchStatus = !onlyIncomplete || m.status_belajar !== "tuntas";
+      return matchTab && matchStatus;
+    })
+    .sort((a, b) => {
+      const mapelCmp = String(a.nama_mapel || "").localeCompare(
+        String(b.nama_mapel || ""),
+        "id",
+        { sensitivity: "base" },
+      );
+      if (activeMapelTab === "ALL" && mapelCmp !== 0) return mapelCmp;
+      return `${a.bab || ""} ${a.judul || ""}`.localeCompare(
+        `${b.bab || ""} ${b.judul || ""}`,
+        "id",
+        { numeric: true, sensitivity: "base" },
+      );
+    });
 
   if (filtered.length === 0) {
     matList.innerHTML = `<p style="font-size:0.82rem;color:#64748B;padding:10px;background:#F8FAFC;border-radius:8px;border:1px dashed #CBD5E1;">Tidak ada bab yang perlu ditampilkan pada filter ini.</p>`;
     return;
   }
 
-  matList.innerHTML = filtered
+  const totalTab = filtered.length;
+  const tuntasTab = filtered.filter(
+    (m) => m.status_belajar === "tuntas",
+  ).length;
+  const belumTab = totalTab - tuntasTab;
+
+  const summaryHtml = `
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:4px;">
+      <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:6px;text-align:center;">
+        <div style="font-size:0.9rem;font-weight:800;color:#0F172A;">${totalTab}</div>
+        <div style="font-size:0.63rem;color:#64748B;">Total Bab</div>
+      </div>
+      <div style="background:#ECFDF5;border:1px solid #A7F3D0;border-radius:8px;padding:6px;text-align:center;">
+        <div style="font-size:0.9rem;font-weight:800;color:#059669;">${tuntasTab}</div>
+        <div style="font-size:0.63rem;color:#047857;">Tuntas (100)</div>
+      </div>
+      <div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:6px;text-align:center;">
+        <div style="font-size:0.9rem;font-weight:800;color:#B45309;">${belumTab}</div>
+        <div style="font-size:0.63rem;color:#92400E;">Belum Tuntas</div>
+      </div>
+    </div>
+  `;
+
+  const cardsHtml = filtered
     .map((m) => {
+      const matKey = String(m.id || m.bab);
+      const isChartOpen = openParentChartMatId === matKey;
       let badgeBg = "#F1F5F9";
       let badgeColor = "#475569";
       let badgeText = "Belum Dikerjakan";
@@ -240,7 +401,7 @@ function renderFilteredMaterials() {
         const nilai = Number(m.skor_evaluasi) || 0;
         badgeBg = "#FEF3C7";
         badgeColor = "#B45309";
-        badgeText = `Perlu Latihan ${nilai}`;
+        badgeText = `Nilai ${nilai}`;
         barWidth = Math.max(8, Math.min(99, nilai));
         barColor = "#D97706";
         cardBg = "#FFFBEB";
@@ -249,23 +410,47 @@ function renderFilteredMaterials() {
       return `
         <div style="border:1px solid #E2E8F0;border-radius:10px;padding:11px 12px;background:${cardBg};">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-            <div style="min-width:0;">
+            <div style="min-width:0;flex:1;">
               <div style="font-size:0.7rem;font-weight:700;color:#475569;">
                 ${activeMapelTab === "ALL" ? `${m.nama_mapel} • ` : ""}${m.bab}
               </div>
               <div style="font-weight:700;font-size:0.86rem;color:#0F172A;margin-top:2px;line-height:1.35;">${m.judul}</div>
             </div>
-            <span style="flex-shrink:0;font-size:0.68rem;font-weight:700;color:${badgeColor};background:${badgeBg};padding:3px 8px;border-radius:999px;">
-              ${badgeText}
-            </span>
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+              <span style="font-size:0.68rem;font-weight:700;color:${badgeColor};background:${badgeBg};padding:3px 8px;border-radius:999px;">
+                ${badgeText}
+              </span>
+              <button
+                type="button"
+                onclick="toggleParentMatChart('${matKey.replace(/'/g, "\\'")}')"
+                title="Lihat Grafik Statistik Bab Ini"
+                style="width:28px;height:28px;border-radius:6px;border:1px solid ${isChartOpen ? "#0F172A" : "#CBD5E1"};background:${isChartOpen ? "#0F172A" : "#FFFFFF"};color:${isChartOpen ? "#FFFFFF" : "#334155"};display:inline-flex;align-items:center;justify-content:center;cursor:pointer;"
+              >
+                ${PARENT_CHART_ICON}
+              </button>
+            </div>
           </div>
           <div class="bab-progress-bar">
             <div class="bab-progress-fill" style="width:${barWidth}%;background:${barColor};"></div>
+          </div>
+          <div style="display:${isChartOpen ? "block" : "none"};margin-top:10px;padding-top:10px;border-top:1px dashed #CBD5E1;">
+            <div style="height:140px;width:100%;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;padding:6px;">
+              <canvas id="pMatChart_${matKey}"></canvas>
+            </div>
           </div>
         </div>
       `;
     })
     .join("");
+
+  matList.innerHTML = summaryHtml + cardsHtml;
+
+  if (openParentChartMatId) {
+    const mat = filtered.find(
+      (x) => String(x.id || x.bab) === openParentChartMatId,
+    );
+    if (mat) setTimeout(() => renderParentMaterialChart(mat), 0);
+  }
 }
 
 function buildDiagnosticPanel(data, tryouts, avgSkor, activeDaysCount) {
@@ -905,23 +1090,68 @@ async function loadParentDashboard() {
       .join("");
   }
 
-  const logList = document.getElementById("pActivityLogs");
-  if (!data.logs || data.logs.length === 0) {
-    logList.innerHTML =
-      '<p style="font-size:0.82rem;color:#64748B;">Belum ada riwayat aktivitas.</p>';
-  } else {
-    logList.innerHTML = data.logs
-      .map(
-        (l) => `
-          <div style="background:#F8FAFC;border:1px solid #E2E8F0;padding:10px 12px;border-radius:8px;">
-            <div style="font-weight:700;font-size:0.8rem;color:#0F172A;">${l.aktivitas}</div>
-            <div style="font-size:0.75rem;color:#475569;margin-top:2px;">${l.detail}</div>
-            <div style="font-size:0.68rem;color:#94A3B8;margin-top:4px;">${new Date(l.created_at).toLocaleString("id-ID")}</div>
-          </div>
-        `,
-      )
-      .join("");
-  }
+  const renderParentLogs = () => {
+    const logList = document.getElementById("pActivityLogs");
+    const rawLogs = data.logs || [];
+    if (rawLogs.length === 0) {
+      logList.innerHTML =
+        '<p style="font-size:0.82rem;color:#64748B;">Belum ada riwayat aktivitas.</p>';
+      return;
+    }
+
+    const parsed = rawLogs
+      .map(formatSimpleLogItem)
+      .filter((item) =>
+        activeLogFilter === "all" ? true : item.category === activeLogFilter,
+      );
+
+    const filterBar = `
+      <div style="display:flex;gap:6px;margin-bottom:4px;flex-wrap:wrap;">
+        <button type="button" onclick="window._setLogFilter('all')" style="padding:4px 10px;border-radius:999px;font-size:0.7rem;font-weight:700;cursor:pointer;border:1px solid ${activeLogFilter === "all" ? "#0F172A" : "#CBD5E1"};background:${activeLogFilter === "all" ? "#0F172A" : "#FFFFFF"};color:${activeLogFilter === "all" ? "#FFFFFF" : "#334155"};">Semua</button>
+        <button type="button" onclick="window._setLogFilter('score')" style="padding:4px 10px;border-radius:999px;font-size:0.7rem;font-weight:700;cursor:pointer;border:1px solid ${activeLogFilter === "score" ? "#0F172A" : "#CBD5E1"};background:${activeLogFilter === "score" ? "#0F172A" : "#FFFFFF"};color:${activeLogFilter === "score" ? "#FFFFFF" : "#334155"};">Skor & Ujian</button>
+        <button type="button" onclick="window._setLogFilter('activity')" style="padding:4px 10px;border-radius:999px;font-size:0.7rem;font-weight:700;cursor:pointer;border:1px solid ${activeLogFilter === "activity" ? "#0F172A" : "#CBD5E1"};background:${activeLogFilter === "activity" ? "#0F172A" : "#FFFFFF"};color:${activeLogFilter === "activity" ? "#FFFFFF" : "#334155"};">Aktivitas Lain</button>
+      </div>
+    `;
+
+    const itemsHtml =
+      parsed.length === 0
+        ? '<p style="font-size:0.8rem;color:#64748B;padding:8px 0;">Tidak ada log pada filter ini.</p>'
+        : parsed
+            .map((item) => {
+              let scoreBadge = "";
+              if (item.skor !== null) {
+                const sColor =
+                  item.skor >= 80
+                    ? "#059669"
+                    : item.skor >= 60
+                      ? "#D97706"
+                      : "#DC2626";
+                scoreBadge = `<div style="font-size:1.1rem;font-weight:800;color:${sColor};padding-left:10px;flex-shrink:0;">${item.skor}</div>`;
+              }
+              return `
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#FFFFFF;border:1px solid #E2E8F0;padding:11px 12px;border-radius:10px;">
+                  <div style="min-width:0;flex:1;">
+                    <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;flex-wrap:wrap;">
+                      <span style="font-size:0.62rem;font-weight:800;padding:2px 6px;border-radius:4px;background:${item.badgeBg};color:${item.badgeColor};">${item.badge}</span>
+                      <span style="font-size:0.68rem;color:#94A3B8;font-weight:600;">${item.timeStr}</span>
+                    </div>
+                    <div style="font-weight:700;font-size:0.86rem;color:#0F172A;line-height:1.3;">${item.title}</div>
+                  </div>
+                  ${scoreBadge}
+                </div>
+              `;
+            })
+            .join("");
+
+    logList.innerHTML = filterBar + itemsHtml;
+  };
+
+  window._setLogFilter = (f) => {
+    activeLogFilter = f;
+    renderParentLogs();
+  };
+
+  renderParentLogs();
 }
 
 document.addEventListener("DOMContentLoaded", () => {
