@@ -3931,7 +3931,7 @@ document.addEventListener("DOMContentLoaded", () => {
     .getElementById("formSubject")
     .addEventListener("submit", async (e) => {
       e.preventDefault();
-      await supabaseClient.rpc("admin_upsert_subject", {
+      const { data, error } = await supabaseClient.rpc("admin_upsert_subject", {
         p_username: adminUser,
         p_token: adminToken,
         p_id: document.getElementById("subId").value || null,
@@ -3940,6 +3940,14 @@ document.addEventListener("DOMContentLoaded", () => {
         p_jenjang: document.getElementById("subJenjang").value,
         p_ikon: document.getElementById("subIkon").value.trim() || "MAPEL",
       });
+
+      if (error || (data && data.success === false)) {
+        alert(
+          error?.message || data?.message || "Gagal menyimpan mata pelajaran.",
+        );
+        return;
+      }
+
       document.getElementById("btnResetSubForm").click();
       loadAdminData();
     });
