@@ -338,13 +338,14 @@
         }
         document.getElementById("catMapel").textContent = subjectName || "-";
 
-        const [{ data, error }] = await Promise.all([
+        const [{ data, error }, { data: tiersData }] = await Promise.all([
           supabaseClient.rpc("get_simulasi_packages", {
             p_username: username,
             p_token: token,
             p_device_id: deviceId,
             p_subject_id: subjectId,
           }),
+          supabaseClient.rpc("get_subscription_tiers"),
           loadAdminWa(),
         ]);
 
@@ -354,10 +355,11 @@
         }
 
         const u = data.user;
+        const userTierSlug = String(u.tier || "free").toLowerCase();
         document.getElementById("catNamaSiswa").textContent = u.nama_siswa;
         document.getElementById("catSekolah").textContent = u.nama_sekolah;
         document.getElementById("catJenjangTier").textContent =
-          `${u.jenjang} (${u.tier.toUpperCase()})`;
+          `${u.jenjang} (${userTierSlug.toUpperCase()})`;
 
         const container = document.getElementById("packageListContainer");
         if (!data.packages || data.packages.length === 0) {
@@ -366,19 +368,43 @@
           return;
         }
 
-        container.innerHTML = data.packages
-          .map((pkg) => {
+        // Ambil kuota jumlah bank simulasi yang terbuka sesuai tier siswa
+        let maxBankSimulasi = 1;
+        if (Array.isArray(tiersData)) {
+          const matchedTier = tiersData.find(
+            (t) => String(t.slug || "").toLowerCase() === userTierSlug,
+          );
+          if (matchedTier && matchedTier.kuota_bank_simulasi != null) {
+            maxBankSimulasi = parseInt(matchedTier.kuota_bank_simulasi, 10);
+          }
+        }
+
+        // Urutkan otomatis berdasarkan urutan dibuat (terlama ke terbaru)
+        const sortedPackages = [...data.packages].sort((a, b) => {
+          const tA = a.created_at ? new Date(a.created_at).getTime() : 0;
+          const tB = b.created_at ? new Date(b.created_at).getTime() : 0;
+          return tA - tB;
+        });
+
+        container.innerHTML = sortedPackages
+          .map((pkg, idx) => {
+            const isLockedByQuota = idx >= maxBankSimulasi;
+            const isLocked = Boolean(pkg.is_locked) || isLockedByQuota;
+
             const sisa =
               pkg.max_attempts >= 999
                 ? "Unlimited"
                 : `${Math.max(0, pkg.max_attempts - pkg.used_attempts)}x sisa`;
             const habis = pkg.used_attempts >= pkg.max_attempts;
             const safePkgName = (pkg.nama_paket || "").replace(/'/g, "\\'");
+            const lockLabel = isLockedByQuota
+              ? "Terkunci • Melebihi Kuota Simulasi"
+              : "Terkunci • Khusus Paket " + pkg.min_tier.toUpperCase();
 
             return `
-              <div style="border:1.5px solid ${pkg.is_locked ? "#E2E8F0" : "#CBD5E1"};border-radius:12px;padding:14px;background:${pkg.is_locked ? "#F8FAFC" : "#FFFFFF"};">
+              <div style="border:1.5px solid ${isLocked ? "#E2E8F0" : "#CBD5E1"};border-radius:12px;padding:14px;background:${isLocked ? "#F8FAFC" : "#FFFFFF"};">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;flex-wrap:wrap;">
-                  <span style="font-size:0.68rem;font-weight:700;padding:3px 8px;border-radius:999px;background:#F1F5F9;color:#334155;border:1px solid #CBD5E1;">PAKET ${pkg.min_tier.toUpperCase()}</span>
+                  <span style="font-size:0.68rem;font-weight:700;padding:3px 8px;border-radius:999px;background:#F1F5F9;color:#334155;border:1px solid #CBD5E1;">SIMULASI #${idx + 1} • ${pkg.min_tier.toUpperCase()}</span>
                   <span style="display:inline-flex;align-items:center;gap:4px;font-size:0.74rem;font-weight:700;color:#475569;">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                     ${pkg.durasi_menit} Menit • ${pkg.jumlah_soal} Soal
@@ -391,14 +417,14 @@
                 </div>
                 <button
                   type="button"
-                  onclick="mulaiSimulasi('${pkg.id}', '${safePkgName}', ${pkg.durasi_menit}, ${pkg.jumlah_soal}, ${pkg.is_locked}, ${habis}, '${pkg.min_tier}')"
-                  class="btn ${pkg.is_locked ? "btn-outline" : "btn-primary"} btn-sm"
-                  style="margin-top:0;background:${pkg.is_locked ? "#FFFFFF" : habis ? "#94A3B8" : "#0F172A"};"
-                  ${habis && !pkg.is_locked ? "disabled" : ""}
+                  onclick="mulaiSimulasi('${pkg.id}', '${safePkgName}', ${pkg.durasi_menit}, ${pkg.jumlah_soal}, ${isLocked}, ${habis}, '${pkg.min_tier}')"
+                  class="btn ${isLocked ? "btn-outline" : "btn-primary"} btn-sm"
+                  style="margin-top:0;background:${isLocked ? "#FFFFFF" : habis ? "#94A3B8" : "#0F172A"};"
+                  ${habis && !isLocked ? "disabled" : ""}
                 >
                   ${
-                    pkg.is_locked
-                      ? "Terkunci • Khusus Paket " + pkg.min_tier.toUpperCase()
+                    isLocked
+                      ? lockLabel
                       : habis
                         ? "Kuota Pengerjaan Habis"
                         : "Mulai Kerjakan Simulasi"
