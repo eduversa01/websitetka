@@ -62,7 +62,7 @@
         grid-template-columns: 1.8fr 1fr;
       }
 
-      /* CHIP & NAVIGATION BUTTON UNTUK TAB EVAL BAB */
+      /* CHIP & NAVIGATION BUTTON */
       .chip-group {
         display: flex;
         flex-wrap: wrap;
@@ -737,7 +737,7 @@
         ></div>
       </div>
 
-      <!-- TAB 3: CRUD MATERI MULTIMEDIA (TANPA DROPDOWN MIN_TIER) -->
+      <!-- TAB 3: CRUD MATERI MULTIMEDIA -->
       <div id="tabMateri" style="display: none">
         <form
           id="formMaterial"
@@ -926,7 +926,6 @@
           </button>
         </form>
 
-        <!-- FILTER, PENCARIAN & AKSI HAPUS BANYAK MATERI -->
         <div
           style="
             background: #f8fafc;
@@ -1043,7 +1042,7 @@
         ></div>
       </div>
 
-      <!-- TAB BARU: PENGATURAN KUOTA AKSES BAB (FREE / BASIC / PREMIUM) -->
+      <!-- TAB 4: PENGATURAN KUOTA AKSES BAB -->
       <div id="tabAksesBab" style="display: none">
         <form
           id="formAccessQuotas"
@@ -1145,9 +1144,8 @@
         </form>
       </div>
 
-      <!-- TAB 4: TEMPLATE PEMBUAT, EDITOR, IMPORT JSON MASSAL & CSV SOAL EVALUASI BAB -->
+      <!-- TAB 5: SOAL EVALUASI BAB -->
       <div id="tabSoal" style="display: none">
-        <!-- FITUR BARU: IMPORT MASSAL JSON + PREVIEW (REKOMENDASI UTAMA) -->
         <details
           open
           style="
@@ -1817,7 +1815,6 @@
           </button>
         </form>
 
-        <!-- FILTER NAVIGATION BUTTON & AKSI HAPUS BANYAK SOAL EVALUASI -->
         <div
           style="
             background: #f8fafc;
@@ -1972,7 +1969,7 @@
         ></div>
       </div>
 
-      <!-- TAB 5: BANK SIMULASI TKA -->
+      <!-- TAB 6: BANK SIMULASI TKA -->
       <div id="tabSimulasiAdmin" style="display: none">
         <form
           id="formTryoutPkg"
@@ -2050,92 +2047,163 @@
           "
         ></div>
 
-        <details
+        <!-- TARIK SOAL OTOMATIS DARI EVALUASI BAB (KLIK BAB -> PILIH SOAL PER BUTIR) -->
+        <div
+          id="boxPullFromQuiz"
           style="
-            background: #eff6ff;
-            border: 1px solid #bfdbfe;
+            background: #f0fdf4;
+            border: 1px solid #86efac;
             border-radius: 10px;
-            padding: 10px 12px;
-            margin-bottom: 14px;
+            padding: 14px;
+            margin-bottom: 16px;
           "
         >
-          <summary
+          <div style="margin-bottom: 10px">
+            <h3 style="font-size: 0.88rem; color: #166534; margin: 0">
+              ⚡ Tarik Soal Otomatis dari Evaluasi Bab
+            </h3>
+            <p style="font-size: 0.72rem; color: #15803d; margin: 2px 0 0">
+              Pilih Bank Simulasi tujuan, filter dengan chip, klik bab untuk
+              membuka soalnya, centang soal yang diinginkan, lalu klik tombol
+              <strong>Tarik Soal Terpilih</strong> di bawah.
+            </p>
+          </div>
+
+          <div style="margin-bottom: 10px">
+            <label
+              class="form-label"
+              style="font-size: 0.72rem; color: #166534; margin-bottom: 4px"
+              >Bank Simulasi Tujuan:</label
+            >
+            <select
+              id="pullPackageSelect"
+              class="form-input"
+              style="background: #ffffff"
+            ></select>
+          </div>
+
+          <!-- CHIP FILTER SUMBER SOAL -->
+          <div
             style="
-              cursor: pointer;
-              font-size: 0.82rem;
-              font-weight: 700;
-              color: #1e40af;
+              background: #ffffff;
+              border: 1px solid #bbf7d0;
+              border-radius: 8px;
+              padding: 9px 10px;
+              margin-bottom: 10px;
             "
           >
-            Import Soal Simulasi Massal (CSV / Excel)
-          </summary>
-          <div style="margin-top: 10px; font-size: 0.75rem; color: #334155">
-            <p style="margin-bottom: 8px; line-height: 1.4">
-              Pilih <strong>Bank Simulasi Target</strong> dan
-              <strong>Bab / Materi Terkait</strong> di Form 2 bawah terlebih
-              dahulu, unduh template CSV, lalu unggah file CSV yang sudah diisi.
-            </p>
-            <div style="display: flex; gap: 6px; margin-bottom: 8px">
-              <button
-                type="button"
-                onclick="downloadCsvTemplate('tryout')"
-                style="
-                  background: #ffffff;
-                  border: 1px solid #93c5fd;
-                  color: #1d4ed8;
-                  padding: 5px 10px;
-                  border-radius: 6px;
-                  font-size: 0.73rem;
-                  font-weight: 700;
-                  cursor: pointer;
-                "
-              >
-                Unduh Template CSV Simulasi
-              </button>
-            </div>
             <div
               style="
-                display: grid;
-                grid-template-columns: 1fr auto;
-                gap: 6px;
-                align-items: center;
+                font-size: 0.69rem;
+                font-weight: 700;
+                color: #166534;
+                margin-bottom: 4px;
               "
             >
-              <input
-                type="file"
-                id="csvTryoutFile"
-                accept=".csv,text/csv"
-                class="form-input"
-                style="font-size: 0.74rem; padding: 5px"
-              />
+              Filter Satuan Pendidikan (Jenjang):
+            </div>
+            <div id="chipPullJenjang" class="chip-group"></div>
+
+            <div
+              style="
+                font-size: 0.69rem;
+                font-weight: 700;
+                color: #166534;
+                margin-bottom: 4px;
+              "
+            >
+              Filter Mata Pelajaran:
+            </div>
+            <div
+              id="chipPullSubject"
+              class="chip-group"
+              style="margin-bottom: 0"
+            ></div>
+          </div>
+
+          <div
+            id="pullStatusMsg"
+            style="
+              font-size: 0.73rem;
+              font-weight: 600;
+              color: #166534;
+              margin-bottom: 8px;
+            "
+          ></div>
+
+          <div
+            id="pullMaterialsList"
+            style="display: flex; flex-direction: column; gap: 8px"
+          >
+            <p
+              style="
+                font-size: 0.75rem;
+                color: #64748b;
+                text-align: center;
+                margin: 6px 0;
+              "
+            >
+              Memuat daftar bab...
+            </p>
+          </div>
+
+          <!-- BAR AKSI TERAKHIR: COUNTER & TOMBOL TARIK SOAL TERPILIH -->
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              flex-wrap: wrap;
+              gap: 8px;
+              margin-top: 12px;
+              padding-top: 10px;
+              border-top: 1px solid #86efac;
+            "
+          >
+            <span
+              id="pullSelectedCountBadge"
+              style="font-size: 0.78rem; font-weight: 800; color: #166534"
+            >
+              0 soal dipilih
+            </span>
+            <div style="display: flex; align-items: center; gap: 6px">
               <button
                 type="button"
-                id="btnImportTryoutCsv"
+                id="btnClearPullSelection"
                 style="
-                  background: #1d4ed8;
-                  color: #ffffff;
-                  border: none;
-                  padding: 7px 12px;
+                  display: none;
+                  background: #ffffff;
+                  border: 1px solid #cbd5e1;
+                  color: #475569;
+                  padding: 6px 12px;
                   border-radius: 6px;
                   font-size: 0.74rem;
-                  font-weight: 700;
+                  font-weight: 600;
                   cursor: pointer;
                 "
               >
-                Import CSV
+                Batal Pilih
+              </button>
+              <button
+                type="button"
+                id="btnPullSelectedQuizzes"
+                disabled
+                style="
+                  background: #94a3b8;
+                  color: #ffffff;
+                  border: none;
+                  padding: 8px 16px;
+                  border-radius: 6px;
+                  font-size: 0.76rem;
+                  font-weight: 700;
+                  cursor: not-allowed;
+                "
+              >
+                Tarik Soal Terpilih (0)
               </button>
             </div>
-            <div
-              id="csvTryoutStatus"
-              style="
-                margin-top: 6px;
-                font-size: 0.72rem;
-                font-weight: 600;
-                color: #059669;
-              "
-            ></div>
           </div>
-        </details>
+        </div>
 
         <form
           id="formTryoutQuestion"
@@ -2443,21 +2511,103 @@
           </button>
         </form>
 
-        <div class="grid-2" style="margin-bottom: 10px">
-          <select
-            id="filterTryoutPackage"
-            class="form-input"
-            style="font-size: 0.76rem; padding: 6px 8px"
+        <!-- FILTER & BULK DELETE BAR UNTUK SOAL SIMULASI -->
+        <div
+          style="
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 10px;
+            margin-bottom: 10px;
+          "
+        >
+          <div class="grid-2">
+            <select
+              id="filterTryoutPackage"
+              class="form-input"
+              style="font-size: 0.76rem; padding: 6px 8px"
+            >
+              <option value="ALL">Semua Bank Simulasi</option>
+            </select>
+            <input
+              type="text"
+              id="searchTryoutQInput"
+              class="form-input"
+              placeholder="Cari soal simulasi..."
+              style="font-size: 0.76rem; padding: 6px 10px"
+            />
+          </div>
+
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              flex-wrap: wrap;
+              gap: 6px;
+              margin-top: 8px;
+              padding-top: 8px;
+              border-top: 1px solid #e2e8f0;
+            "
           >
-            <option value="ALL">Semua Bank Simulasi</option>
-          </select>
-          <input
-            type="text"
-            id="searchTryoutQInput"
-            class="form-input"
-            placeholder="Cari soal simulasi..."
-            style="font-size: 0.76rem; padding: 6px 10px"
-          />
+            <label
+              style="
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                font-size: 0.74rem;
+                font-weight: 600;
+                color: #334155;
+                cursor: pointer;
+              "
+            >
+              <input type="checkbox" id="chkSelectAllTryoutQ" />
+              <span>Pilih Semua Soal Simulasi Tampil</span>
+            </label>
+
+            <div
+              id="bulkTryoutQActions"
+              style="display: none; align-items: center; gap: 6px"
+            >
+              <span
+                id="selectedTryoutQCountBadge"
+                style="font-size: 0.72rem; font-weight: 700; color: #0f172a"
+                >0 dipilih</span
+              >
+              <button
+                type="button"
+                id="btnClearTryoutQSelection"
+                style="
+                  background: #ffffff;
+                  border: 1px solid #cbd5e1;
+                  color: #475569;
+                  padding: 4px 8px;
+                  border-radius: 6px;
+                  font-size: 0.71rem;
+                  font-weight: 600;
+                  cursor: pointer;
+                "
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                id="btnBulkDeleteTryoutQ"
+                style="
+                  background: #dc2626;
+                  border: 1px solid #b91c1c;
+                  color: #ffffff;
+                  padding: 4px 10px;
+                  border-radius: 6px;
+                  font-size: 0.72rem;
+                  font-weight: 700;
+                  cursor: pointer;
+                "
+              >
+                Hapus Terpilih (0)
+              </button>
+            </div>
+          </div>
         </div>
 
         <div
@@ -2466,7 +2616,7 @@
         ></div>
       </div>
 
-      <!-- TAB 6: PENGUMUMAN MASSAL / TARGETED & WHATSAPP ADMIN -->
+      <!-- TAB 7: PENGUMUMAN MASSAL / TARGETED & WHATSAPP ADMIN -->
       <div id="tabBroadcast" style="display: none">
         <form
           id="formSendAnnouncement"

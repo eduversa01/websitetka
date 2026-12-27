@@ -21,6 +21,33 @@ let selectedAnnouncementUserIds = new Set();
 let adminAnnouncements = [];
 let pendingBulkJsonQuizzes = [];
 
+let subscriptionTiers = [
+  {
+    id: null,
+    slug: "free",
+    nama_label: "FREE (Trial)",
+    level: 1,
+    kuota_bab: 2,
+    kuota_simulasi: 1,
+  },
+  {
+    id: null,
+    slug: "basic",
+    nama_label: "BASIC",
+    level: 2,
+    kuota_bab: 5,
+    kuota_simulasi: 2,
+  },
+  {
+    id: null,
+    slug: "premium",
+    nama_label: "PREMIUM",
+    level: 3,
+    kuota_bab: 9999,
+    kuota_simulasi: 999,
+  },
+];
+
 let adminData = {
   subjects: [],
   materials: [],
@@ -157,13 +184,15 @@ async function loadAdminData() {
     return;
   }
 
-  const [{ data, error }, { data: settingsData }] = await Promise.all([
-    supabaseClient.rpc("admin_get_all_data", {
-      p_username: adminUser,
-      p_token: adminToken,
-    }),
-    supabaseClient.rpc("get_app_settings"),
-  ]);
+  const [{ data, error }, { data: settingsData }, { data: tiersData }] =
+    await Promise.all([
+      supabaseClient.rpc("admin_get_all_data", {
+        p_username: adminUser,
+        p_token: adminToken,
+      }),
+      supabaseClient.rpc("get_app_settings"),
+      supabaseClient.rpc("get_subscription_tiers"),
+    ]);
 
   if (error || !data || !data.valid) {
     window.location.href = "index.html";
@@ -171,6 +200,9 @@ async function loadAdminData() {
   }
 
   adminData = data;
+  if (Array.isArray(tiersData) && tiersData.length > 0) {
+    subscriptionTiers = tiersData;
+  }
 
   const validMaterialIds = new Set(
     (adminData.materials || []).map((m) => String(m.id)),
@@ -209,6 +241,7 @@ async function loadAdminData() {
   renderAdminMaterials();
   renderAdminQuizzes();
   renderAdminTryouts();
+  renderDynamicTiers();
   renderAnnouncementStudentPicker();
   loadAdminAnnouncements();
 
@@ -229,19 +262,6 @@ async function loadAdminData() {
     const bcWaEl = document.getElementById("bcWhatsapp");
     if (bcWaEl && document.activeElement !== bcWaEl) {
       bcWaEl.value = settingsData.admin_whatsapp || "";
-    }
-
-    const qFreeEl = document.getElementById("quotaFreeBab");
-    if (qFreeEl && document.activeElement !== qFreeEl) {
-      qFreeEl.value = settingsData.quota_free_bab ?? "2";
-    }
-    const qBasicEl = document.getElementById("quotaBasicBab");
-    if (qBasicEl && document.activeElement !== qBasicEl) {
-      qBasicEl.value = settingsData.quota_basic_bab ?? "5";
-    }
-    const qPremEl = document.getElementById("quotaPremiumBab");
-    if (qPremEl && document.activeElement !== qPremEl) {
-      qPremEl.value = settingsData.quota_premium_bab ?? "9999";
     }
   }
 }
@@ -527,7 +547,7 @@ function buildStudentCardHtml(u) {
             <strong style="font-size:0.88rem;color:#0F172A;">${u.nama_siswa || u.username}</strong>
             ${onlineBadge}
             ${activeBadge}
-            <span class="badge badge-${u.tier}">${u.jenjang} • ${u.tier.toUpperCase()}</span>
+            <span class="badge badge-${u.tier}">${u.jenjang} • ${(u.tier || "free").toUpperCase()}</span>
           </div>
           <div style="font-size:0.73rem;color:#475569;margin-top:3px;">User: <strong>${u.username}</strong> | PIN Ortu: <strong>${u.parent_pin || "-"}</strong></div>
           <div style="font-size:0.71rem;color:#64748B;margin-top:2px;">
@@ -629,29 +649,41 @@ function renderAdminStudents() {
     return;
   }
 
-  const tierOrder = [
-    {
-      key: "premium",
-      label: "PREMIUM",
-      badgeStyle: "background:#EDE9FE;color:#5B21B6;border:1px solid #DDD6FE;",
-    },
-    {
-      key: "basic",
-      label: "BASIC",
-      badgeStyle: "background:#DBEAFE;color:#1E40AF;border:1px solid #BFDBFE;",
-    },
-    {
-      key: "free",
-      label: "FREE (TRIAL)",
-      badgeStyle: "background:#F1F5F9;color:#334155;border:1px solid #CBD5E1;",
-    },
-  ];
+  // Susun urutan kelompok paket secara dinamis dari level tertinggi ke terendah
+  const sortedTiers = [...subscriptionTiers].sort(
+    (a, b) => (b.level || 0) - (a.level || 0),
+  );
+  const tierOrder = sortedTiers.map((t) => {
+    let badgeStyle =
+      "background:#F1F5F9;color:#334155;border:1px solid #CBD5E1;";
+    if (t.slug === "premium" || t.level >= 3) {
+      badgeStyle = "background:#EDE9FE;color:#5B21B6;border:1px solid #DDD6FE;";
+    } else if (t.slug === "basic" || t.level === 2) {
+      badgeStyle = "background:#DBEAFE;color:#1E40AF;border:1px solid #BFDBFE;";
+    }
+    return {
+      key: t.slug.toLowerCase(),
+      label: t.nama_label.toUpperCase(),
+      badgeStyle,
+    };
+  });
 
+  const knownTierKeys = new Set(tierOrder.map((t) => t.key));
   const groupedSections = [];
 
   JENJANG_LIST.forEach((jenjang) => {
     const jenjangUsers = filtered.filter((u) => u.jenjang === jenjang);
     if (jenjangUsers.length === 0) return;
+
+    const summaryParts = tierOrder
+      .map((t) => {
+        const cnt = jenjangUsers.filter(
+          (x) => (x.tier || "free").toLowerCase() === t.key,
+        ).length;
+        return cnt > 0 ? `${cnt} ${t.label}` : "";
+      })
+      .filter(Boolean)
+      .join(" • ");
 
     const tierGroupsHtml = tierOrder
       .map((t) => {
@@ -672,7 +704,7 @@ function renderAdminStudents() {
           <details open style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;padding:8px 10px;">
             <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;">
               <span style="${t.badgeStyle}font-size:0.7rem;font-weight:700;padding:2px 8px;border-radius:5px;">
-                Paket ${t.label}
+                Paket ${escapeHtmlBulk(t.label)}
               </span>
               <span style="font-size:0.72rem;font-weight:700;color:#475569;">
                 ${tierUsers.length} Siswa
@@ -687,17 +719,37 @@ function renderAdminStudents() {
       .filter(Boolean)
       .join("");
 
+    const unknownTierUsers = jenjangUsers.filter(
+      (u) => !knownTierKeys.has((u.tier || "free").toLowerCase()),
+    );
+    const unknownHtml =
+      unknownTierUsers.length > 0
+        ? `
+          <details open style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;padding:8px 10px;">
+            <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;">
+              <span style="background:#F1F5F9;color:#334155;border:1px solid #CBD5E1;font-size:0.7rem;font-weight:700;padding:2px 8px;border-radius:5px;">
+                Paket Lainnya
+              </span>
+              <span style="font-size:0.72rem;font-weight:700;color:#475569;">
+                ${unknownTierUsers.length} Siswa
+              </span>
+            </summary>
+            <div style="margin-top:8px;display:flex;flex-direction:column;gap:7px;">
+              ${unknownTierUsers.map(buildStudentCardHtml).join("")}
+            </div>
+          </details>
+        `
+        : "";
+
     groupedSections.push(`
       <details open style="background:#F8FAFC;border:1px solid #CBD5E1;border-radius:10px;padding:10px 12px;">
         <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;">
-          <div style="display:flex;align-items:center;gap:6px;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <span style="background:#0F172A;color:#FFFFFF;font-size:0.72rem;font-weight:800;padding:3px 8px;border-radius:5px;">
               JENJANG ${jenjang}
             </span>
-            <span style="font-size:0.76rem;color:#475569;font-weight:600;">
-              (${jenjangUsers.filter((x) => (x.tier || "").toLowerCase() === "premium").length} Premium •
-              ${jenjangUsers.filter((x) => (x.tier || "").toLowerCase() === "basic").length} Basic •
-              ${jenjangUsers.filter((x) => (x.tier || "").toLowerCase() === "free").length} Free)
+            <span style="font-size:0.74rem;color:#475569;font-weight:600;">
+              (${summaryParts})
             </span>
           </div>
           <span style="background:#E2E8F0;color:#0F172A;font-size:0.71rem;font-weight:700;padding:2px 8px;border-radius:999px;">
@@ -706,6 +758,7 @@ function renderAdminStudents() {
         </summary>
         <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
           ${tierGroupsHtml}
+          ${unknownHtml}
         </div>
       </details>
     `);
@@ -2245,7 +2298,7 @@ function renderAdminTryouts() {
             return `
               <div class="tryout-item" style="border:1px solid #E2E8F0;border-radius:8px;padding:12px;">
                 <div>
-                  <span class="badge badge-${p.min_tier}">${p.jenjang} • ${p.min_tier.toUpperCase()} • ${p.durasi_menit} Menit</span>
+                  <span class="badge badge-${p.min_tier}">${p.jenjang} • ${(p.min_tier || "free").toUpperCase()} • ${p.durasi_menit} Menit</span>
                   ${countBadge}
                   <div style="font-weight:700;font-size:0.88rem;color:#0F172A;margin-top:4px;">${p.nama_paket}</div>
                   <div style="font-size:0.72rem;color:#64748B;margin-top:2px;">Mapel: ${sub ? sub.nama_mapel : "-"}</div>
@@ -2363,7 +2416,7 @@ function renderAdminTryouts() {
                   ${sub ? `<span style="font-size:0.66rem;font-weight:700;background:#E2E8F0;color:#334155;padding:2px 6px;border-radius:4px;">${sub.kode_mapel}</span>` : ""}
                   <strong style="font-size:0.85rem;color:#0F172A;">${pkg.nama_paket}</strong>
                 </div>
-                <div style="font-size:0.7rem;color:#64748B;margin-top:2px;">Durasi: ${pkg.durasi_menit} Menit • Akses: ${pkg.min_tier.toUpperCase()}</div>
+                <div style="font-size:0.7rem;color:#64748B;margin-top:2px;">Durasi: ${pkg.durasi_menit} Menit • Akses: ${(pkg.min_tier || "free").toUpperCase()}</div>
               </div>
             </div>
             <span style="${countBadgeStyle}font-size:0.68rem;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;">
@@ -2556,7 +2609,7 @@ function resetTryoutQuestionFormUI() {
 }
 
 // ==========================================
-// 5B. TARIK SOAL OTOMATIS (KLIK BAB -> CENTANG SOAL -> TOMBOL TARIK TERAKHIR)
+// 5B. TARIK SOAL OTOMATIS
 // ==========================================
 window.setPullJenjang = (jenjang) => {
   pullJenjangFilter = jenjang;
@@ -2623,13 +2676,11 @@ function renderPullFilterChipsAndList() {
   const jenjangContainer = document.getElementById("chipPullJenjang");
   const subjectContainer = document.getElementById("chipPullSubject");
   const listEl = document.getElementById("pullMaterialsList");
-  const statusEl = document.getElementById("pullStatusMsg");
 
   const subjects = adminData.subjects || [];
   const materials = adminData.materials || [];
   const quizzes = adminData.quizzes || [];
 
-  // Render Chip Jenjang
   if (jenjangContainer) {
     const jenjangOptions = ["ALL", ...JENJANG_LIST];
     jenjangContainer.innerHTML = jenjangOptions
@@ -2641,7 +2692,6 @@ function renderPullFilterChipsAndList() {
       .join("");
   }
 
-  // Render Chip Mapel
   if (subjectContainer) {
     const filteredSubjects = subjects.filter(
       (s) =>
@@ -2678,7 +2728,6 @@ function renderPullFilterChipsAndList() {
 
   const subMap = new Map(subjects.map((s) => [String(s.id), s]));
 
-  // Kelompokkan soal per material_id
   const quizzesByMat = {};
   quizzes.forEach((q) => {
     const key = String(q.material_id);
@@ -2686,7 +2735,6 @@ function renderPullFilterChipsAndList() {
     quizzesByMat[key].push(q);
   });
 
-  // Filter materi sesuai chip Jenjang & Mapel
   const filteredMaterials = materials
     .filter((m) => {
       if (pullJenjangFilter !== "ALL" && m.jenjang !== pullJenjangFilter)
@@ -2810,7 +2858,7 @@ function renderPullFilterChipsAndList() {
 }
 
 // ==========================================
-// 6. HELPER PARSER & DOWNLOAD TEMPLATE CSV (EVAL BAB)
+// 6. HELPER PARSER & DOWNLOAD TEMPLATE CSV
 // ==========================================
 window.downloadCsvTemplate = (mode) => {
   let csvContent = "";
@@ -2937,6 +2985,144 @@ function buildQuestionPayloadFromCsvRow(cols) {
   };
 }
 
+// ==========================================
+// 7. MANAJEMEN TINGKATAN PAKET DINAMIS
+// ==========================================
+function syncTierDropdowns() {
+  const stuTierEl = document.getElementById("stuTier");
+  if (stuTierEl) {
+    const prev = stuTierEl.value;
+    stuTierEl.innerHTML = subscriptionTiers
+      .map(
+        (t) =>
+          `<option value="${t.slug}">${escapeHtmlBulk(t.nama_label)}</option>`,
+      )
+      .join("");
+    if (prev && subscriptionTiers.some((t) => t.slug === prev)) {
+      stuTierEl.value = prev;
+    }
+  }
+
+  const filterTierEl = document.getElementById("filterStudentTier");
+  if (filterTierEl) {
+    const prev = filterTierEl.value;
+    filterTierEl.innerHTML =
+      '<option value="ALL">Semua Paket</option>' +
+      subscriptionTiers
+        .map(
+          (t) =>
+            `<option value="${t.slug}">Paket ${escapeHtmlBulk(t.nama_label)}</option>`,
+        )
+        .join("");
+    if (prev === "ALL" || subscriptionTiers.some((t) => t.slug === prev)) {
+      filterTierEl.value = prev;
+    }
+  }
+
+  const pkgTierEl = document.getElementById("pkgTier");
+  if (pkgTierEl) {
+    const prev = pkgTierEl.value;
+    pkgTierEl.innerHTML = subscriptionTiers
+      .map(
+        (t) =>
+          `<option value="${t.slug}">Min. ${escapeHtmlBulk(t.nama_label)} (Lv.${t.level})</option>`,
+      )
+      .join("");
+    if (prev && subscriptionTiers.some((t) => t.slug === prev)) {
+      pkgTierEl.value = prev;
+    }
+  }
+}
+
+function renderDynamicTiers() {
+  syncTierDropdowns();
+
+  const listEl = document.getElementById("listTiersAdmin");
+  if (!listEl) return;
+
+  if (!subscriptionTiers || subscriptionTiers.length === 0) {
+    listEl.innerHTML =
+      '<p style="text-align:center;color:#64748B;font-size:0.84rem;">Belum ada tingkatan paket.</p>';
+    return;
+  }
+
+  listEl.innerHTML = subscriptionTiers
+    .map((t) => {
+      const babText =
+        t.kuota_bab >= 9999 ? "Tanpa Batas" : `${t.kuota_bab} Bab`;
+      const simText =
+        t.kuota_simulasi >= 999
+          ? "Tanpa Batas"
+          : `${t.kuota_simulasi}x Percobaan`;
+      return `
+        <div class="tryout-item" style="border:1px solid #E2E8F0;border-radius:8px;padding:12px;background:#FFFFFF;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span style="background:#0F172A;color:#FFFFFF;font-size:0.65rem;font-weight:800;padding:2px 6px;border-radius:4px;">LV.${t.level}</span>
+              <strong style="font-size:0.9rem;color:#0F172A;">${escapeHtmlBulk(t.nama_label)}</strong>
+              <span style="font-size:0.72rem;color:#64748B;">(<code>${escapeHtmlBulk(t.slug)}</code>)</span>
+            </div>
+            <div style="font-size:0.76rem;color:#334155;margin-top:4px;">
+              Akses Bab: <strong>${babText}</strong> &nbsp;•&nbsp; Simulasi TKA: <strong>${simText}</strong>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" onclick="editTierDynamic('${t.id}')" style="padding:5px 10px;border-radius:6px;border:1px solid #CBD5E1;background:#FFFFFF;color:#0F172A;font-size:0.73rem;font-weight:600;cursor:pointer;">Edit</button>
+            <button type="button" onclick="deleteTierDynamic('${t.id}', '${escapeHtmlBulk(t.nama_label)}')" style="padding:5px 10px;border-radius:6px;border:1px solid #FECACA;background:#FEF2F2;color:#DC2626;font-size:0.73rem;font-weight:600;cursor:pointer;">Hapus</button>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+window.editTierDynamic = (id) => {
+  const t = subscriptionTiers.find((x) => String(x.id) === String(id));
+  if (!t) return;
+  document.getElementById("tierId").value = t.id || "";
+  document.getElementById("tierSlug").value = t.slug;
+  document.getElementById("tierLabel").value = t.nama_label;
+  document.getElementById("tierLevel").value = t.level;
+  document.getElementById("tierQuotaBab").value = t.kuota_bab;
+  document.getElementById("tierQuotaSim").value = t.kuota_simulasi;
+
+  document.getElementById("formTierTitle").textContent =
+    `Edit Paket: ${t.nama_label}`;
+  document.getElementById("btnSaveTierDynamic").textContent =
+    "Perbarui Tingkatan Paket";
+  document.getElementById("btnResetTierForm").style.display = "inline";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
+
+function resetTierFormUI() {
+  const form = document.getElementById("formTierDynamic");
+  if (form) form.reset();
+  document.getElementById("tierId").value = "";
+  document.getElementById("formTierTitle").textContent =
+    "Tambah / Edit Tingkatan Paket";
+  document.getElementById("btnSaveTierDynamic").textContent =
+    "Simpan Tingkatan Paket";
+  document.getElementById("btnResetTierForm").style.display = "none";
+}
+
+window.deleteTierDynamic = async (id, label) => {
+  if (!id || id === "null") {
+    alert("Jalankan SQL subscription_tiers di Supabase terlebih dahulu.");
+    return;
+  }
+  if (!confirm(`Hapus tingkatan paket "${label}"?`)) return;
+  const { data, error } = await supabaseClient.rpc("admin_delete_tier", {
+    p_username: adminUser,
+    p_token: adminToken,
+    p_id: id,
+  });
+  if (error || (data && data.status === "error")) {
+    alert("Gagal menghapus paket: " + (data?.message || error?.message));
+    return;
+  }
+  loadAdminData();
+};
+
 document.addEventListener("DOMContentLoaded", () => {
   addMaterialVideoRow();
   document
@@ -2946,7 +3132,6 @@ document.addEventListener("DOMContentLoaded", () => {
   loadAdminData();
   setInterval(loadAdminData, 30000);
 
-  // Otomatis sesuaikan chip filter saat Bank Simulasi tujuan diganti
   document
     .getElementById("pullPackageSelect")
     ?.addEventListener("change", function () {
@@ -2960,7 +3145,6 @@ document.addEventListener("DOMContentLoaded", () => {
       renderPullFilterChipsAndList();
     });
 
-  // Tombol Batal Pilih pada Tarik Soal
   document
     .getElementById("btnClearPullSelection")
     ?.addEventListener("click", () => {
@@ -2968,7 +3152,6 @@ document.addEventListener("DOMContentLoaded", () => {
       renderPullFilterChipsAndList();
     });
 
-  // Tombol Terakhir: Tarik Soal Terpilih ke Bank Simulasi
   document
     .getElementById("btnPullSelectedQuizzes")
     ?.addEventListener("click", async () => {
@@ -3036,7 +3219,6 @@ document.addEventListener("DOMContentLoaded", () => {
       loadAdminData();
     });
 
-  // BULK DELETE SOAL BANK SIMULASI
   document
     .getElementById("chkSelectAllTryoutQ")
     ?.addEventListener("change", function () {
@@ -3100,7 +3282,6 @@ document.addEventListener("DOMContentLoaded", () => {
       loadAdminData();
     });
 
-  // EVENT LISTENER: IMPORT MASSAL JSON + PREVIEW
   document
     .getElementById("btnFillJsonSample")
     ?.addEventListener("click", () => {
@@ -3289,50 +3470,55 @@ document.addEventListener("DOMContentLoaded", () => {
     .getElementById("btnRefreshStudents")
     .addEventListener("click", loadAdminData);
 
+  // Form Tingkatan Paket Dinamis
   document
-    .getElementById("formAccessQuotas")
+    .getElementById("btnResetTierForm")
+    ?.addEventListener("click", resetTierFormUI);
+
+  document
+    .getElementById("formTierDynamic")
     ?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const btn = document.getElementById("btnSaveAccessQuotas");
+      const btn = document.getElementById("btnSaveTierDynamic");
       btn.disabled = true;
       btn.textContent = "Menyimpan...";
 
-      const freeVal = parseInt(
-        document.getElementById("quotaFreeBab").value,
+      const idVal = document.getElementById("tierId").value || null;
+      const slugVal = document.getElementById("tierSlug").value.trim();
+      const labelVal = document.getElementById("tierLabel").value.trim();
+      const levelVal = parseInt(document.getElementById("tierLevel").value, 10);
+      const qBabVal = parseInt(
+        document.getElementById("tierQuotaBab").value,
         10,
       );
-      const basicVal = parseInt(
-        document.getElementById("quotaBasicBab").value,
-        10,
-      );
-      const premVal = parseInt(
-        document.getElementById("quotaPremiumBab").value,
+      const qSimVal = parseInt(
+        document.getElementById("tierQuotaSim").value,
         10,
       );
 
-      const { data, error } = await supabaseClient.rpc(
-        "admin_save_access_quotas",
-        {
-          p_username: adminUser,
-          p_token: adminToken,
-          p_free_bab: Number.isNaN(freeVal) ? 0 : freeVal,
-          p_basic_bab: Number.isNaN(basicVal) ? 0 : basicVal,
-          p_premium_bab: Number.isNaN(premVal) ? 9999 : premVal,
-        },
-      );
+      const { data, error } = await supabaseClient.rpc("admin_upsert_tier", {
+        p_username: adminUser,
+        p_token: adminToken,
+        p_id: idVal,
+        p_slug: slugVal,
+        p_nama_label: labelVal,
+        p_level: Number.isNaN(levelVal) ? 1 : levelVal,
+        p_kuota_bab: Number.isNaN(qBabVal) ? 0 : qBabVal,
+        p_kuota_simulasi: Number.isNaN(qSimVal) ? 0 : qSimVal,
+      });
 
       btn.disabled = false;
-      btn.textContent = "Simpan Kuota Akses Bab";
+      resetTierFormUI();
 
       if (error || (data && data.status === "error")) {
         alert(
-          "Gagal menyimpan kuota akses bab: " +
+          "Gagal menyimpan tingkatan paket: " +
             (data?.message || error?.message),
         );
         return;
       }
 
-      alert("Kuota akses bab berhasil disimpan!");
+      alert("Tingkatan paket berhasil disimpan!");
       loadAdminData();
     });
 
