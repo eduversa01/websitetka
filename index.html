@@ -3,187 +3,775 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Login - Website Belajar TKA</title>
+    <title>Login & Pilihan Paket - Eduversa</title>
     <link rel="stylesheet" href="css/style.css" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-    <!-- RESPONSIVE OVERRIDE UNTUK HALAMAN LOGIN -->
     <style>
+      :root {
+        --ev-navy: #0e2f3b;
+        --ev-navy-hover: #0a222b;
+        --ev-terracotta: #e8623c;
+        --ev-terracotta-hover: #d3522e;
+        --ev-teal: #89c2c0;
+        --ev-teal-soft: rgba(137, 194, 192, 0.22);
+        --ev-bg: #ebebec;
+        --ev-card: #ffffff;
+        --ev-text: #1f2937;
+        --ev-muted: #64748b;
+        --ev-border: #d9dee2;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
       body {
         min-height: 100vh;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: #f8fafc;
+        display: block;
+        background: var(--ev-bg);
         margin: 0;
-        padding: 16px;
-        box-sizing: border-box;
+        padding: 28px 16px 56px;
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+          Arial, sans-serif;
+        color: var(--ev-text);
       }
 
+      .page-wrapper {
+        width: 100%;
+        max-width: 1160px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 36px;
+      }
+
+      /* KARTU LOGIN */
       .login-container {
         width: 100%;
-        max-width: 420px;
+        max-width: 440px;
         margin: 0 auto;
-        background: #ffffff;
-        box-sizing: border-box;
+        background: var(--ev-card);
+        padding: 28px 24px;
+        border-radius: 14px;
+        border: 1px solid var(--ev-border);
+        box-shadow: 0 10px 25px rgba(14, 47, 59, 0.08);
       }
 
-      /* Tablet (layar >= 640px) */
       @media (min-width: 640px) {
         .login-container {
           max-width: 480px;
           padding: 36px 32px;
-          border-radius: 16px;
-          border: 1px solid #e2e8f0;
-          box-shadow: 0 10px 25px rgba(15, 23, 42, 0.06);
         }
-
         .login-container .brand-title {
-          font-size: 1.5rem;
+          font-size: 1.45rem;
+          color: var(--ev-navy);
         }
-
         .login-container .role-tab {
           padding: 10px 12px;
           font-size: 0.9rem;
         }
-
         .login-container .form-input {
           padding: 12px 14px;
           font-size: 0.95rem;
         }
-
         .login-container .btn {
           padding: 12px 16px;
           font-size: 0.95rem;
         }
-
         .login-container .register-footer {
           font-size: 0.85rem;
-          margin-top: 22px;
+          margin-top: 20px;
         }
       }
 
-      /* Desktop (layar >= 1024px) */
-      @media (min-width: 1024px) {
-        .login-container {
-          max-width: 500px;
-          padding: 40px 36px;
+      /* SECTION PRICING CARDS */
+      .pricing-section {
+        width: 100%;
+        padding-top: 8px;
+      }
+
+      .pricing-header {
+        text-align: center;
+        max-width: 640px;
+        margin: 0 auto 28px;
+      }
+
+      .pricing-eyebrow {
+        display: inline-block;
+        background: var(--ev-teal-soft);
+        color: var(--ev-navy);
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        padding: 5px 12px;
+        border-radius: 999px;
+        border: 1px solid var(--ev-teal);
+        margin-bottom: 10px;
+      }
+
+      .pricing-title {
+        font-size: 1.65rem;
+        font-weight: 800;
+        color: var(--ev-navy);
+        margin: 0 0 8px;
+        line-height: 1.25;
+      }
+
+      .pricing-subtitle {
+        font-size: 0.92rem;
+        color: #475569;
+        margin: 0;
+        line-height: 1.5;
+      }
+
+      .pricing-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 18px;
+        align-items: stretch;
+      }
+
+      @media (min-width: 640px) {
+        .pricing-grid {
+          grid-template-columns: repeat(2, 1fr);
         }
+      }
+
+      @media (min-width: 1024px) {
+        .pricing-grid {
+          grid-template-columns: repeat(4, 1fr);
+          gap: 18px;
+        }
+      }
+
+      .pricing-card {
+        position: relative;
+        background: var(--ev-card);
+        border-radius: 14px;
+        padding: 24px 20px 22px;
+        border: 1.5px solid var(--ev-border);
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 4px 14px rgba(14, 47, 59, 0.05);
+        transition:
+          transform 0.2s ease,
+          box-shadow 0.2s ease;
+      }
+
+      .pricing-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 26px rgba(14, 47, 59, 0.1);
+      }
+
+      .pricing-card.featured {
+        border: 2.5px solid var(--ev-terracotta);
+        box-shadow: 0 12px 30px rgba(232, 98, 60, 0.18);
+      }
+
+      .badge-best {
+        position: absolute;
+        top: -13px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--ev-terracotta);
+        color: #ffffff;
+        font-size: 0.7rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        padding: 5px 14px;
+        border-radius: 999px;
+        white-space: nowrap;
+        box-shadow: 0 4px 10px rgba(232, 98, 60, 0.35);
+      }
+
+      .plan-name {
+        font-size: 1.15rem;
+        font-weight: 800;
+        color: var(--ev-navy);
+        margin: 0 0 12px;
+      }
+
+      .price-box {
+        margin-bottom: 12px;
+        min-height: 76px;
+      }
+
+      .price-strike {
+        font-size: 0.85rem;
+        color: #94a3b8;
+        text-decoration: line-through;
+        font-weight: 600;
+        margin-bottom: 2px;
+        min-height: 18px;
+      }
+
+      .price-main {
+        font-size: 1.85rem;
+        font-weight: 800;
+        color: var(--ev-navy);
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+      }
+
+      .pricing-card.featured .price-main {
+        color: var(--ev-terracotta);
+      }
+
+      .promo-note {
+        margin-top: 7px;
+        font-size: 0.72rem;
+        line-height: 1.35;
+        color: #9a3412;
+        background: #fff7ed;
+        border: 1px solid #fed7aa;
+        padding: 5px 8px;
+        border-radius: 8px;
+        font-weight: 600;
+      }
+
+      .duration-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--ev-teal-soft);
+        color: var(--ev-navy);
+        font-size: 0.76rem;
+        font-weight: 700;
+        padding: 6px 10px;
+        border-radius: 8px;
+        border-left: 3px solid var(--ev-teal);
+        margin: 8px 0 16px;
+      }
+
+      .feature-list {
+        list-style: none;
+        padding: 0;
+        margin: 0 0 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        flex: 1;
+      }
+
+      .feature-list li {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        font-size: 0.84rem;
+        color: #334155;
+        line-height: 1.4;
+      }
+
+      .check-icon {
+        flex-shrink: 0;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: var(--ev-teal-soft);
+        color: var(--ev-navy);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-top: 1px;
+      }
+
+      .pricing-card.featured .check-icon {
+        background: rgba(232, 98, 60, 0.14);
+        color: var(--ev-terracotta);
+      }
+
+      .plan-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        padding: 12px 16px;
+        border-radius: 10px;
+        font-size: 0.88rem;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+        transition: all 0.18s ease;
+        text-align: center;
+      }
+
+      .plan-btn-outline {
+        background: transparent;
+        color: var(--ev-navy);
+        border: 1.8px solid var(--ev-navy);
+      }
+      .plan-btn-outline:hover {
+        background: var(--ev-navy);
+        color: #ffffff;
+      }
+
+      .plan-btn-navy {
+        background: var(--ev-navy);
+        color: #ffffff;
+        border: 1.8px solid var(--ev-navy);
+      }
+      .plan-btn-navy:hover {
+        background: var(--ev-navy-hover);
+      }
+
+      .plan-btn-terracotta {
+        background: var(--ev-terracotta);
+        color: #ffffff;
+        border: 1.8px solid var(--ev-terracotta);
+        box-shadow: 0 4px 12px rgba(232, 98, 60, 0.3);
+      }
+      .plan-btn-terracotta:hover {
+        background: var(--ev-terracotta-hover);
+      }
+
+      .pricing-footnote {
+        text-align: center;
+        font-size: 0.8rem;
+        color: #475569;
+        margin: 22px auto 0;
+        max-width: 720px;
+        line-height: 1.5;
+        background: rgba(255, 255, 255, 0.65);
+        padding: 10px 16px;
+        border-radius: 10px;
+        border: 1px dashed var(--ev-teal);
       }
     </style>
   </head>
   <body>
-    <main class="mobile-container login-container">
-      <div class="brand-header">
-        <img
-          src="assets/Eduversa.png"
-          alt="Logo Eduversa"
-          class="brand-logo"
-          onerror="this.style.display = 'none'"
-        />
-        <h1 class="brand-title" id="appSubtitle">Website Belajar TKA</h1>
-      </div>
-
-      <div class="role-tabs">
-        <button type="button" class="role-tab active" id="tabSiswa">
-          Login Siswa
-        </button>
-        <button type="button" class="role-tab" id="tabOrtu">
-          Login Orang Tua
-        </button>
-      </div>
-
-      <div id="alertBox" class="alert-box"></div>
-
-      <!-- Form Login Siswa -->
-      <form id="loginForm">
-        <div class="form-group">
-          <label for="username" class="form-label">Username</label>
-          <input
-            type="text"
-            id="username"
-            class="form-input"
-            placeholder="Masukkan username siswa"
-            autocomplete="off"
-            required
+    <div class="page-wrapper">
+      <!-- BAGIAN 1: FORM LOGIN (TETAP UTUH) -->
+      <main class="mobile-container login-container">
+        <div class="brand-header">
+          <img
+            src="assets/Eduversa.png"
+            alt="Logo Eduversa"
+            class="brand-logo"
+            onerror="this.style.display = 'none'"
           />
+          <h1 class="brand-title" id="appSubtitle">Website Belajar TKA</h1>
         </div>
 
-        <div class="form-group">
-          <label for="password" class="form-label">Password</label>
-          <div class="password-wrapper">
+        <div class="role-tabs">
+          <button type="button" class="role-tab active" id="tabSiswa">
+            Login Siswa
+          </button>
+          <button type="button" class="role-tab" id="tabOrtu">
+            Login Orang Tua
+          </button>
+        </div>
+
+        <div id="alertBox" class="alert-box"></div>
+
+        <!-- Form Login Siswa -->
+        <form id="loginForm">
+          <div class="form-group">
+            <label for="username" class="form-label">Username</label>
             <input
-              type="password"
-              id="password"
+              type="text"
+              id="username"
               class="form-input"
-              placeholder="Masukkan password"
+              placeholder="Masukkan username siswa"
+              autocomplete="off"
               required
             />
-            <button type="button" id="togglePassword" class="toggle-password">
-              Lihat
-            </button>
+          </div>
+
+          <div class="form-group">
+            <label for="password" class="form-label">Password</label>
+            <div class="password-wrapper">
+              <input
+                type="password"
+                id="password"
+                class="form-input"
+                placeholder="Masukkan password"
+                required
+              />
+              <button type="button" id="togglePassword" class="toggle-password">
+                Lihat
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" id="btnLogin" class="btn btn-primary">
+            Login
+          </button>
+          <button
+            type="button"
+            id="btnChangeDevice"
+            class="btn btn-outline"
+            style="display: none"
+          >
+            Ganti Perangkat
+          </button>
+        </form>
+
+        <!-- Form Login Orang Tua -->
+        <form id="parentLoginForm" style="display: none">
+          <div class="form-group">
+            <label for="parentUsername" class="form-label"
+              >Username Siswa</label
+            >
+            <input
+              type="text"
+              id="parentUsername"
+              class="form-input"
+              placeholder="Masukkan username anak Anda"
+              autocomplete="off"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="parentPin" class="form-label"
+              >PIN Orang Tua (6 Digit)</label
+            >
+            <input
+              type="password"
+              id="parentPin"
+              class="form-input"
+              placeholder="Masukkan PIN Orang Tua"
+              inputmode="numeric"
+              required
+            />
+          </div>
+
+          <button type="submit" id="btnParentLogin" class="btn btn-primary">
+            Pantau Progres Anak
+          </button>
+        </form>
+
+        <div class="register-footer">
+          untuk pendaftaran silahkah hubungi whatsapp berikut<br />
+          <a
+            id="waRegisterLink"
+            href="https://wa.me/6285179838108"
+            target="_blank"
+            rel="noopener"
+            class="wa-link"
+          >
+            "0851 7983 8108"
+          </a>
+        </div>
+      </main>
+
+      <!-- BAGIAN 2: PRICING CARDS (PILIHAN PAKET EDUVERSA) -->
+      <section class="pricing-section" id="paket">
+        <div class="pricing-header">
+          <span class="pricing-eyebrow">Persiapan TKA SD • Eduversa</span>
+          <h2 class="pricing-title">Pilih Paket Belajar Terbaik</h2>
+          <p class="pricing-subtitle">
+            Belajar lebih terarah dengan materi interaktif, video pembahasan,
+            simulasi TKA, dan pemantauan langsung oleh orang tua.
+          </p>
+        </div>
+
+        <div class="pricing-grid">
+          <!-- 1. FREE -->
+          <div class="pricing-card">
+            <h3 class="plan-name">Free</h3>
+            <div class="price-box">
+              <div class="price-strike">&nbsp;</div>
+              <div class="price-main">Rp 0</div>
+            </div>
+            <div class="duration-pill">Masa aktif: Bebas Akses</div>
+            <ul class="feature-list">
+              <li>
+                <span class="check-icon">
+                  <svg
+                    width="11"
+                    height="11"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                </span>
+                <span>1–2 Materi HTML &amp; Video per mapel</span>
+              </li>
+              <li>
+                <span class="check-icon">
+                  <svg
+                    width="11"
+                    height="11"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                </span>
+                <span>1 Simulasi TKA (1x coba)</span>
+              </li>
+              <li>
+                <span class="check-icon">
+                  <svg
+                    width="11"
+                    height="11"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                </span>
+                <span>Login Siswa &amp; Orang Tua</span>
+              </li>
+            </ul>
+            <a
+              href="https://wa.me/6285179838108?text=Halo%20Admin%20Eduversa%2C%20saya%20ingin%20mencoba%20Paket%20Free%20(Rp%200)."
+              target="_blank"
+              rel="noopener"
+              class="plan-btn plan-btn-outline"
+            >
+              Coba Gratis
+            </a>
+          </div>
+
+          <!-- 2. BASIC -->
+          <div class="pricing-card">
+            <h3 class="plan-name">Basic</h3>
+            <div class="price-box">
+              <div class="price-strike">Rp 99.000</div>
+              <div class="price-main">Rp 39.000</div>
+            </div>
+            <div class="duration-pill">Masa aktif: 14 Hari</div>
+            <ul class="feature-list">
+              <li>
+                <span class="check-icon">
+                  <svg
+                    width="11"
+                    height="11"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                </span>
+                <span>10 Materi &amp; Video per mapel</span>
+              </li>
+              <li>
+                <span class="check-icon">
+                  <svg
+                    width="11"
+                    height="11"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                </span>
+                <span>2 Simulasi TKA (1x coba)</span>
+              </li>
+              <li>
+                <span class="check-icon">
+                  <svg
+                    width="11"
+                    height="11"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                </span>
+                <span>Login Siswa &amp; Orang Tua</span>
+              </li>
+            </ul>
+            <a
+              href="https://wa.me/6285179838108?text=Halo%20Admin%20Eduversa%2C%20saya%20ingin%20memilih%20Paket%20Basic%20(Rp%2039.000%20-%2014%20Hari)."
+              target="_blank"
+              rel="noopener"
+              class="plan-btn plan-btn-navy"
+            >
+              Pilih Basic
+            </a>
+          </div>
+
+          <!-- 3. REGULER -->
+          <div class="pricing-card">
+            <h3 class="plan-name">Reguler</h3>
+            <div class="price-box">
+              <div class="price-strike">Rp 199.000</div>
+              <div class="price-main">Rp 79.000</div>
+            </div>
+            <div class="duration-pill">Masa aktif: 30 Hari</div>
+            <ul class="feature-list">
+              <li>
+                <span class="check-icon">
+                  <svg
+                    width="11"
+                    height="11"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                </span>
+                <span>20 Materi &amp; Video per mapel</span>
+              </li>
+              <li>
+                <span class="check-icon">
+                  <svg
+                    width="11"
+                    height="11"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                </span>
+                <span>5 Simulasi TKA (3x coba)</span>
+              </li>
+              <li>
+                <span class="check-icon">
+                  <svg
+                    width="11"
+                    height="11"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                </span>
+                <span>Login Siswa &amp; Orang Tua</span>
+              </li>
+            </ul>
+            <a
+              href="https://wa.me/6285179838108?text=Halo%20Admin%20Eduversa%2C%20saya%20ingin%20memilih%20Paket%20Reguler%20(Rp%2079.000%20-%2030%20Hari)."
+              target="_blank"
+              rel="noopener"
+              class="plan-btn plan-btn-navy"
+            >
+              Pilih Reguler
+            </a>
+          </div>
+
+          <!-- 4. PREMIUM (PALING MENONJOL) -->
+          <div class="pricing-card featured">
+            <div class="badge-best">PILIHAN TERBAIK</div>
+            <h3 class="plan-name">Premium</h3>
+            <div class="price-box">
+              <div class="price-strike">Rp 499.000</div>
+              <div class="price-main">Rp 149.000</div>
+              <div class="promo-note">
+                Promo Batch 1: s.d. 31 Jan 2027 atau 50 pendaftar pertama
+              </div>
+            </div>
+            <div class="duration-pill">Masa aktif: Hingga 25 April 2027</div>
+            <ul class="feature-list">
+              <li>
+                <span class="check-icon">
+                  <svg
+                    width="11"
+                    height="11"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                </span>
+                <span
+                  ><strong>Full 30 Materi &amp; Video</strong> per mapel</span
+                >
+              </li>
+              <li>
+                <span class="check-icon">
+                  <svg
+                    width="11"
+                    height="11"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                </span>
+                <span
+                  ><strong>Full 10 Simulasi TKA</strong> (Bebas Ulang /
+                  Unlimited)</span
+                >
+              </li>
+              <li>
+                <span class="check-icon">
+                  <svg
+                    width="11"
+                    height="11"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                </span>
+                <span>Grafik Tracking Penuh &amp; Login Orang Tua</span>
+              </li>
+            </ul>
+            <a
+              href="https://wa.me/6285179838108?text=Halo%20Admin%20Eduversa%2C%20saya%20ingin%20memilih%20Paket%20Premium%20(Rp%20149.000%20-%20Aktif%20s.d.%2025%20April%202027)."
+              target="_blank"
+              rel="noopener"
+              class="plan-btn plan-btn-terracotta"
+            >
+              Pilih Premium
+            </a>
           </div>
         </div>
 
-        <button type="submit" id="btnLogin" class="btn btn-primary">
-          Login
-        </button>
-        <button
-          type="button"
-          id="btnChangeDevice"
-          class="btn btn-outline"
-          style="display: none"
-        >
-          Ganti Perangkat
-        </button>
-      </form>
-
-      <!-- Form Login Orang Tua -->
-      <form id="parentLoginForm" style="display: none">
-        <div class="form-group">
-          <label for="parentUsername" class="form-label">Username Siswa</label>
-          <input
-            type="text"
-            id="parentUsername"
-            class="form-input"
-            placeholder="Masukkan username anak Anda"
-            autocomplete="off"
-            required
-          />
-        </div>
-
-        <div class="form-group">
-          <label for="parentPin" class="form-label"
-            >PIN Orang Tua (6 Digit)</label
-          >
-          <input
-            type="password"
-            id="parentPin"
-            class="form-input"
-            placeholder="Masukkan PIN Orang Tua"
-            inputmode="numeric"
-            required
-          />
-        </div>
-
-        <button type="submit" id="btnParentLogin" class="btn btn-primary">
-          Pantau Progres Anak
-        </button>
-      </form>
-
-      <div class="register-footer">
-        untuk pendaftaran silahkah hubungi whatsapp berikut<br />
-        <a
-          id="waRegisterLink"
-          href="https://wa.me/6285179838108"
-          target="_blank"
-          rel="noopener"
-          class="wa-link"
-        >
-          "0851 7983 8108"
-        </a>
-      </div>
-    </main>
+        <p class="pricing-footnote">
+          Semua paket sudah mencakup mata pelajaran
+          <strong>Matematika</strong>, <strong>Bahasa Indonesia</strong>, dan
+          <strong>Dashboard Pantau Orang Tua</strong>.
+        </p>
+      </section>
+    </div>
 
     <script src="js/config.js"></script>
     <script src="js/auth.js"></script>
